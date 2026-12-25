@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "kworld_init"
+compatibility_minimum = "4.5"
+reloadable = false
+
+[libraries]
+linux.x86_64 = "res://bin/libkworld.linux.x86_64.so"
+android.arm64 = "res://bin/libkworld.android.arm64.so"

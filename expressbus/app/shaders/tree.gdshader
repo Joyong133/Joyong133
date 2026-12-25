@@ -1,0 +1,17 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always, blend_mix;
+#include "common.gdshaderinc"
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas_n : filter_linear_mipmap, repeat_disable; // rg view normal, b ao, a leaf
+varying vec3 wp; varying vec2 auv; varying vec3 R; varying vec3 F; varying float sd; varying flat float sp; varying vec3 tint;
+void vertex() {
+	vec3 o = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 c = o - CAMERA_POSITION_WORLD; float H = UV.x; sp = UV.y; sd = COLOR.a; float dist = length(c); H *= 1.0 + clamp((dist - 700.0) / 2600.0, 0.0, 0.5); vec3 up = MODEL_MATRIX[1].xyz; vec3 f = normalize(vec3(c.x, 0.0, c.z)); R = normalize(cross(f, up)); F = -f; float wdt = sp > 3.5 && sp < 6.5 ? 0.52 : (sp > 6.5 ? 1.7 : (sp < 0.5 ? 1.2 : (sp < 1.5 ? 1.08 : 1.32)));
+	vec3 gd = mat3(to_geo) * f; float ang = atan(gd.x, gd.z) / 6.2831853 + sd * 7.0; float vi = floor(fract(ang) * 4.0); float mir = fract(sd * 37.0) > 0.5 ? 1.0 : 0.0; vec2 q = UV2; float sway = sin(wtime * 1.3 + sd * 50.0 + o.x * 0.05) * 0.012 * q.y * q.y * H;
+	wp = o + R * ((q.x - 0.5) * H * wdt + sway) + up * (q.y * H - 0.01 * H); float cx = mix(q.x, 1.0 - q.x, mir); auv = vec2((mod(sp, 2.0) * 4.0 + vi + mix(0.008, 0.992, cx)) / 8.0, (floor(sp / 2.0) + 1.0 - mix(0.008, 0.992, q.y)) / 4.0); if (mir > 0.5) R = -R; tint = COLOR.rgb / 0.7; POSITION = zout(PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0)); VERTEX = wp; }
+vec3 seas(vec3 sp_, vec3 su, vec3 au, vec3 wi) { return season < 1.0 ? mix(sp_, su, season) : (season < 2.0 ? mix(su, au, season - 1.0) : mix(au, wi, season - 2.0)); }
+void fragment() {
+	vec4 t = texture(atlas, auv, -0.6); float a = t.a; vec4 m = texture(atlas_n, auv); float leaf = m.a; vec2 sz = vec2(4096.0, 2048.0); vec2 dx = dFdx(auv * sz), dy = dFdy(auv * sz); float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); a *= 1.0 + lod * 0.28; bool pine = sp > 3.5 && sp < 6.5; if (!pine && season > 2.3) a *= mix(1.0, 0.45 + 0.55 * (1.0 - leaf), clamp((season - 2.3) * 2.0, 0.0, 1.0)); a = clamp((a - 0.45) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.06) discard; ALPHA = sqrt(a);
+	float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec3 cs; if (pine) cs = seas(vec3(0.050, 0.078, 0.024), vec3(0.036, 0.066, 0.020), vec3(0.046, 0.066, 0.022), vec3(0.048, 0.058, 0.026)); else { vec3 au = mix(vec3(0.165, 0.062, 0.020), vec3(0.185, 0.128, 0.028), fract(sd * 5.3)); if (fract(sd * 11.0) < 0.42) au = vec3(0.078, 0.086, 0.024); cs = seas(mix(vec3(0.105, 0.135, 0.030), vec3(0.42, 0.30, 0.31), step(0.93, fract(sd * 23.0))), vec3(0.055, 0.098, 0.022), au, vec3(0.105, 0.080, 0.055)); }
+	vec3 alb = mix(t.rgb, mix(t.rgb, cs * clamp(l / 0.075, 0.45, 2.0), 0.72), leaf) * tint; vec2 nxy = m.rg * 2.0 - 1.0; vec3 n = normalize(R * nxy.x + vec3(0.0, 1.0, 0.0) * nxy.y + F * sqrt(max(0.05, 1.0 - dot(nxy, nxy)))); vec2 c = vec2(fract(auv.x * 8.0) - 0.5, 0.5 - fract(auv.y * 4.0)); vec3 rn = normalize(R * c.x * 1.7 + vec3(0.0, 0.25 + c.y * 1.2, 0.0) + F * 0.75); n = normalize(mix(n, rn, 0.55));
+	vec3 v = wp - CAMERA_POSITION_WORLD; float dist = length(v); vec3 d = v / dist; float ao = mix(0.35, 1.0, m.b) * mix(0.55, 1.0, smoothstep(-0.5, 0.1, c.y)); float ndl = max(dot(n, sun_dir), 0.0); float back = pow(max(dot(d, sun_dir), 0.0), 3.0) * leaf * 0.7; vec3 col = alb * (sun_col * (ndl * 0.9 + back + 0.06) * ao + ambient(n) * ao + headlight(wp, n)); ALBEDO = tonemap(fog(col, d, dist));
+}

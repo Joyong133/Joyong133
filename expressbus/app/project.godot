@@ -1,0 +1,66 @@
+config_version=5
+
+[application]
+config/name="고속버스 VR"
+config/description="서울에서 부산·강릉·광주·대구까지, 실제 시간 그대로 달리는 우등고속버스"
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+
+[audio]
+driver/output_latency=30
+buses/default_bus_layout="res://bus_layout.tres"
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/vsync/vsync_mode=0
+
+[physics]
+common/physics_ticks_per_second=30
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=2
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+limits/global_shader_variables/buffer_size=8192
+
+[shader_globals]
+sun_dir={ "type": "vec3", "value": Vector3(0.3, 0.8, 0.2) }
+sun_col={ "type": "vec3", "value": Vector3(3, 2.9, 2.7) }
+sky_amb={ "type": "vec3", "value": Vector3(0.4, 0.5, 0.7) }
+gnd_amb={ "type": "vec3", "value": Vector3(0.18, 0.17, 0.14) }
+fog_sun={ "type": "vec3", "value": Vector3(0.7, 0.75, 0.8) }
+fog_anti={ "type": "vec3", "value": Vector3(0.55, 0.65, 0.8) }
+fog_dens={ "type": "float", "value": 6e-05 }
+exposure={ "type": "float", "value": 1.0 }
+to_geo={ "type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+sky_a={ "type": "sampler2D", "value": "" }
+sky_b={ "type": "sampler2D", "value": "" }
+sky_p={ "type": "vec4", "value": Vector4(0, 0, 0, 1) }
+sky_gain={ "type": "vec4", "value": Vector4(1, 1, 0, 0) }
+noise_tex={ "type": "sampler2D", "value": "res://tex/noise.png" }
+sky_sun={ "type": "float", "value": 40.0 }
+haze={ "type": "float", "value": 0.3 }
+night={ "type": "float", "value": 0.0 }
+wet={ "type": "float", "value": 0.0 }
+season={ "type": "float", "value": 1.0 }
+wtime={ "type": "float", "value": 0.0 }
+
+[xr]
+openxr/enabled=true
+openxr/default_action_map="res://openxr_action_map.tres"
+openxr/reference_space=1
+openxr/foveation_level=3
+openxr/foveation_dynamic=true
+openxr/extensions/hand_tracking=true
+openxr/extensions/hand_tracking_unobstructed_data_source=true
+openxr/startup_alert=false
+shaders/enabled=true
