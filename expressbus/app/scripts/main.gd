@@ -14,6 +14,7 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://scripts/ui.gd"): ui = load("res://scripts/ui.gd").new(); ui.main = self; add_child(ui)
 	if ResourceLoader.exists("res://scripts/audio.gd"): audio = load("res://scripts/audio.gd").new(); audio.main = self; add_child(audio)
 	if dev.has("uishots"): add_child(load("res://tools/uishots.gd").new()); return
+	if dev.has("soak"): add_child(load("res://tools/soak.gd").new()); return
 	if dev.has("xrtest"): add_child(load("res://tools/xrtest.gd").new()); return
 	if dev.has("shots"): add_child(load("res://tools/shots.gd").new()); return
 	menu_scene()

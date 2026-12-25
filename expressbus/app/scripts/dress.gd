@@ -1,6 +1,7 @@
 class_name Dress extends Node3D
 ## Roadside furniture generated from the route data: direction signs, speed limits, terminals and the rest area.  Child of KWorld.
 const L := {"SHOP": 7, "OFF": 5, "CONC": 11, "GALV": 12, "RMETAL": 16, "PLAIN": 20, "LAMP": 21, "TILEW": 25, "ASPH": 26, "BRICKP": 23, "GLASSD": 30, "COMM": 6}
+const LOTL := [[22.5, -36.0], [22.5, 0.0], [22.5, 36.0], [-9.0, -36.0], [-9.0, 0.0], [-9.0, 36.0]]
 var W; var trip: Trip; var main; var items := []; var live := {}; var atlas: ShaderMaterial; var common: ShaderMaterial; var stat: ShaderMaterial; var glowm: ShaderMaterial; var font: Font; var boards := {}; var frame := 0
 func _ready() -> void:
 	var sh := load("res://shaders/sign.gdshader"); atlas = ShaderMaterial.new(); atlas.shader = sh; common = ShaderMaterial.new(); common.shader = sh; common.set_shader_parameter("tex", load("res://tex/signs_common.png")); font = load("res://fonts/NanumGothic-ExtraBold.ttf")
@@ -29,7 +30,7 @@ func load_route(t: Trip) -> void:
 	items.sort_custom(func(a, b): return a.s < b.s)
 func add_item(s: float, k: String, c, d) -> void: items.append({"s": s, "k": k, "c": c, "d": d, "id": items.size()})
 func step(_p: PackedFloat64Array) -> void:
-	frame += 1
+	frame += 1; area_globals()
 	if frame % 7: return
 	var a: PackedFloat64Array = W.anchor(); var made := 0
 	for q in items:
@@ -42,6 +43,25 @@ func step(_p: PackedFloat64Array) -> void:
 		if on:
 			var n: Node3D = live[q.id]
 			if n.get_meta("a") != Vector2(a[0], a[1]): n.set_meta("a", Vector2(a[0], a[1])); n.transform = xf(q.s)
+func area_globals() -> void:
+	var o := Vector4.ZERO; var x := Vector4(1, 0, 0, 0); var nt: float = main.env.night
+	if nt > 0.02:
+		for id in live:
+			var k: String = items_by_id(id)
+			if k != "rest" and k != "terminal": continue
+			var g: Transform3D = (live[id] as Node3D).global_transform
+			if g.origin.length() < 700.0: var r := g.basis.x.normalized(); o = Vector4(g.origin.x, g.origin.y, g.origin.z, nt * 0.95); x = Vector4(r.x, r.y, r.z, 1.0 if k == "rest" else 0.0)
+	RenderingServer.global_shader_parameter_set("lot_o", o); RenderingServer.global_shader_parameter_set("lot_x", x)
+func items_by_id(id: int) -> String:
+	for q in items: if q.id == id: return q.k
+	return ""
+func lamp_heads(n: Node3D, pos: Array, h: float) -> void: # lit heads and their halo
+	begin()
+	for q in pos: box(Vector3(q[0], h - 0.09, q[1]), Vector3(1.7, 0.05, 0.24), Color.WHITE)
+	done(n, main.lamp_mat); var g := SurfaceTool.new(); g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q in pos:
+		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: g.set_normal(Vector3.UP); g.set_uv(u); g.set_uv2(Vector2(1.5, 0)); g.set_color(Color(1.0, 0.92, 0.76, 0.9)); g.add_vertex(Vector3(q[0], h - 0.15, q[1]))
+	var i := MeshInstance3D.new(); i.mesh = g.commit(); i.material_override = main.glow_mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.extra_cull_margin = 8.0; n.add_child(i)
 func xf(s: float) -> Transform3D: # route frame at s: x right, y up, -z along the route
 	var p: PackedFloat64Array = W.pose(s, 0.0); return Transform3D(Basis(Vector3.UP, -p[3]), W.to_local_en(p[0], p[1], p[2]))
 # ---- mesh helpers --------------------------------------------------------------------------------------------
@@ -134,7 +154,7 @@ func terminal(n: Node3D, arr: int) -> void: # platform on the door side, canopy,
 func rest(n: Node3D) -> void: # coach park, car park, food hall
 	var x0 := 45.0; begin(); box(Vector3(x0 + 10.0, 3.3, 0.0), Vector3(16.0, 6.6, 84.0), lay("PLAIN", 0.90, 0.89, 0.86), 8.0); box(Vector3(x0 + 0.2, 4.35, 0.0), Vector3(4.4, 0.35, 86.0), lay("PLAIN", 0.62, 0.30, 0.10)); box(Vector3(x0 + 11.0, 7.4, 0.0), Vector3(9.0, 2.0, 30.0), lay("RMETAL", 0.45, 0.47, 0.50)); box(Vector3(x0 + 0.0, 0.08, 0.0), Vector3(5.6, 0.16, 88.0), lay("BRICKP", 0.95, 0.9, 0.86))
 	for i in 12: box(Vector3(x0 - 1.7, 2.2, -38.5 + i * 7.0), Vector3(0.22, 4.1, 0.22), lay("PLAIN", 0.85, 0.85, 0.83))
-	for q in [[22.6, -36.0], [22.6, 8.0], [22.6, 44.0], [-9.0, -30.0], [-9.0, 30.0], [40.0, -20.0], [40.0, 24.0]]: box(Vector3(q[0], 5.5, q[1]), Vector3(0.16, 11.0, 0.16), lay("GALV", 0.7, 0.72, 0.74)); box(Vector3(q[0], 11.0, q[1]), Vector3(1.9, 0.12, 0.3), lay("GALV", 0.7, 0.72, 0.74))
+	for q in LOTL: box(Vector3(q[0], 5.5, q[1]), Vector3(0.16, 11.0, 0.16), lay("GALV", 0.7, 0.72, 0.74)); box(Vector3(q[0], 11.0, q[1]), Vector3(1.9, 0.12, 0.3), lay("GALV", 0.7, 0.72, 0.74))
 	done(n, stat); glass_front(n, x0 + 1.94, 0.1, -40.0, 40.0, 4.1, "hall_rest"); board_quad(n, text_mat(trip.meta.rest, 1024, 160, Color(0.95, 0.95, 0.93), Color(0.02, 0.32, 0.20), 108, 0.7), Vector3(x0 + 1.9, 5.45, -4.0), 15.0, 2.34, Vector3.LEFT)
 	board_quad(n, text_mat("화장실  TOILET", 512, 96, Color(0.05, 0.22, 0.50), Color.WHITE, 58, 0.8), Vector3(x0 + 1.9, 5.2, 26.0), 6.0, 1.12, Vector3.LEFT); board_quad(n, text_mat("한식 · 우동 · 호두과자 · 커피", 1024, 96, Color(0.62, 0.10, 0.06), Color(1, 0.95, 0.8), 58, 0.8), Vector3(x0 + 1.9, 5.2, -26.0), 11.0, 1.03, Vector3.LEFT)
 	coaches(n, [[11.4, -18.5, 0.0], [15.2, 0.3, 0.0], [-3.8, 0.2, 0.0], [-7.6, -0.4, 0.0], [7.6, -44.0, 0.0], [0.0, -43.5, 0.0], [19.0, 44.4, 0.0], [3.8, 43.6, 0.0]]); var P := [[], [], [], []]; var rng := RandomNumberGenerator.new(); rng.seed = 5
@@ -144,4 +164,4 @@ func rest(n: Node3D) -> void: # coach park, car park, food hall
 		if P[k].size(): coaches(n, P[k], k)
 	begin()
 	for i in 20: box(Vector3(x0 - 0.2, 4.15, -38.0 + i * 4.0), Vector3(0.14, 0.04, 1.4), Color.WHITE)
-	done(n, main.lamp_mat)
+	done(n, main.lamp_mat); lamp_heads(n, LOTL, 11.0)

@@ -31,7 +31,7 @@ static void pad_apply(const Pad &p, Tile &t) {
 		if (p.rg.size()) for (int j = 0; j < 65; j++) for (int i = 0; i < 65; i++) { double x = ox + x0 + i * c, y = oy + y0 + j * c, bd = 1e9, bh = 0; if (std::hypot(x - p.cE, y - p.cN) > 420) continue; if (pad_uv(p, x, y, u, v, H) && pad_out(p, u, v) < 5) continue; for (auto &q : p.rg) { double d = std::hypot(x - q[0], y - q[1]); if (d < bd) { bd = d; bh = q[2]; } } if (bd > 26) continue; float w = bd < 9 ? 1 : 1 - (bd - 9) / 17; w = w * w * (3 - 2 * w) * std::max(0.f, std::min(1.f, (M.dist(x - p.cE, y - p.cN) - 5) / 8)); float &g = h[j * 65 + i]; g += ((float)bh - .25f - g) * w; } };
 	for (int a = 0; a < 16; a++) if (t.a[a].on) level(t.a[a].h, a % 4 * 512., a / 4 * 512., 8); level(t.h32, 0, 0, 32);
 	auto near = [&](double x, double y, double m) { if (std::hypot(ox + x - p.cE, oy + y - p.cN) > 420) return false; for (auto &q : p.rg) if (std::abs(ox + x - q[0]) < m && std::hypot(ox + x - q[0], oy + y - q[1]) < m) return true; return false; };
-	for (int j = 0; j < 256; j++) for (int i = 0; i < 256; i++) { double x = i * 8 + 4, y = j * 8 + 4; if (in(x, y, 4)) t.lc[j * 256 + i] = 5; else if (p.kind == 1 && (in(x, y, 34) || near(x, y, 30))) t.lc[j * 256 + i] = 3; else if (p.kind != 1 && in(x, y, 34)) { uint8_t &c = t.lc[j * 256 + i]; if (c == 3 || c == 6 || c == 4) c = 5; } }
+	for (int j = 0; j < 256; j++) for (int i = 0; i < 256; i++) { double x = i * 8 + 4, y = j * 8 + 4; if (in(x, y, p.kind == 1 ? 8 : 14)) t.lc[j * 256 + i] = 11; else if (p.kind == 1 && (in(x, y, 34) || near(x, y, 30))) t.lc[j * 256 + i] = 3; else if (p.kind != 1 && in(x, y, 34)) { uint8_t &c = t.lc[j * 256 + i]; if (c == 3 || c == 6 || c == 4) c = 5; } }
 	t.bld.erase(std::remove_if(t.bld.begin(), t.bld.end(), [&](const Bld &b) { Vector2 c; for (auto &q : b.p) { if (in(q.x, q.y, 2)) return true; c += q; } c /= (float)b.p.size(); return in(c.x, c.y, 2); }), t.bld.end());
 	t.cars.erase(std::remove_if(t.cars.begin(), t.cars.end(), [&](const Car &c) { return in(c.p.x, -c.p.z, p.kind == 1 ? 34 : 6) || near(c.p.x, -c.p.z, p.kind == 1 ? 34 : 12); }), t.cars.end());
 	std::vector<uint8_t> g; for (size_t i = 0; i + 1 < t.gh.size(); i += 2) if (!in(t.gh[i] * 32 + 16, t.gh[i + 1] * 32 + 16, 24)) { g.push_back(t.gh[i]); g.push_back(t.gh[i + 1]); } t.gh = g;
@@ -41,5 +41,24 @@ static void pad_mesh(const Pad &p, const Route &R, const MainRd &M, ChunkOut &o)
 	const float U0 = -p.L0; auto pt = [&](size_t k, float v) { const PadS &s = p.q[k]; return Vector3(s.E + cos(s.hd) * v - o.ox, s.H, -(s.N - sin(s.hd) * v - o.oy)); }; std::vector<float> l(p.q.size());
 	for (size_t k = 0; k < p.q.size(); k++) { float v = -2.4f; for (; v > -p.lf; v -= 1) { const PadS &s = p.q[k]; if (M.dist(s.E + cos(s.hd) * (v - 1) - p.cE, s.N - sin(s.hd) * (v - 1) - p.cN) < 5) break; } l[k] = v; }
 	Color K(.5f, 0, 0, 0); Vector2 u2(p.kind, 8); Vector3 up(0, 1, 0); float rt = p.kind == 1 ? p.rt : p.fr; for (size_t k = 0; k + 1 < p.q.size(); k++) { float s0 = U0 + k * 4, s1 = s0 + 4; int v = o.road.add(pt(k, l[k]), up, Vector2(l[k], s0), K, u2); o.road.add(pt(k + 1, l[k + 1]), up, Vector2(l[k + 1], s1), K, u2); o.road.add(pt(k + 1, rt), up, Vector2(rt, s1), K, u2); o.road.add(pt(k, rt), up, Vector2(rt, s0), K, u2); o.road.quad(v, v + 1, v + 2, v + 3); }
+}
+// cut out ground cells that would cross the inside of a tunnel tube (slopes next to the portals)
+static void tunnel_clear(const Route &R, Tile &t) {
+	double ox = t.ix * 2048., oy = t.iy * 2048.; std::vector<std::pair<int, uint16_t>> add; std::vector<uint8_t> seen(16 * 4096, 0);
+	for (int i = 0; i + 1 < R.n; i++) {
+		if (!(R.fl[i] & F_TUN) || !(R.fl[i + 1] & F_TUN)) continue; double X = R.x[i] - ox, Y = R.y[i] - oy; if (X < -60 || X > 2108 || Y < -60 || Y > 2108) continue;
+		bool mw = R.fl[i] & F_MW; float hw = R.nl[i] * R.lw[i] * .05f, ls = mw ? 1.f : .3f, rs = mw ? 1.4f : ((R.fl[i] & F_LK) ? 2.f : .5f), md = R.typ[i] == 1 ? 0.f : ls;
+		for (int e = 0; e < (R.typ[i] == 2 ? 2 : 1); e++) {
+			float a = (e ? R.opp[i] - hw - rs : R.own[i] - hw - md) - .9f, b = (e ? R.opp[i] + hw + md : R.own[i] + hw + rs) + .9f, w = (b - a) / 2, rise = std::min(5.2f, w * .72f), oh = e ? R.oh[i] : 0.f;
+			for (int z = 0; z < 4; z++) { double f = z * .25, cx = X + (R.x[i + 1] - R.x[i]) * f, cy = Y + (R.y[i + 1] - R.y[i]) * f, ch = R.h[i] + (R.h[i + 1] - R.h[i]) * f + oh, c = cos(R.hd[i]), s = sin(R.hd[i]);
+				for (float x = a; x <= b; x += .8f) {
+					double px = cx + c * x, py = cy - s * x; if (px < 0 || py < 0 || px >= 2048 || py >= 2048) continue; int I = (int)(px / 512), J = (int)(py / 512); const Patch &q = t.a[J * 4 + I]; if (!q.on) continue;
+					double gx = (px - I * 512) / 8, gy = (py - J * 512) / 8; int u = std::min(63, (int)gx), v = std::min(63, (int)gy); double fx = gx - u, fy = gy - v; float h0 = q.h[v * 65 + u], h1 = q.h[v * 65 + u + 1], h2 = q.h[(v + 1) * 65 + u], h3 = q.h[(v + 1) * 65 + u + 1];
+					double h = fx + fy <= 1 ? h0 + fx * (h1 - h0) + fy * (h2 - h0) : h3 + (1 - fx) * (h2 - h3) + (1 - fy) * (h1 - h3); float k = (x - (a + b) / 2) / w, top = 3.2f + rise * std::sqrt(std::max(0.f, 1 - k * k)); if (h < ch - .05 || h > ch + top) continue;
+					int id = (J * 4 + I) * 4096 + v * 64 + u; if (!seen[id]) { seen[id] = 1; add.push_back({ J * 4 + I, (uint16_t)(v * 64 + u) }); }
+				} }
+		}
+	}
+	for (auto &q : add) t.a[q.first].holes.push_back(q.second);
 }
 } // namespace kb
