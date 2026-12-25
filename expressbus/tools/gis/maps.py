@@ -1,6 +1,6 @@
 """usage: maps.py <app/data>   small route outlines (km, EPSG:5179) + towns for the tablet map"""
 import sys, json, struct, zstandard, numpy as np
-D = sys.argv[1]; o = {}; T = {'busan': '여주 충주 상주 영천 경주', 'gangneung': '여주 원주 평창', 'gwangju': '천안 정안 논산 익산 전주 정읍', 'daegu': '여주 충주 상주 구미'}
+D = sys.argv[1]; o = {}; T = {'busan': '여주 충주 상주 경주', 'gangneung': '여주 원주 평창', 'gwangju': '천안 정안 논산 익산 전주 정읍', 'daegu': '여주 충주 상주 구미'}
 for r in T:
     b = open(f'{D}/{r}.rte', 'rb').read(); rn, zn = struct.unpack('<II', b[:8]); w = zstandard.ZstdDecompressor().decompress(b[8:8 + zn], rn); _, n, ds, x0, y0 = struct.unpack('<IIfdd', w[:28]); p = 28
     def dd(p): q = np.frombuffer(w, np.uint8, n * 4, p).reshape(4, n).astype(np.uint32); v = (q[0] | q[1] << 8 | q[2] << 16 | q[3] << 24).astype(np.int32).astype(np.int64); return np.cumsum(np.cumsum(v)) * 1e-4

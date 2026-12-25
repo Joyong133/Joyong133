@@ -116,7 +116,7 @@ for r in (sys.argv[1:] or SCH):
     vm=np.where(mw,101.,np.where(lk,58.,np.select([c=='motorway',c=='trunk',c=='primary',c=='secondary'],[70,62,50,42],30.)))/3.6
     svc=np.isin(c,['service']); vm=np.where(svc,18/3.6,vm); vm=np.minimum(vm,np.sqrt(1.25/np.maximum(abs(nd.gaussian_filter1d(cur,4)),1e-5))); 
     for i in tolls: vm[max(0,i-25):i+12]=np.minimum(vm[max(0,i-25):i+12],52/3.6)
-    reststop=int(d['stops'][0]/d['length']*L/DS); stops=[(reststop,900.,'rest')]
+    reststop=int(d['stops'][0]/d['length']*L/DS)+{'busan':27}.get(r,0); stops=[(reststop,900.,'rest')]
     for i in sig:
         if rng.random()<.42 and abs(i-reststop)>60 and i>30 and i<len(g)-30: stops.append((i-3,float(rng.uniform(14,48)),'signal'))
     stops.sort(); vm=np.maximum(vm,3.0)

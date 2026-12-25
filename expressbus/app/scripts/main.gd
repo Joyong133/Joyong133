@@ -13,6 +13,7 @@ func _ready() -> void:
 	else: cam.position = Vector3.ZERO; rig.position = bus.eye(); cam.fov = 80.0
 	if ResourceLoader.exists("res://scripts/ui.gd"): ui = load("res://scripts/ui.gd").new(); ui.main = self; add_child(ui)
 	if ResourceLoader.exists("res://scripts/audio.gd"): audio = load("res://scripts/audio.gd").new(); audio.main = self; add_child(audio)
+	if dev.has("uishots"): add_child(load("res://tools/uishots.gd").new()); return
 	if dev.has("shots"): add_child(load("res://tools/shots.gd").new()); return
 	menu_scene()
 var car_mat: ShaderMaterial; var glow_mat: ShaderMaterial
@@ -38,7 +39,7 @@ func start_xr() -> void:
 func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 sharp
 	quality = q; cfg.set_value("s", "quality", q); W.set_detail([0.7, 1.0, 1.25][q])
 	if xr and xr.is_initialized():
-		xr.render_target_size_multiplier = [0.9, 1.05, 1.25][q]; xr.foveation_level = [3, 2, 1][q]; xr.foveation_dynamic = true; var r := xr.get_available_display_refresh_rates(); var want := 72.0
+		xr.render_target_size_multiplier = [0.9, 1.05, 1.25][q] if not dev.has("xrs") else float(dev.xrs); xr.foveation_level = [3, 2, 1][q]; xr.foveation_dynamic = true; var r := xr.get_available_display_refresh_rates(); var want := 72.0
 		if r.has(want) or r.is_empty(): xr.display_refresh_rate = want; Engine.physics_ticks_per_second = 72
 func seat_player() -> void: # align the seated head with the eye point of the chosen seat
 	var h := cam.transform

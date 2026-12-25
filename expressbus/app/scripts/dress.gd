@@ -88,19 +88,41 @@ func build(q: Dictionary) -> Node3D:
 			if q.k == "bus": y = 3.0; w = 1.2
 			begin(); quad(Vector3(x - w / 2, y, 0), Vector3(x + w / 2, y, 0), Vector3(x + w / 2, y + w, 0), Vector3(x - w / 2, y + w, 0), Vector3.BACK, a + Vector2(0.003, 0.006), a + Vector2(0.247, 0.494), Color.WHITE); done(n, common); begin(); box(Vector3(x, (y + w) / 2, 0.06), Vector3(0.09, y + w - 0.1, 0.09), g); done(n, stat)
 		"tname": if String(q.c) != "": board_quad(n, text_mat("%s  %s" % [q.c, ("%d m" % int(q.d)) if q.d < 1000 else "%.1f km" % (q.d / 1000.0)], 768, 128, Color(0.93, 0.92, 0.88), Color(0.10, 0.11, 0.12), 66, 0.15), Vector3(at[2], 9.6, 0.3), 9.0, 1.5, Vector3.BACK)
-		"terminal": terminal(n, int(q.c))
-		"rest": rest(n)
+		"terminal": path = own_path(q.s); terminal(n, int(q.c))
+		"rest": path = own_path(q.s); rest(n)
 	return n
+# path of our own coach around station s in the local frame of that station; parked vehicles must keep clear of it
+func own_path(s: float) -> PackedVector2Array:
+	var o := PackedVector2Array(); var x := xf(s).affine_inverse(); var k := -170.0
+	while k <= 170.0:
+		if s + k > -2.0 and s + k < trip.length + 2.0: var p: PackedFloat64Array = W.pose(s + k, 0.0); var q: Vector3 = x * W.to_local_en(p[0], p[1], p[2]); o.append(Vector2(q.x, q.z))
+		k += 2.0
+	return o
+var path: PackedVector2Array
+func clear_of(q: Array, half: float) -> bool:
+	var f := Vector2(sin(q[2]), cos(q[2])) * half; var c := Vector2(q[0], q[1])
+	for p in path: if p.distance_to(Geometry2D.get_closest_point_to_segment(p, c - f, c + f)) < 3.3: return false
+	return true
 func coaches(n: Node3D, pos: Array, mi: int = 5) -> void: # pos: [x, z, yaw]
+	pos = pos.filter(func(q): return clear_of(q, 6.0 if mi == 5 else 2.4))
+	if pos.is_empty(): return
 	var T: Traffic = main.traffic; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = T.meshes[mi]; mm.instance_count = pos.size(); var C := [Color(.80, .81, .82), Color(.62, .06, .05), Color(.06, .16, .42), Color(.80, .81, .82), Color(.12, .34, .26), Color(.74, .70, .60)]
 	for i in pos.size(): mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, pos[i][2]), Vector3(pos[i][0], 0.02, pos[i][1]))); mm.set_instance_color(i, C[(i * 7 + int(absf(pos[i][1]))) % 6])
 	var q := MultiMeshInstance3D.new(); q.multimesh = mm; q.material_override = T.car_mat; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q)
+func glass_front(par: Node3D, x: float, y0: float, z0: float, z1: float, h: float, tex: String) -> void:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/hall.gdshader"); m.set_shader_parameter("tex", load("res://tex/%s.png" % tex)); begin(); quad(Vector3(x, y0, z0), Vector3(x, y0, z1), Vector3(x, y0 + h, z1), Vector3(x, y0 + h, z0), Vector3.LEFT, Vector2(0.0, 1.0 - h / 4.6), Vector2((z1 - z0) / 8.0, 1.0), Color.WHITE); done(par, m)
 func terminal(n: Node3D, arr: int) -> void: # platform on the door side, canopy, departure hall
-	var x0 := 2.35; var wh := Vector3(3.6, 0.17, 46.0); var g := lay("PLAIN", 0.80, 0.82, 0.84); begin(); box(Vector3(x0 + 1.8, 0.085, 2.0), wh, lay("TILEW", 0.9, 0.9, 0.88), 2.0)
+	var zo := 0.0; var root := n
+	while zo < 18.0:
+		var ok := true
+		for p in path: if p.x > 0.7 and p.x < 27.0 and p.y > -22.6 + zo and p.y < 26.6 + zo: ok = false
+		if ok: break
+		zo += 1.0
+	n = Node3D.new(); n.position.z = zo; root.add_child(n); var x0 := 2.35; var wh := Vector3(3.6, 0.17, 46.0); var g := lay("PLAIN", 0.80, 0.82, 0.84); begin(); box(Vector3(x0 + 1.8, 0.085, 2.0), wh, lay("TILEW", 0.9, 0.9, 0.88), 2.0)
 	for i in 6:
 		var z := -17.0 + i * 7.6; box(Vector3(x0 + 2.0, 2.45, z), Vector3(0.34, 4.6, 0.34), lay("PLAIN", 0.88, 0.88, 0.86)); box(Vector3(x0 + 2.9, 0.55, z + 3.0), Vector3(0.5, 0.06, 1.9), lay("PLAIN", 0.35, 0.22, 0.12)); box(Vector3(x0 + 3.12, 0.80, z + 3.0), Vector3(0.06, 0.5, 1.9), lay("PLAIN", 0.35, 0.22, 0.12))
 	box(Vector3(x0 + 1.2, 4.95, 2.0), Vector3(7.4, 0.42, 48.0), lay("PLAIN", 0.86, 0.87, 0.88)); box(Vector3(x0 - 2.52, 4.95, 2.0), Vector3(0.06, 0.62, 48.0), lay("PLAIN", 0.10, 0.22, 0.42))
-	quad(Vector3(x0 + 3.6, 0.17, -21.0), Vector3(x0 + 3.6, 0.17, 25.0), Vector3(x0 + 3.6, 4.75, 25.0), Vector3(x0 + 3.6, 4.75, -21.0), Vector3.LEFT, Vector2(0, 0), Vector2(3.0, 1.0), lay("SHOP", 1, 1, 1)); box(Vector3(x0 + 13.0, 7.2, 2.0), Vector3(18.6, 14.2, 46.4), lay("OFF", 0.95, 0.95, 0.93), 12.0); done(n, stat)
+	box(Vector3(x0 + 13.0, 7.2, 2.0), Vector3(18.6, 14.2, 46.4), lay("OFF", 0.95, 0.95, 0.93), 12.0); done(n, stat); glass_front(n, x0 + 3.59, 0.17, -21.0, 25.0, 4.58, "hall")
 	begin()
 	for i in 12:
 		var z := -19.0 + i * 3.9; box(Vector3(x0 + 0.4, 4.72, z), Vector3(0.16, 0.05, 1.3), Color(1, 1, 1, 1))
@@ -108,14 +130,14 @@ func terminal(n: Node3D, arr: int) -> void: # platform on the door side, canopy,
 	for i in 5:
 		var z := -13.2 + i * 7.6; board_quad(n, text_mat(("%d  %s 우등" % [i + 5, ["대전", "%s" % dest, "전주", "청주", "진주"][i]]) if not arr else ("하차 %d" % (i + 1)), 512, 112, Color(0.05, 0.12, 0.30), Color(1, 1, 1), 62, 0.9), Vector3(x0 + 0.1, 4.30, z), 2.6, 0.57, Vector3.BACK)
 	board_quad(n, text_mat(nm, 1024, 128, Color(0.94, 0.95, 0.96), Color(0.06, 0.20, 0.48), 84, 0.7), Vector3(x0 + 3.55, 5.9, -6.0), 13.0, 1.62, Vector3.LEFT); board_quad(n, text_mat(nm, 1024, 128, Color(0.94, 0.95, 0.96), Color(0.06, 0.20, 0.48), 84, 0.7), Vector3(x0 + 10.0, 12.2, 25.4), 13.0, 1.62, Vector3.BACK)
-	coaches(n, [[-3.8, 0.4, 0.0], [-7.6, -0.3, 0.0], [-15.2, 0.6, 0.0], [-19.0, 0.0, 0.0]] if not arr else [[-3.8, 1.0, 0.0], [-11.4, -0.5, 0.0], [-15.2, 0.3, 0.0]]); coaches(n, [[0.1, 16.5, 0.0]] if arr else [[0.0, 14.6, 0.0]])
+	coaches(root, [[-3.8, 0.4, 0.0], [-7.6, -0.3, 0.0], [-15.2, 0.6, 0.0], [-19.0, 0.0, 0.0]] if not arr else [[-3.8, 1.0, 0.0], [-11.4, -0.5, 0.0], [-15.2, 0.3, 0.0]]); coaches(root, [[0.1, 16.5, 0.0]] if arr else [[0.0, 14.6, 0.0]])
 func rest(n: Node3D) -> void: # coach park, car park, food hall
-	var x0 := 45.0; begin(); box(Vector3(x0 + 10.0, 3.3, 0.0), Vector3(16.0, 6.6, 84.0), lay("PLAIN", 0.90, 0.89, 0.86), 8.0); quad(Vector3(x0 + 1.95, 0.1, -40.0), Vector3(x0 + 1.95, 0.1, 40.0), Vector3(x0 + 1.95, 3.9, 40.0), Vector3(x0 + 1.95, 3.9, -40.0), Vector3.LEFT, Vector2(0, 0), Vector2(5.0, 1.0), lay("SHOP", 1, 1, 1)); box(Vector3(x0 + 0.2, 4.35, 0.0), Vector3(4.4, 0.35, 86.0), lay("PLAIN", 0.62, 0.30, 0.10)); box(Vector3(x0 + 11.0, 7.4, 0.0), Vector3(9.0, 2.0, 30.0), lay("RMETAL", 0.45, 0.47, 0.50)); box(Vector3(x0 + 0.0, 0.08, 0.0), Vector3(5.6, 0.16, 88.0), lay("BRICKP", 0.95, 0.9, 0.86))
+	var x0 := 45.0; begin(); box(Vector3(x0 + 10.0, 3.3, 0.0), Vector3(16.0, 6.6, 84.0), lay("PLAIN", 0.90, 0.89, 0.86), 8.0); box(Vector3(x0 + 0.2, 4.35, 0.0), Vector3(4.4, 0.35, 86.0), lay("PLAIN", 0.62, 0.30, 0.10)); box(Vector3(x0 + 11.0, 7.4, 0.0), Vector3(9.0, 2.0, 30.0), lay("RMETAL", 0.45, 0.47, 0.50)); box(Vector3(x0 + 0.0, 0.08, 0.0), Vector3(5.6, 0.16, 88.0), lay("BRICKP", 0.95, 0.9, 0.86))
 	for i in 12: box(Vector3(x0 - 1.7, 2.2, -38.5 + i * 7.0), Vector3(0.22, 4.1, 0.22), lay("PLAIN", 0.85, 0.85, 0.83))
 	for q in [[22.6, -36.0], [22.6, 8.0], [22.6, 44.0], [-9.0, -30.0], [-9.0, 30.0], [40.0, -20.0], [40.0, 24.0]]: box(Vector3(q[0], 5.5, q[1]), Vector3(0.16, 11.0, 0.16), lay("GALV", 0.7, 0.72, 0.74)); box(Vector3(q[0], 11.0, q[1]), Vector3(1.9, 0.12, 0.3), lay("GALV", 0.7, 0.72, 0.74))
-	done(n, stat); board_quad(n, text_mat(trip.meta.rest, 1024, 160, Color(0.95, 0.95, 0.93), Color(0.02, 0.32, 0.20), 108, 0.7), Vector3(x0 + 1.9, 5.45, -4.0), 15.0, 2.34, Vector3.LEFT)
+	done(n, stat); glass_front(n, x0 + 1.94, 0.1, -40.0, 40.0, 4.1, "hall_rest"); board_quad(n, text_mat(trip.meta.rest, 1024, 160, Color(0.95, 0.95, 0.93), Color(0.02, 0.32, 0.20), 108, 0.7), Vector3(x0 + 1.9, 5.45, -4.0), 15.0, 2.34, Vector3.LEFT)
 	board_quad(n, text_mat("화장실  TOILET", 512, 96, Color(0.05, 0.22, 0.50), Color.WHITE, 58, 0.8), Vector3(x0 + 1.9, 5.2, 26.0), 6.0, 1.12, Vector3.LEFT); board_quad(n, text_mat("한식 · 우동 · 호두과자 · 커피", 1024, 96, Color(0.62, 0.10, 0.06), Color(1, 0.95, 0.8), 58, 0.8), Vector3(x0 + 1.9, 5.2, -26.0), 11.0, 1.03, Vector3.LEFT)
-	coaches(n, [[3.8, 0.4, 0.0], [11.4, -0.5, 0.0], [15.2, 0.3, 0.0], [-7.6, 0.2, 0.0], [7.6, -44.0, 0.0], [0.0, -43.5, 0.0], [19.0, 44.4, 0.0], [3.8, 43.6, 0.0]]); var P := [[], [], [], []]; var rng := RandomNumberGenerator.new(); rng.seed = 5
+	coaches(n, [[11.4, -18.5, 0.0], [15.2, 0.3, 0.0], [-3.8, 0.2, 0.0], [-7.6, -0.4, 0.0], [7.6, -44.0, 0.0], [0.0, -43.5, 0.0], [19.0, 44.4, 0.0], [3.8, 43.6, 0.0]]); var P := [[], [], [], []]; var rng := RandomNumberGenerator.new(); rng.seed = 5
 	for i in 44:
 		for r in 2: if rng.randf() < 0.62: P[rng.randi() % 4].append([26.5 + r * 5.0, -55.0 + i * 2.5, PI / 2 if rng.randf() < 0.6 else -PI / 2])
 	for k in 4:

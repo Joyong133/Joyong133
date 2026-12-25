@@ -75,6 +75,9 @@ def lod(o, r, n):
     c = o.copy(); c.data = o.data.copy(); c.name = n; sc.collection.objects.link(c); q = c.modifiers.new('d', 'DECIMATE'); q.ratio = r; dg = bpy.context.evaluated_depsgraph_get(); m = bpy.data.meshes.new_from_object(c.evaluated_get(dg)); c.modifiers.clear(); c.data = m; m.name = n; print(n, sum(len(p.vertices) - 2 for p in m.polygons)); return c
 R = [make(sedan(), 'sedan'), make(suv(), 'suv'), make(van(), 'van'), make(porter(), 'porter'), make(boxtruck(), 'truck'), make(coach(), 'coach')]
 R += [lod(R[0], .16, 'sedan_l'), lod(R[1], .16, 'suv_l'), lod(R[2], .18, 'van_l'), lod(R[3], .22, 'porter_l'), lod(R[4], .17, 'truck_l'), lod(R[5], .17, 'coach_l')]
+import bmesh
+for o in R:  # consistent outward faces for every loose part
+    g = bmesh.new(); g.from_mesh(o.data); g.verts.ensure_lookup_table(); w = g.copy(); bmesh.ops.remove_doubles(w, verts=w.verts, dist=1e-4); g.free(); bmesh.ops.recalc_face_normals(w, faces=w.faces); w.to_mesh(o.data); w.free()
 for o in R:
     o.data.materials.clear()
     for p in o.data.polygons: p.material_index = 0

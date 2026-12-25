@@ -1,1 +1,8 @@
+*.aab
+*.apk
+*.keystore
 __pycache__/
+app/.godot/
+app/addons/
+app/android/
+native/build/
