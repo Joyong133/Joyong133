@@ -16,7 +16,9 @@ void fragment() {
 		if (conc > 0.5) { alb = texture(tex_conc, vec2(x, s) * 0.25).rgb * 0.62 * (0.9 + 0.2 * h21(floor(vec2((x + hw) / 3.6, s / 6.0)))); alb *= 1.0 - 0.5 * line(mod(s, 6.0), 3.0, 0.02, as_); alb *= 1.0 - 0.10 * (0.5 + 0.5 * sin(x * 260.0)) * smoothstep(0.02, 0.004, ax); rough = 0.8; }
 		float wide = smoothstep(0.0, 400.0, dist); float br = cc.a; if (br > 0.5) { float j = mod(s, 48.0); float jl = line(j, 24.0, 0.26, as_); alb = mix(alb, vec3(0.17, 0.165, 0.16), line(j, 24.0, 0.9, as_) * 0.6); alb = mix(alb, vec3(0.045), jl); }
 		float mk = 0.0; vec3 mc = vec3(0.62); float lw = ty == 1 ? hw : 3.6; float nl = max(1.0, floor(2.0 * hw / 3.55 + 0.5)); if (ty == 0 || ty == 4 || ty == 1) lw = 2.0 * hw / nl;
-		if (ty != 3) {
+		if (ty == 8) { // coach park: bays along the route, car bays across it (rest area)
+			float zone = step(x, 24.0); float row = mod(s + 22.0, 44.0) - 22.0; if (hw < 0.5 || hw > 1.5) row = s; float lx = mod(x - 1.9 + 1.9, 3.8) - 1.9; mk = zone * max(line(lx, 0.0, 0.14, ax) * step(abs(row), 7.6), line(row, 7.6, 0.14, as_)); float cs = mod(x - 24.0, 17.0); float cy = mod(s + 1.25, 2.5) - 1.25; mk = max(mk, (1.0 - zone) * max(line(cy, 0.0, 0.12, as_) * step(cs, 10.0), line(cs, 5.0, 0.12, ax))); alb *= 0.86 + 0.22 * vnoise(vec2(x, s) * 0.9); float ol = smoothstep(0.55, 0.9, vnoise(vec2(x * 1.3 + 9.0, s * 0.6))) * zone * step(abs(row), 6.5); alb *= 1.0 - 0.4 * ol; mk *= 0.75 + 0.35 * vnoise(vec2(x * 5.0, s * 4.0)); }
+		else if (ty != 3) {
 			float u = (x + hw) / lw; float k = floor(u + 0.5); float lx = (u - k) * lw; float wt = exp(-pow((abs(fract(u) - 0.5) * lw - 0.88) / 0.34, 2.0)); alb *= 1.0 - 0.14 * wt * (1.0 - conc * 0.4); alb *= 1.0 - 0.10 * exp(-pow((fract(u) - 0.5) * lw / 0.35, 2.0));
 			float dash = ty == 1 ? step(mod(s, 8.0), 3.0) : 0.0; if (ty != 1) { float ph = mod(s, 20.0); dash = clamp((5.0 + as_ * 0.5 - abs(ph - 5.0)) / as_, 0.0, 1.0); }
 			float inner = step(0.5, k) * step(k, nl - 0.5);

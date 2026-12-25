@@ -4,11 +4,12 @@
 namespace kb {
 struct ChunkOut { MB road, stat, tunnel, glass, lamp, glows; double ox, oy; std::vector<Vector3> lamps; };
 typedef std::function<float(double, double, bool &)> HeightFn;
-static void routechunk(const Route &R, int i0, int i1, ChunkOut &o, const HeightFn &ground, const std::vector<int> &tolls) {
+using SkipFn = std::function<bool(int)>;
+static void routechunk(const Route &R, int i0, int i1, ChunkOut &o, const HeightFn &ground, const std::vector<int> &tolls, const SkipFn &skip) {
 	o.ox = std::floor(R.x[i0]); o.oy = std::floor(R.y[i0]); o.road.has2 = true; const int n = R.n;
 	struct F { Vector3 c, r, f; float s; int i; }; std::vector<F> fr; const double sb = std::floor(i0 * (double)R.ds / 2640) * 2640; // texture/marking origin: common multiple of all periods, keeps float precision
 
-	for (int i = i0;;) { double p[6]; R.pose(i * (double)R.ds, 0, p); F q; q.c = Vector3(p[0] - o.ox, p[2], -(p[1] - o.oy)); float h = p[3], ro = p[5]; q.r = Vector3(cos(h), -ro, sin(h)); q.f = Vector3(sin(h), tan(p[4]), -cos(h)); q.s = (float)(i * (double)R.ds - sb); q.i = i; fr.push_back(q); if (i >= i1) break; int st = std::abs(R.cur[i]) < .0022f ? 3 : (std::abs(R.cur[i]) < .006f ? 2 : 1); for (int k = 1; k <= st; k++) { if (i + k >= n - 1) { st = k; break; } if (((R.fl[i] ^ R.fl[i + k]) & (F_TUN | F_BR | F_MW | F_LK)) || R.nbR[i] != R.nbR[i + k] || R.nbL[i] != R.nbL[i + k] || ((R.fl[i] ^ R.fl[i + k]) & (F_GR | F_GL)) || R.typ[i] != R.typ[i + k]) { st = k; break; } } i = std::min(i1, i + st); }
+	for (int i = i0;;) { double p[6]; R.pose(i * (double)R.ds, 0, p); F q; q.c = Vector3(p[0] - o.ox, p[2], -(p[1] - o.oy)); float h = p[3], ro = p[5]; q.r = Vector3(cos(h), -ro, sin(h)); q.f = Vector3(sin(h), tan(p[4]), -cos(h)); q.s = (float)(i * (double)R.ds - sb); q.i = i; fr.push_back(q); if (i >= i1) break; int st = std::abs(R.cur[i]) < .0022f ? 3 : (std::abs(R.cur[i]) < .006f ? 2 : 1); for (int k = 1; k <= st; k++) { if (i + k >= n - 1) { st = k; break; } if (((R.fl[i] ^ R.fl[i + k]) & (F_TUN | F_BR | F_MW | F_LK)) || skip(i) != skip(i + k) || R.nbR[i] != R.nbR[i + k] || R.nbL[i] != R.nbL[i + k] || ((R.fl[i] ^ R.fl[i + k]) & (F_GR | F_GL)) || R.typ[i] != R.typ[i + k]) { st = k; break; } } i = std::min(i1, i + st); }
 	auto P = [&](const F &q, float lat, float up) { return q.c + q.r * lat + Vector3(0, up, 0); };
 	auto edge = [&](int i, float &ol, float &oR, float &pl, float &pr, float &hw) { hw = R.nl[i] * R.lw[i] * .05f; bool mw = R.fl[i] & F_MW; bool t = R.fl[i] & F_TUN; float ls = mw ? 1.f : .3f, rs = mw ? (t ? 1.4f : 3.f) : ((R.fl[i] & F_LK) ? 2.f : .5f); ol = R.own[i] - hw - (R.typ[i] == 1 ? 0 : ls); oR = R.own[i] + hw + rs; pl = R.opp[i] - hw - rs; pr = R.opp[i] + hw + (R.typ[i] == 1 ? 0 : ls); };
 	const Color CC = lay(CONC, .93f, .92f, .89f), GV = lay(GALV, .82f, .84f, .86f);
@@ -16,7 +17,7 @@ static void routechunk(const Route &R, int i0, int i1, ChunkOut &o, const Height
 	auto flat = [&](MB &m, const F &a, const F &b, float a0, float a1, float b0, float b1, float y, Color k, float t = 4) { m.quadn(P(a, a0, y), P(b, b0, y), P(b, b1, y), P(a, a1, y), Vector3(0, 1, 0), Vector2(a0, a.s) / t, Vector2(b0, b.s) / t, Vector2(b1, b.s) / t, Vector2(a1, a.s) / t, k); };
 	float nextlamp = 0;
 	for (size_t q = 0; q + 1 < fr.size(); q++) {
-		const F &a = fr[q], &b = fr[q + 1]; int i = a.i, j = std::min(b.i, n - 1); uint8_t fl = R.fl[i]; bool mw = fl & F_MW, lk = fl & F_LK, tn = fl & F_TUN, br = fl & F_BR; int ty = R.typ[i]; float al, ar, apl, apr, ahw, bl, bR, bpl, bpr, bhw; edge(i, al, ar, apl, apr, ahw); edge(j, bl, bR, bpl, bpr, bhw); if ((R.fl[j] ^ fl) & (F_MW | F_LK | F_TUN) || R.typ[j] != ty || std::abs(bR - ar) > 2) { }
+		const F &a = fr[q], &b = fr[q + 1]; int i = a.i, j = std::min(b.i, n - 1); if (skip(i) && skip(j)) continue; uint8_t fl = R.fl[i]; bool mw = fl & F_MW, lk = fl & F_LK, tn = fl & F_TUN, br = fl & F_BR; int ty = R.typ[i]; float al, ar, apl, apr, ahw, bl, bR, bpl, bpr, bhw; edge(i, al, ar, apl, apr, ahw); edge(j, bl, bR, bpl, bpr, bhw); if ((R.fl[j] ^ fl) & (F_MW | F_LK | F_TUN) || R.typ[j] != ty || std::abs(bR - ar) > 2) { }
 		float s0 = a.s, s1 = b.s; bool toll = false; for (int t : tolls) if (std::abs(t - i) < 30) toll = true; float seed = (float)(hsh(i / 64 * 91 + 7) % 16) / 16.f; bool lit = false; bool concp = mw && !tn && rf(hsh2(i / 1500, n, 3)) < .33f;
 		lit = toll || lk || (R.cls[i] >= 1 && R.cls[i] < 6) || (mw && R.nl[i] >= 4) || (mw && ((R.fl[std::max(0, i - 40)] | R.fl[std::min(n - 1, i + 40)]) & (F_GR | F_GL)));
 		// --- pavement

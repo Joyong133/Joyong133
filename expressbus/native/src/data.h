@@ -93,12 +93,12 @@ struct Route {
 	static double cr(double a, double b, double c, double d, double t) { return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); }
 	// position, heading, pitch, roll at arclength s with lateral offset (right +)
 	void pose(double s, double lat, double *o) const {
-		double u = std::max(0., std::min(n - 1.001, s / ds)); int i = (int)u; double t = u - i; auto at = [&](const std::vector<double> &a, int k) { return a[std::max(0, std::min(n - 1, k))]; };
+		double over = s < 0 ? s : std::max(0., s - (n - 1.001) * ds); double u = std::max(0., std::min(n - 1.001, s / ds)); int i = (int)u; double t = u - i; auto at = [&](const std::vector<double> &a, int k) { return a[std::max(0, std::min(n - 1, k))]; };
 		// uniform cubic b-spline: C2, removes sample noise
 		double b0 = (1 - t) * (1 - t) * (1 - t) / 6, b1 = (3 * t * t * t - 6 * t * t + 4) / 6, b2 = (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6, b3 = t * t * t / 6; double d0 = -(1 - t) * (1 - t) / 2, d1 = (3 * t * t - 4 * t) / 2, d2 = (-3 * t * t + 2 * t + 1) / 2, d3 = t * t / 2;
 		auto ev = [&](const std::vector<double> &a) { return b0 * at(a, i - 1) + b1 * at(a, i) + b2 * at(a, i + 1) + b3 * at(a, i + 2); }; auto dv = [&](const std::vector<double> &a) { return (d0 * at(a, i - 1) + d1 * at(a, i) + d2 * at(a, i + 1) + d3 * at(a, i + 2)) / ds; };
 		double X = ev(x), Y = ev(y), H = ev(h), dx = dv(x), dy = dv(y), dh = dv(h); double l = std::sqrt(dx * dx + dy * dy); if (l < 1e-6) { dx = sin(hd[i]); dy = cos(hd[i]); l = 1; }
-		double hdg = atan2(dx, dy), r = roll[i] + (roll[std::min(n - 1, i + 1)] - roll[i]) * t; o[0] = X + cos(hdg) * lat; o[1] = Y - sin(hdg) * lat; o[2] = H - lat * r; o[3] = hdg; o[4] = atan2(dh, l); o[5] = r;
+		double hdg = atan2(dx, dy), r = roll[i] + (roll[std::min(n - 1, i + 1)] - roll[i]) * t; X += sin(hdg) * over; Y += cos(hdg) * over; o[0] = X + cos(hdg) * lat; o[1] = Y - sin(hdg) * lat; o[2] = H - lat * r; o[3] = hdg; o[4] = atan2(dh, l); o[5] = r;
 	}
 };
 } // namespace kb

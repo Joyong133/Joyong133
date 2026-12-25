@@ -23,7 +23,7 @@ static void building(MB &m, const Bld &b, float ground, bool near_) {
 		case 2: front = side = r0 < .55 ? VILLA_B : VILLA_P; tint = r0 < .55 ? Color(.85f + .15f * r1, .8f + .15f * r1, .8f) : Color(.95f, .92f - .1f * r1, .86f - .12f * r1); rl = r2 < .72 ? RGREEN : RGREY; shop = r1 > .8; break;
 		case 3: front = side = r0 < .5 ? OFF_G : OFF_S; tint = Color(.85f + .15f * r1, .88f + .12f * r1, .92f); shop = r2 < .5; break;
 		case 4: front = side = r0 < .7 ? COMM : OFF_S; tint = Color(.8f + .2f * r1, .8f + .16f * r2, .78f + .16f * r2); rl = r2 < .5 ? RGREEN : RGREY; shop = true; break;
-		case 5: front = side = FACT; tint = r0 < .5 ? Color(.93f, .94f, .95f) : (r0 < .7 ? Color(.72f, .80f, .88f) : Color(.88f, .85f, .76f)); pitched = n <= 6 && area < 4000; rc = r1 < .4 ? Color(.14f, .28f, .46f) : (r1 < .7 ? Color(.55f, .57f, .58f) : Color(.16f, .34f, .28f)); rl = RMETAL; break;
+		case 5: if (b.h > 15) { front = side = r0 < .5 ? OFF_S : (r0 < .8 ? COMM : OFF_G); tint = Color(.88f + .1f * r1, .88f + .08f * r1, .86f + .08f * r2); shop = r2 < .6; break; } front = side = FACT; tint = r0 < .5 ? Color(.93f, .94f, .95f) : (r0 < .7 ? Color(.72f, .80f, .88f) : Color(.88f, .85f, .76f)); pitched = n <= 6 && area < 4000; rc = r1 < .4 ? Color(.14f, .28f, .46f) : (r1 < .7 ? Color(.55f, .57f, .58f) : Color(.16f, .34f, .28f)); rl = RMETAL; break;
 		case 6: front = side = SCHOOL; tint = Color(1, .95f - .1f * r0, .86f - .1f * r0); rl = RGREEN; break;
 		case 7: front = side = VINYL; pitched = true; rc = Color(.9f, .93f, .95f); rl = VINYL; break;
 		case 8: { // canopy
