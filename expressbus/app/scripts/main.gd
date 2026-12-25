@@ -14,6 +14,7 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://scripts/ui.gd"): ui = load("res://scripts/ui.gd").new(); ui.main = self; add_child(ui)
 	if ResourceLoader.exists("res://scripts/audio.gd"): audio = load("res://scripts/audio.gd").new(); audio.main = self; add_child(audio)
 	if dev.has("uishots"): add_child(load("res://tools/uishots.gd").new()); return
+	if dev.has("xrtest"): add_child(load("res://tools/xrtest.gd").new()); return
 	if dev.has("shots"): add_child(load("res://tools/shots.gd").new()); return
 	menu_scene()
 var car_mat: ShaderMaterial; var glow_mat: ShaderMaterial
@@ -40,7 +41,18 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 sharp
 	quality = q; cfg.set_value("s", "quality", q); W.set_detail([0.7, 1.0, 1.25][q])
 	if xr and xr.is_initialized():
 		xr.render_target_size_multiplier = [0.9, 1.05, 1.25][q] if not dev.has("xrs") else float(dev.xrs); xr.foveation_level = [3, 2, 1][q]; xr.foveation_dynamic = true; var r := xr.get_available_display_refresh_rates(); var want := 72.0
+		xr.set_cpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH); xr.set_gpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH); gov_step = 0; gov_t = -20.0; gov_n = 0
 		if r.has(want) or r.is_empty(): xr.display_refresh_rate = want; Engine.physics_ticks_per_second = 72
+# keeps the frame rate: when 72 fps cannot be held for a while the render resolution and far detail are lowered one step
+var gov_t := -20.0; var gov_n := 0; var gov_step := 0; var gov_bad := 0
+func govern(dt: float) -> void:
+	if xr == null or not xr.is_initialized() or not ready_world or paused or dev.has("xrtest"): return
+	gov_t += dt
+	if gov_t < 0.0: return
+	gov_n += 1
+	if gov_t < 5.0: return
+	var fps := gov_n / gov_t; gov_t = 0.0; gov_n = 0; gov_bad = gov_bad + 1 if fps < 67.0 else 0
+	if gov_bad >= 3 and gov_step < 4: gov_step += 1; gov_bad = 0; gov_t = -8.0; xr.render_target_size_multiplier = maxf(0.7, [0.9, 1.05, 1.25][quality] - 0.09 * gov_step); xr.foveation_level = 3; W.set_detail(maxf(0.6, [0.7, 1.0, 1.25][quality] - 0.1 * gov_step))
 func seat_player() -> void: # align the seated head with the eye point of the chosen seat
 	var h := cam.transform
 	if xr and xr.is_initialized() and h.origin == Vector3.ZERO: return
@@ -76,7 +88,7 @@ func _notification(w: int) -> void:
 	if (w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_APPLICATION_FOCUS_OUT) and trip and dev.is_empty(): save_trip()
 func _process(dt: float) -> void:
 	if dev.has("shots") or trip == null: return
-	step(dt, dt); acc += dt
+	step(dt, dt); acc += dt; govern(dt)
 	if acc > 20.0: acc = 0.0; save_trip()
 	if not sitting or (xr == null or not xr.is_initialized()): seat_player()
 	if ready_world: fade_v = move_toward(fade_v, fade_to if after_fade.is_valid() else 0.0, dt / 0.6)

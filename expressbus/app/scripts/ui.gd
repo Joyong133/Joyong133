@@ -11,7 +11,7 @@ func _ready() -> void:
 	scr = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = PHY; scr.mesh = q; smat = ShaderMaterial.new(); smat.shader = load("res://shaders/screen.gdshader"); smat.set_shader_parameter("tex", vp.get_texture()); scr.material_override = smat; tab.add_child(scr); for m in tab.get_children(): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam = MeshInstance3D.new(); var cy := BoxMesh.new(); cy.size = Vector3(0.0022, 0.0022, 1.0); beam.mesh = cy; beam.material_override = plain(Vector3(0.75, 0.88, 1.0), 0.5, 1.0); beam.visible = false; add_child(beam); make_tv(); place(); show_page("home")
 	for h in ["left", "right"]: var c := XRController3D.new(); c.tracker = "%s_hand" % h; c.pose = "aim"; main.rig.add_child(c); ctr.append(c); c.button_pressed.connect(func(b): on_button(b)); if main.xr and main.xr.is_initialized(): make_hand(h)
-func plain(t: Vector3, r := 0.5, e := 0.0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/plain_in.gdshader"); m.set_shader_parameter("tint", t); m.set_shader_parameter("rough", r); m.set_shader_parameter("emis", e); return m
+func plain(t: Vector3, r := 0.5, e := 0.0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/plain_in.gdshader"); m.render_priority = -20; m.set_shader_parameter("tint", t); m.set_shader_parameter("rough", r); m.set_shader_parameter("emis", e); return m
 func place() -> void: var e: Vector3 = main.bus.eye(); tab.position = e + Vector3(0, -0.245, -0.465); tab.rotation = Vector3(deg_to_rad(-20), 0, 0)
 # ---- widgets -------------------------------------------------------------------------------------------------
 func sb(c: Color, r := 18, b := Color.TRANSPARENT, bw := 0) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.border_color = b; s.set_border_width_all(bw); s.set_content_margin_all(14); s.anti_aliasing = true; return s
@@ -26,7 +26,7 @@ func press_cb(cb: Callable) -> void:
 func panel(par: Control, r: Rect2, c := Color(0.085, 0.11, 0.15), rad := 22) -> Panel: var p := Panel.new(); p.position = r.position; p.size = r.size; p.add_theme_stylebox_override("panel", sb(c, rad)); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(p); return p
 func dirty() -> void: vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 static func hm(sec: float) -> String: var m := int(ceilf(maxf(sec, 0.0) / 60.0)); return ("%d시간 %02d분" % [m / 60, m % 60]) if m >= 60 else "%d분" % m
-static func clock(h: float) -> String: h = fposmod(h, 24.0); return "%02d:%02d" % [int(h), int(fposmod(h, 1.0) * 60.0)]
+static func clock(h: float) -> String: h = fposmod(h, 24.0); var m := int(h * 60.0 + 0.05); return "%02d:%02d" % [(m / 60) % 24, m % 60]
 func show_page(p: String) -> void:
 	page = p; if root: root.queue_free()
 	lab.clear(); root = Control.new(); root.size = SZ; vp.add_child(root); var bg := ColorRect.new(); bg.color = Color(0.040, 0.055, 0.080); bg.size = SZ; bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(bg); lab.clock = lbl(root, "", 1080, 22, 170, 34, Color(0.75, 0.80, 0.88), 2); call("page_" + p); dot = Panel.new(); dot.size = Vector2(22, 22); dot.add_theme_stylebox_override("panel", sb(Color(0.5, 0.75, 1.0, 0.85), 11)); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.visible = false; root.add_child(dot); dirty(); refresh(true)

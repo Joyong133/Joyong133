@@ -9,8 +9,11 @@ func _ready() -> void:
 	for k in 8:
 		var y := 3.15 - 0.985 * k; seats += [[-0.870, y, 1], [-0.300, y, 0], [0.845, y, 1]]
 	seats += [[-0.870, -4.62, 1], [-0.300, -4.62, 0], [0.275, -4.62, 0], [0.850, -4.62, 0]]
-	var ca = load("res://tex/cabin_alb.png"); var cn = load("res://tex/cabin_nrm.png"); cab = ShaderMaterial.new(); cab.shader = load("res://shaders/cabin.gdshader"); cab.set_shader_parameter("c_alb", ca); cab.set_shader_parameter("c_nrm", cn); seat_mat = cab.duplicate(); cab.set_shader_parameter("lm", load("res://tex/lm_shell.png")); seat_mat.set_shader_parameter("lm", load("res://tex/lm_seats.png"))
-	shell = add_mesh(load("res://models/shell.res"), cab); glazing(); build_seats(); sun_map()
+	var ca = load("res://tex/cabin_alb.png"); var cn = load("res://tex/cabin_nrm.png"); cab = ShaderMaterial.new(); cab.render_priority = -20; cab.shader = load("res://shaders/cabin.gdshader"); cab.set_shader_parameter("c_alb", ca); cab.set_shader_parameter("c_nrm", cn); seat_mat = cab.duplicate(); cab.set_shader_parameter("lm", load("res://tex/lm_shell.png")); seat_mat.set_shader_parameter("lm", load("res://tex/lm_seats.png"))
+	shell = add_mesh(load("res://models/shell.res"), cab); labels(); glazing(); build_seats(); sun_map()
+func labels() -> void: # printed notices and the fire extinguisher
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/decal.gdshader"); m.render_priority = 10; m.set_shader_parameter("tex", load("res://tex/decals.png")); m.set_shader_parameter("lm", load("res://tex/lm_shell.png")); m.set_shader_parameter("lm2", load("res://tex/lm_seats.png")); add_mesh(load("res://models/decals.res"), m)
+	var e := ShaderMaterial.new(); e.shader = load("res://shaders/plain_in.gdshader"); e.render_priority = -20; e.set_shader_parameter("tint", Vector3(0.42, 0.018, 0.014)); e.set_shader_parameter("rough", 0.3); add_mesh(load("res://models/ext.res"), e)
 func add_mesh(m: Mesh, mat: Material, par: Node = self) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; par.add_child(i); return i
 func merge(list: Array) -> ArrayMesh: # [[mesh, offset, index]]
 	var p := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
@@ -75,7 +78,7 @@ func light(env: Env, W, p: PackedFloat64Array, at: PackedFloat32Array, s: float,
 	if lamp_user >= 0.0: lamp_set = lamp_user
 	elif state != Trip.DRIVE and state != Trip.SIGNAL: lamp_set = 0.42 if env.night > 0.4 else 0.25
 	else: lamp_set = lerpf(0.0, 0.045, env.night)
-	lamp = lerpf(lamp, lamp_set, 1.0 if snap else 1.0 - exp(-dt * 1.4)); gs("cab_lamp", Vector3(1.0, 0.93, 0.82) * lamp); gs("cab_gain", lerpf(4.6, 3.0, maxf(env.night, tun * 0.4)))
+	lamp = lerpf(lamp, lamp_set, 1.0 if snap else 1.0 - exp(-dt * 1.4)); gs("cab_lamp", Vector3(1.0, 0.93, 0.82) * lamp); gs("cab_gain", lerpf(5.6, 3.0, maxf(env.night, tun * 0.4)))
 	adapt = lerpf(adapt, 1.0 + 0.55 * (1.0 if tn and env.night < 0.5 else 0.0), 1.0 if snap else 1.0 - exp(-dt * (0.9 if tn else 1.8))); env.adapt = adapt
 	var sd := (global_basis * (W as Node3D).global_basis * env.sun_geo).normalized(); update_sun(sd, on)
 var run := 0.0
