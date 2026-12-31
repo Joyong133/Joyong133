@@ -231,7 +231,7 @@ func _wind(h: Hero, flat: Vector3, dt: float) -> void:
 	if boar: boar.paw = 1.0
 	if mask: mask.scale = Vector3.ONE * (1.0 + 0.35 * t / tele)
 	if t > tele:
-		if mv.kind == "charge": _go(CHARGE); _vk = flat.normalized(); boar.paw = 0.0; return
+		if mv.kind == "charge": dealt = 0; _go(CHARGE); _vk = flat.normalized(); boar.paw = 0.0; return
 		_go(BLOW); dealt = 0
 		if model: model.ap.speed_scale = mv.s
 

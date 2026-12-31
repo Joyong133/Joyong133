@@ -180,7 +180,7 @@ func tick(dt: float) -> void:
 	_pose(); _tilt(dt); _shadow(); Gear.tick(self, dt)
 
 func _buttons(c: Ctl, dt: float) -> void:
-	if c.on("atk"): _hold += dt
+	_hold = _hold + dt if c.on("atk") else -99.0          # counts from a press seen here, not from one made in a menu
 	if c.hit("atk"): _hold = 0.0; _want("atk")
 	if c.hit("skill"): _want("skill")
 	if c.hit("burst"): _want("burst")
@@ -217,6 +217,7 @@ func _floor_y() -> float:
 
 # ------------------------------------------------------------------ on foot
 func _ground(dt: float) -> void:
+	if _gather(): return
 	var w := _wish(); var L := w.length(); var c := G.ctl
 	var top := WALK if L < 0.5 else RUN
 	if L > 0.55 and c.on("dash") and _t > 0.05 and stam > 0.0: top = SPRINT; spend(14.0 * dt)
@@ -514,15 +515,18 @@ func _attack(dt: float) -> void:
 	if _mv.has("call") and k >= _mv.call[0] and not _mv.get("called", false):
 		_mv = _mv.duplicate(); _mv.called = true; _mv.call[1].call()
 	# holding the button after the first swing gathers a charged blow
-	if G.ctl.on("atk") and _hold > 0.42 and _can_chain() and not _mv.get("charge", false) and _mv.get("a", "") != "burst" and stam > 12.0:
-		_hold = 0.0; spend(18.0)
-		var m: Dictionary = info().charge.duplicate(); m.charge = true; start(m); Fx.glint(self, G.ELEM[info().el].col); return
+	if _gather(): return
 	if k >= _mv.stop: _step_t = 0.35; _mv = {}; _state(GROUND); _air = 0.0
 	elif _can_chain():
 		_step_t = 0.45
 		if G.ctl.hit("jump") and is_on_floor(): _mv = {}; _jump(); return
 		if _wish().length() > 0.3 and _buf == "" and _mt * _mv.s > _mv.end + 0.08 - _mv.get("from", 0.0) and not G.ctl.on("atk"): _mv = {}; _state(GROUND); _air = 0.0
 	_try_swim()
+
+func _gather() -> bool:
+	if _hold < 0.42 or stam < 12.0 or not _can_chain() or _mv.get("charge", false) or _mv.get("a", "") == "burst": return false
+	_hold = -99.0; spend(18.0)
+	var m: Dictionary = info().charge.duplicate(); m.charge = true; start(m); Fx.glint(self, G.ELEM[info().el].col); return true
 
 func atk() -> float:
 	var a: float = Roster.atk(cur, G.st.lvl) * (1.0 + 0.07 * G.st.get("forge", 0))

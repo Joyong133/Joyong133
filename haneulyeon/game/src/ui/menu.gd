@@ -76,7 +76,7 @@ func _map() -> void:
 	for k: String in G.main.places.sotdae:
 		var s: Sotdae = G.main.places.sotdae[k]; var o: Vector2 = uv.call(s.global_position); var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.icon = pic("sotdae"); b.expand_icon = true; var on_ := s.lit; var c: Color = G.ELEM[s.el].col if on_ else Color(0.62, 0.66, 0.74)
 		for q: Array in [["normal", 3 if k != pick_ else 6], ["hover", 6], ["pressed", 6]]: b.add_theme_stylebox_override(q[0], style(Color(c.darkened(0.55), 0.96), 34, Color.WHITE if q[1] > 3 else c, q[1], 6))
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.pressed.connect(func(): pick_ = k; Sfx.ui("next"); show_tab(0)); put(im, b, o.x - 32, o.y - 32, 64, 64)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.set_meta("shrine", k); b.pressed.connect(func(): pick_ = k; Sfx.ui("next"); show_tab(0)); put(im, b, o.x - 32, o.y - 32, 64, 64)
 	var h := G.hero; var a: TextureRect = spot.call(h.global_position, "arrow", 40.0, Color("8fe8ff")); a.pivot_offset = Vector2(20, 20); a.rotation = -h.face
 	# right column
 	var x := M + 46.0; put(body, lab("다섯 기운의 섬", 50, Ui.CREAM, "title"), x, 70); put(body, lab("솟대 %d / 5     별씨 %d / %d" % [G.st.lit.size(), G.st.seeds.size(), Places.SEEDS], 28, Ui.GOLD), x, 140)

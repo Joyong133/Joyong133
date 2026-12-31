@@ -36,6 +36,7 @@ var _jaw := 0.0
 var turn := 1.0
 var goal := Vector3.ZERO
 var n_atk := 0
+var left := 0                    # bites still to come in this rush
 var stage := 0
 var beam: MeshInstance3D
 var antler: MeshInstance3D
@@ -47,7 +48,7 @@ var facing := Vector3.FORWARD
 var done := Callable()
 
 func setup() -> void:
-	boss = true; info = {ko = "이무기", hp = 10400.0, atk = 138.0, r = 1.4, tall = 1.9, scale = SC, exp = 900, coin = 500, poise = 26.0}
+	boss = true; info = {ko = "이무기", hp = 10000.0, atk = 162.0, r = 1.4, tall = 1.9, scale = SC, exp = 900, coin = 500, poise = 26.0}
 	c = home; radius = info.r; tall = info.tall; hp_max = info.hp * (1.0 + 0.22 * (lvl - 1)); hp = hp_max; poise = info.poise; el = 4
 	collision_layer = 0; collision_mask = 0
 	var hr: Node3D = load("res://assets/chars/imugi_head.glb").instantiate(); head = Node3D.new(); head.top_level = true; add_child(head); head.add_child(hr); hs = hr.find_children("*", "Skeleton3D", true, false)[0]
@@ -84,13 +85,13 @@ func tick(dt: float) -> void:
 		REAR:                                            # rears up: the bite is coming
 			var d := pos - hp_; d.y = 0; want = hp_ + d.normalized() * 7.5 + Vector3(0, 4.4, 0); sp = 9.0; agile = 5.0; jaw = 0.85; _face_to(h.chest(), dt)
 			if not _did and t > 0.35: _did = true; Fx.shape(3, "quad", Transform3D(Basis(), pos + facing * 1.2), Color("ff6a4a"), 0.6, 0.6, 2.2, 1.5); Sfx.play("glint", pos); Sfx.play("hiss", pos)
-			if t > 0.95 - 0.1 * stage: goal = hp_ + h.velocity * 0.18; vel = (goal + Vector3(0, 0.5, 0) - pos).normalized() * 24.0; _go2(LUNGE); Sfx.play("whoosh", pos)
+			if t > (0.95 if left >= stage else 0.62): goal = hp_ + h.velocity * 0.18; vel = (goal + Vector3(0, 0.5, 0) - pos).normalized() * 24.0; _go2(LUNGE); Sfx.play("whoosh", pos)
 		LUNGE:
 			jaw = 0.75 if not _did else 0.05; want = goal + Vector3(0, 0.75, 0) if t < 0.42 else pos + Vector3(vel.x, 0.0, vel.z) + Vector3(0, 0.8 - (pos.y - c.y), 0); sp = 24.0 if t < 0.42 else 11.0; agile = 12.0 if t < 0.42 else 2.0
 			if not _did and pos.distance_to(h.chest()) < 2.0: _did = true; h.damage(power(), self, "heavy")
 			if t > 0.75:
-				if n_atk % 2 == 0: _go2(TIRED)
-				else: _go2(ROAM); t = 1.6
+				if left > 0 and h.alive(): left -= 1; _go2(REAR)
+				else: _go2(TIRED)
 		BREATH:
 			var d := pos - hp_; d.y = 0; want = hp_ + d.normalized() * 11.0 + Vector3(0, 3.6, 0) if t < 0.9 else pos; sp = 8.0; agile = 5.0; jaw = 1.0
 			if t < 1.05:
@@ -127,7 +128,7 @@ func tick(dt: float) -> void:
 			if t > 0.6: _go2(TIRED)
 		TIRED:                                           # low and slow: the time to hit back
 			var d := pos - hp_; d.y = 0; want = hp_ + d.normalized() * 3.1 + Vector3(0, 1.15 + 0.12 * sin(clk * 2.0), 0); sp = 3.2; agile = 3.0; jaw = 0.35 + 0.15 * sin(clk * 5.0); _face_to(h.chest(), dt * 0.7)
-			if t > (4.6 if st.has("down") else 2.9 - 0.3 * stage): _go2(ROAM); t = 1.0; vel = Vector3(0, 6, 0)
+			if t > (4.3 if st.has("down") else 2.6 - 0.3 * stage): _go2(ROAM); t = 1.0; vel = Vector3(0, 6, 0)
 		ASCEND: _ascend(dt); return
 		CALM:
 			want = c + (hp_ - c).normalized() * -3.5 + Vector3(0, 2.1 + 0.15 * sin(clk), 0); sp = 2.6; agile = 2.0; jaw = 0.05; _face_to(h.chest(), dt)
@@ -145,7 +146,7 @@ func tick(dt: float) -> void:
 func _next(h: Hero) -> void:
 	n_atk += 1; turn = -turn if randf() < 0.3 else turn
 	var l := [REAR, REAR, BREATH] if stage == 0 else ([REAR, BREATH, CLIMBUP, RAINY] if stage == 1 else [REAR, BREATH, CLIMBUP, RAINY, CLIMBUP])
-	_go2(l[n_atk % l.size()] if n_atk < 6 else l.pick_random())
+	left = stage; _go2(l[n_atk % l.size()] if n_atk < 6 else l.pick_random())
 
 func _strike(p: Vector3, r: float) -> void:
 	Fx.rune(p, Color("7fb6ff"), r, 1.15)
@@ -216,12 +217,14 @@ func drag(_d: Vector3) -> void: pass
 
 func take(d: float, _h: Node3D, how: String, _e: int) -> void:
 	if not alive() or phase == COME: return
-	hp -= d * (1.35 if phase == TIRED else 1.0); _mats("flash_col", Color(1, 1, 1, 0.5)); _fl = 0.5; poise -= 1.0 if how == "" else 2.5
+	hp -= d * (1.35 if phase == TIRED else 1.0); _mats("flash_col", Color(1, 1, 1, 0.5)); _fl = 0.5
+	if phase != TIRED: poise -= 1.0 if how == "" else 2.5        # lying low it is hit harder, but cannot be thrown down again and again
 	if hp <= 0.0: hp = 0.0; _beaten(); return
-	if poise <= 0.0 and phase in [ROAM, REAR, BREATH, TIRED]:
+	if poise <= 0.0 and phase in [ROAM, REAR, BREATH]:
 		poise = info.poise * (1.0 + 0.3 * stage); beam.visible = false; st["down"] = 5.0; _go2(TIRED); Sfx.play("hiss", pos); Fx.number(pos + Vector3(0, 1.5, 0), 0, Color("ffe08a"), 1.4, "무너짐!"); G.rumble("both", 0.7, 0.2)
 
-func crack(k: float) -> void: poise -= k
+func crack(k: float) -> void:
+	if phase != TIRED: poise -= k
 
 func _beaten() -> void:
 	beam.visible = false; set_aura(-1, 0.0); st.clear(); _go2(CALM); G.main.slow(0.25, 1.2); Sfx.play("roar", pos); Fx.blast(pos, Color("9fd0ff"), 6.0); G.main.reward(self); G.note.emit("kill", "imugi")

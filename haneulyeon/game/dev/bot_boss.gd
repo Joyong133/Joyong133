@@ -1,5 +1,5 @@
 extends "res://dev/bot.gd"
-# mode=pics: force every phase once and take pictures.  default: a full fight without pictures
+# mode=pics: force every phase once and take pictures.  mode=still: a hero who only stands there.  mode=lazy: one who never dodges.  default: a full fight without pictures
 func run() -> void:
 	var pics := "mode=pics" in OS.get_cmdline_user_args()
 	var h := G.hero; var a: Array = G.world.marks.spot.altar; var c := Vector3(a[0], a[1], a[2]); var lvl := 9; var won := [false]
@@ -17,6 +17,14 @@ func run() -> void:
 			while t0 < q[1]: look_to(b.pos - h.global_position, get_process_delta_time()); await frame(); t0 += get_process_delta_time()
 			await shot("b_%s%d" % [["come", "roam", "rear", "lunge", "breath", "rainy", "climb", "slam", "tired"][q[0]], int(q[1] * 10)])
 		b.hp = 1.0; b._beaten(); await wait(1.6)
+	if "mode=still" in OS.get_cmdline_user_args():
+		var lost := {}; h.hurt_by.connect(func(d): lost[b.phase] = lost.get(b.phase, []) + [int(d)]); var s0 := 0.0; var at0 := {}
+		while s0 < 90.0:
+			s0 += get_process_delta_time(); at0[b.phase] = at0.get(b.phase, 0.0) + get_process_delta_time()
+			if h.state != Hero.DEAD and h.hp[h.cur] < h.max_hp() * 0.4: print("%5.1f  low hp, healed" % s0); h.hp[h.cur] = h.max_hp()
+			await frame()
+		print("hits by phase ", lost, "\ntime by phase ", at0); check("a hero who stands still gets hurt", lost.size() > 1, "max hp %d" % h.max_hp()); return
+	var lazy := "mode=lazy" in OS.get_cmdline_user_args()
 	var t := 0.0; var dodge := 0.0; var bt := 0.0; var tr := 0.0; var downs := 0; var sw := 6.0; var phases := {}; var low := 1.0
 	while t < 230.0 and not won[0]:
 		var dt := get_process_delta_time(); t += dt; dodge -= dt; bt -= dt; tr += dt; sw -= dt; low = minf(low, h.hp[h.cur] / h.max_hp())
@@ -27,7 +35,7 @@ func run() -> void:
 		var danger: bool = (b.phase == Imugi.LUNGE and b.t < 0.3) or (b.phase == Imugi.SLAM) or (b.phase == Imugi.CLIMBUP and b.t > 1.2) or (b.phase == Imugi.BREATH and b.t > 1.1 and b._aim.distance_to(h.global_position) < 9.0 and fmod(b.t, 0.8) < 0.1)
 		var ranged := h.cur in ["seolha", "mujin"]; var far := 9.0 if ranged else 2.4
 		mv = toward(d) if L > far else Vector2.ZERO
-		if danger and dodge < 0.0: dodge = 0.7; mv = toward(Vector3(-d.z, 0, d.x)); tap("dash")
+		if danger and dodge < 0.0 and not lazy: dodge = 0.7; mv = toward(Vector3(-d.z, 0, d.x)); tap("dash")
 		elif sw < 0.0:
 			sw = 7.0; h._swap = 0.0; var o := h.team.filter(func(n): return n != h.cur and h.hp[n] > 0.0)
 			if o.size(): h.swap(o.pick_random())
