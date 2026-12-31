@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+game/.godot/
+game/android/
+game/*.apk
+*.apk
+*.idsig

@@ -1,0 +1,10 @@
+#!/bin/bash
+# builds every character, creature and weapon into $1 (4 jobs at a time)
+set -e
+cd "$(dirname "$0")"
+PY=${PY:-python3}
+export PYTHONPATH=.
+mkdir -p "$1"
+printf '%s\n' "characters/hani.py $1" "characters/danhwi.py $1" "characters/seolha.py $1" "characters/eunbyeol.py $1" "characters/mujin.py $1" "weapons.py $1" \
+ "critters.py $1 dokkaebi" "critters.py $1 general,mask" "critters.py $1 boar,eoduk" "critters.py $1 imugi" "characters/npc.py $1 halmae,hunjang" "characters/npc.py $1 beodeul,sori" "characters/npc.py $1 beomsoe,bobusang" \
+ | xargs -P 4 -I{} sh -c "$PY {} 2>&1 | tail -4"

@@ -1,0 +1,71 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="하늘연"
+config/description="구름바다 위 다섯 기운의 섬을 연을 타고 여행하는 오픈월드 액션 RPG (Meta Quest)"
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.055, 0.09, 0.13, 1)
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(-0.45, 0.72, -0.53)
+}
+g_sun_col={
+"type": "color",
+"value": Color(1, 0.985, 0.95, 1)
+}
+g_shade_col={
+"type": "color",
+"value": Color(0.72, 0.72, 0.86, 1)
+}
+g_amb_col={
+"type": "color",
+"value": Color(0.22, 0.25, 0.32, 1)
+}
+g_fog_col={
+"type": "color",
+"value": Color(0.72, 0.84, 0.93, 1)
+}
+g_fog_sun={
+"type": "color",
+"value": Color(1, 0.93, 0.8, 1)
+}
+g_fog_param={
+"type": "vec4",
+"value": Vector4(40, 0.0022, 0, 0.0)
+}
+g_time={
+"type": "float",
+"value": 0.0
+}
+g_fx_light={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 1)
+}
+g_fx_col={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+g_night={
+"type": "float",
+"value": 0.0
+}

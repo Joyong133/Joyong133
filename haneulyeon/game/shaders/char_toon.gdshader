@@ -1,0 +1,58 @@
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled;
+#include "res://shaders/common.gdshaderinc"
+// albedo alpha: 0 cloth, .25 leather, .33 skin, .5 hair, .75 glow, 1 metal
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec4 glow_col : source_color = vec4(1.0, 0.8, 0.4, 1.0);
+uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform float dissolve = 0.0;
+uniform vec4 rim_tint : source_color = vec4(1.0);
+varying vec3 wn;
+varying vec3 wp;
+
+void vertex() {
+	wn = mat3(MODEL_MATRIX) * NORMAL;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec4 t = texture(albedo_tex, UV);
+	if (dissolve > 0.0) {
+		float d = fract(sin(dot(floor(wp * 42.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+		if (d < dissolve) discard;
+	}
+	vec3 n = normalize(wn);
+	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
+	float ao = COLOR.r;
+	float skin = smoothstep(0.27, 0.32, t.a) * smoothstep(0.42, 0.36, t.a);
+	float hair = smoothstep(0.42, 0.48, t.a) * smoothstep(0.62, 0.55, t.a);
+	float metal = smoothstep(0.86, 0.98, t.a);
+	float glow = smoothstep(0.68, 0.73, t.a) * smoothstep(0.84, 0.78, t.a);
+	float ndl = dot(n, g_sun_dir);
+	float l = ndl + (ao - 1.0) * 0.85 + 0.12;
+	float lit = smoothstep(-0.055, 0.075, l);
+	float half_lit = smoothstep(-0.75, 0.55, l);
+	// warm terminator on skin and cloth
+	float edge = smoothstep(-0.20, 0.02, l) * (1.0 - lit);
+	vec3 shade = g_shade_col.rgb * mix(0.86, 1.05, half_lit);
+	shade = mix(shade, shade * vec3(1.24, 1.0, 0.84), skin);
+	vec3 a = t.rgb;
+	vec3 col = a * mix(shade + g_amb_col.rgb * mix(0.3, 0.6, ao), g_sun_col.rgb, lit);
+	col += a * a * edge * vec3(0.30, 0.07, 0.05) * (0.35 + skin) * g_sun_col.rgb;
+	// metal: two hard reflection bands
+	vec3 r = reflect(-v, n);
+	float refl = smoothstep(0.02, 0.10, r.y) * smoothstep(0.62, 0.50, r.y) + smoothstep(0.80, 0.90, dot(r, g_sun_dir)) * 1.4;
+	col = mix(col, a * (0.55 + 1.05 * refl) * mix(shade, g_sun_col.rgb, 0.35 + 0.65 * lit) + vec3(0.10) * refl, metal);
+	// cloth sheen / leather highlight
+	float spec = smoothstep(0.90, 0.97, dot(normalize(v + g_sun_dir), n)) * lit;
+	col += spec * vec3(0.10) * smoothstep(0.15, 0.24, t.a) * (1.0 - metal) * (1.0 - hair);
+	// rim light, stronger towards the sun
+	float fr = 1.0 - max(dot(n, v), 0.0);
+	float rim = smoothstep(0.62, 0.78, fr) * (0.30 + 0.70 * smoothstep(-0.3, 0.6, ndl)) * mix(0.35, 1.0, ao);
+	col += rim * (a * 0.55 + 0.10) * g_sun_col.rgb * rim_tint.rgb * 0.62;
+	col += a * fx_light(wp, n) * 1.6;
+	col = mix(col, a * 1.35 + glow_col.rgb * 0.45, glow);
+	col = toon_fog(col, wp, CAMERA_POSITION_WORLD);
+	col = mix(col, flash_col.rgb, flash_col.a);
+	ALBEDO = col;
+}

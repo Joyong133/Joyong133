@@ -1,0 +1,192 @@
+"""Assemble a character: weights, occlusion, atlas, GLB + textures + spring metadata."""
+import json
+import os
+import time
+import numpy as np
+from PIL import Image
+import base as basemod
+from garment import Body, Rig, rigid
+from hair import Head, Hair, hair_texture
+from face import Face
+from glbio import Writer
+from mesh import M, Bvh, clip, compact, weld, vnormals, nz, concat, smooth
+import paint
+from paint import painter, C, lerp
+
+
+@painter
+def skin(c, tex=None, tone='#fde3d3', ao=.35, shadow='#e08a7c'):
+    H, W = tex.shape[:2]
+    from scipy import ndimage as ndi
+    x, y = np.clip(c.s * W - .5, 0, W - 1), np.clip(c.t * H - .5, 0, H - 1)
+    rgb = np.stack([ndi.map_coordinates(tex[..., k], [y, x], order=1) for k in range(3)], 1)
+    rgb = rgb / np.array([.985, .895, .835]) * C(tone)
+    a = smooth(.1, .9, c.ao)
+    return lerp(rgb * lerp(np.ones(3), C(shadow), .55), rgb, a[:, None]), 0.33
+
+
+class Char:
+    def __init__(self, name, sex, **cfg):
+        self.t0 = time.time()
+        self.name, self.sex, self.cfg = name, sex, cfg
+        self.base = basemod.load(sex)
+        self.body = Body(self.base)
+        self.rig = Rig(self.base)
+        self.head = Head(self.base, self.body)
+        self.hair = Hair(self.head, self.rig, seed=cfg.get('seed', 1))
+        self.parts = []
+        self.skin_tex = np.asarray(Image.open(self._bodytex()).convert('RGB'), np.float32) / 255
+        self.H = {n: self.base.head[i] for n, i in self.base.idx.items()}
+
+    def _bodytex(self):
+        d = os.path.join(basemod.SRC, 'tex_' + self.sex)
+        f = [x for x in os.listdir(d) if 'Body_0' in x and not x.endswith('_nml.png')]
+        return os.path.join(d, f[0])
+
+    def add(self, m, *skin_parts, bone=None, smooth_w=0):
+        """register a garment; weights come from `bone`, from existing m.W or from the nearest body parts"""
+        if isinstance(m, (list, tuple)):
+            for q in m:
+                self.add(q, *skin_parts, bone=bone, smooth_w=smooth_w)
+            return m
+        if bone:
+            rigid(self.rig, m, bone)
+        elif m.W is None or skin_parts:
+            self.body.skin_to(m, *skin_parts, smooth_it=smooth_w)
+        if m.n is None:
+            m.normals()
+        self.parts.append(m)
+        return m
+
+    def skin_area(self, parts, field=None, **kw):
+        """exposed skin of the body itself"""
+        b = self.body
+        k = np.isin(b.part[b.skin.f[:, 0]], parts)
+        m = b.skin.copy()
+        m.f = b.skin.f[k]
+        m = compact(m)
+        if field is not None:
+            n = m.n
+            m = clip(m, field)
+            m.n = None
+            del n
+        m.paint, m.kw = 'skin', dict(tex=self.skin_tex, tone=self.cfg.get('skin', '#fde3d3'))
+        m.n = vnormals(m.v, m.f)
+        m.unwrap = True
+        m.size = kw.get('size')
+        m.share = kw.get('share')
+        m.group = 'body'
+        self.parts.append(m)
+        return m
+
+    # ------------------------------------------------------------------
+    def occlusion(self, meshes, rays=22, dist=.16):
+        v = np.vstack([m.v for m in meshes])
+        n = np.vstack([m.n for m in meshes])
+        o = np.cumsum([0] + [len(m.v) for m in meshes])
+        f = np.vstack([m.f + k for m, k in zip(meshes, o)])
+        fv = self.facev
+        bv = Bvh(np.vstack([v, fv[0]]), np.vstack([f, fv[1] + len(v)]))
+        rng = np.random.RandomState(0)
+        from mathutils import Vector
+        # cosine distributed directions, stratified per vertex
+        k = np.arange(rays)
+        phi = k * 2.399963
+        ct = np.sqrt(1 - (k + .5) / rays)
+        st = np.sqrt(1 - ct**2)
+        loc = np.stack([np.cos(phi) * st, np.sin(phi) * st, ct], 1)
+        _, first, inv = np.unique(np.round(np.c_[v, n * .2] / 2e-3).astype(int), axis=0, return_index=True, return_inverse=True)
+        inv = inv.ravel()
+        out = np.zeros(len(first))
+        t = bv.t
+        for j, i in enumerate(first):
+            N = n[i]
+            a = np.array([0, 1, 0.]) if abs(N[1]) < .9 else np.array([1., 0, 0])
+            B = nz(np.cross(a, N))
+            T = np.cross(N, B)
+            D = loc @ np.stack([B, T, N])
+            p = Vector(v[i] + N * .0035)
+            s = 0.
+            for d in D:
+                h = t.ray_cast(p, Vector(d), dist)
+                if h[0] is not None:
+                    s += 1 - (h[3] / dist) * .75
+            out[j] = 1 - s / rays
+        a = out[inv]
+        for m, x, y in zip(meshes, o[:-1], o[1:]):
+            m.ao = a[x:y]
+
+    def finish(self, out, iris_img, hair_cols, atlas=2048, density=1150, hair_size=(512, 1024), skin_fn=None, sex_face=None):
+        rig = self.rig
+        os.makedirs(out, exist_ok=True)
+        fc = Face(self.base, self.cfg.get('face', {}))
+        face, fimg = fc.build(rig, iris_img, skin_fn)
+        self.facev = (face['v'], face['f'][:0])
+        # face skin only as occluder
+        ns = len(fc.skin_v)
+        self.facev = (face['v'], face['f'][(face['f'] < ns).all(1)])
+        hair = self.hair.merged() if self.hair.parts else None
+        for m in self.parts:
+            m.W = rig.pad(m.W)
+        allm = self.parts + ([hair] if hair is not None else [])
+        self.occlusion(allm)
+        parts = []
+        for m in self.parts:
+            if m.unwrap:
+                m = paint.unwrap(m)
+                m.dim = (1., 1.)
+            else:
+                m.dim = paint.mesh_dim(m)
+            parts.append(m)
+        k = paint.pack(parts, atlas, atlas, density)
+        img, _ = paint.render(parts, atlas, atlas)
+        paint.save_rgba(img, f'{out}/{self.name}_body.png')
+        Image.fromarray((np.clip(fimg, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{out}/{self.name}_face.png')
+        if hair is not None:
+            paint.save_rgba(hair_texture(*hair_size, **hair_cols), f'{out}/{self.name}_hair.png')
+        body = concat(parts)
+        body.uv = np.vstack([p.uv for p in parts])
+        body.ao = np.concatenate([p.ao for p in parts])
+        body.n = np.vstack([p.n for p in parts])
+        self.write(f'{out}/{self.name}.glb', body, hair, face)
+        json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
+        tri = [len(body.f), len(hair.f) if hair is not None else 0, len(face['f'])]
+        print(f'{self.name}: tris body/hair/face {tri} = {sum(tri)}, bones {len(rig.names)}, atlas scale {k:.2f}, {time.time() - self.t0:.1f}s')
+
+    def write(self, path, body, hair, face):
+        rig = self.rig
+        w = Writer()
+        idx = {}
+        for i, (n, p, h) in enumerate(zip(rig.names, rig.parent, rig.head)):
+            t = h - (rig.head[p] if p >= 0 else 0)
+            idx[i] = w.node(name=n, translation=[float(x) for x in t])
+        for i, p in enumerate(rig.parent):
+            if p >= 0:
+                w.j['nodes'][idx[p]].setdefault('children', []).append(idx[i])
+        ib = np.tile(np.eye(4, dtype=np.float32), (len(rig.names), 1, 1))
+        ib[:, 3, :3] = -np.array(rig.head)   # column-major storage
+        w.j['skins'].append(dict(joints=[idx[i] for i in range(len(rig.names))], skeleton=idx[0],
+                                 inverseBindMatrices=w.acc(ib.reshape(-1, 16), np.float32)))
+
+        def jw(W):
+            o = np.argsort(-W, 1)[:, :4]
+            ww = np.take_along_axis(W, o, 1)
+            ww = np.where(ww < .01, 0, ww)
+            return o, ww / np.maximum(ww.sum(1, keepdims=True), 1e-9)
+        nodes = []
+
+        def put(name, d, morphs=None):
+            jo, we = jw(d['W'])
+            m = dict(v=d['v'], n=d['n'], uv=d['uv'], f=d['f'], c=d['c'], j=jo, w=we)
+            if morphs:
+                m['morphs'] = {k: (dv, np.zeros_like(dv)) for k, dv in morphs.items()}
+            me = w.mesh(name, [w.primitive(m, w.material(name))], morphs.keys() if morphs else None)
+            nodes.append(w.node(name=name, mesh=me, skin=0))
+        col = lambda m: np.stack([m.ao, m.outline, np.zeros(len(m.v)), np.ones(len(m.v))], 1)
+        put('Body', dict(v=body.v, n=body.n, uv=body.uv, f=body.f, W=body.W, c=col(body)))
+        if hair is not None:
+            put('Hair', dict(v=hair.v, n=hair.n, uv=hair.st, f=hair.f, W=hair.W, c=col(hair)))
+        put('Face', face, face['morph'])
+        root = w.node(name=self.name, children=[idx[0]] + nodes)
+        w.j['scenes'][0]['nodes'] = [root]
+        w.save(path)
