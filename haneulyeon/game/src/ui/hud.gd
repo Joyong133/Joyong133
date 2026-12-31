@@ -52,6 +52,7 @@ var boss_foe: Foe
 var boss_bar: MeshInstance3D
 var _boss_g := 1.0
 var hurt := 0.0
+var fps_: Label3D
 
 func _ready() -> void:
 	root = Node3D.new(); add_child(root)
@@ -61,7 +62,7 @@ func _ready() -> void:
 	q_icon = Ui.icon("quest", 0.052, Color("ffd257")); q_box.add_child(q_icon); q_icon.position = Vector3(-0.27, 0, 0)
 	q_name = Ui.text("", 0.038, Ui.GOLD, "jua", HORIZONTAL_ALIGNMENT_LEFT); q_box.add_child(q_name); q_name.position = Vector3(-0.235, 0, 0)
 	q_goal = Ui.text("", 0.034, Color.WHITE, "body", HORIZONTAL_ALIGNMENT_LEFT); q_goal.vertical_alignment = VERTICAL_ALIGNMENT_TOP; q_box.add_child(q_goal); q_goal.position = Vector3(-0.29, -0.030, 0)
-	var v := Node3D.new(); _at(v, 0.0, -24.0)
+	var v := Node3D.new(); _at(v, 0.0, -34.5 if G.vr else -24.0)          # below the feet of the hero in the headset
 	hp_bar = Ui.quad(0.62, 0.024, Ui.mat("ui_bar", {size = Vector2(0.62, 0.024)}, 60)); v.add_child(hp_bar)
 	hp_txt = Ui.text("", 0.027); v.add_child(hp_txt); hp_txt.position = Vector3(0, 0.0, 0.002)
 	lv_txt = Ui.text("", 0.034, Ui.GOLD, "jua", HORIZONTAL_ALIGNMENT_LEFT); v.add_child(lv_txt); lv_txt.position = Vector3(-0.305, 0.036, 0)
@@ -84,6 +85,7 @@ func _ready() -> void:
 	boss_bar = Ui.quad(0.96, 0.026, Ui.mat("ui_bar", {size = Vector2(0.96, 0.026), col = Color("ff6a4a"), ticks = 10.0}, 60)); boss.add_child(boss_bar)
 	var bt := Ui.text("", 0.050, Ui.CREAM, "title"); bt.name = "T"; boss.add_child(bt); bt.position.y = 0.048
 	G.hero.swapped.connect(func(_n): _who(); _hp_was = -1); G.hero.hurt_by.connect(func(_d): hurt = 1.0); _who(); G.note.connect(_note)
+	fps_ = Ui.text("", 0.030, Color("bff0a8")); _at(fps_, 22.0, 20.0); fps_.visible = false
 	Ui.set_alpha(root, 0.0)
 
 func _button(size: float) -> MeshInstance3D: return Ui.quad(size, size, Ui.mat("ui_skill", {atlas = load(Ui.DIR + "icons.png")}, 60))
@@ -110,7 +112,8 @@ func tick(dt: float) -> void:
 	_was = vis
 	_prompt(dt); _goal(dt); _stamina(dt); _messages(dt)
 	if not root.visible: return
-	_map(); _vitals(dt); _quest(dt); _boss(dt)
+	_map(); _vitals(dt); _quest(dt); _boss(dt); fps_.visible = G.opt.fps
+	if G.opt.fps and Engine.get_process_frames() % 30 == 0: var hs := G.main.headset; fps_.text = "%d%s" % [roundi(hs.fps if hs else Engine.get_frames_per_second()), "  -%d" % hs.ease if hs and hs.ease > 0 else ""]
 
 var _was := 0.0
 

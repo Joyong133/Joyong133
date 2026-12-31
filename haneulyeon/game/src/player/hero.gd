@@ -167,6 +167,7 @@ func tick(dt: float) -> void:
 		MANTLE: _mantle(dt)
 		BUSY:
 			velocity = Vector3(0, -2.0 if is_on_floor() else velocity.y - GRAV * dt, 0); move_and_slide()
+	if G.rig.first and state in [GROUND, AIR, GLIDE, SWIM]: face = lerp_angle(face, G.rig.view_yaw(), 1.0 - exp(-16.0 * dt))        # seen from inside, the body faces where we look
 	if global_position.y < -40.0: _fell()
 	if is_on_floor() and state == GROUND and _t > 0.4 and G.world.height(global_position.x, global_position.z) > -900.0: safe_pos = global_position
 	_pose(); _tilt(dt); _shadow(); Gear.tick(self, dt)
@@ -436,7 +437,7 @@ func _swim(dt: float) -> void:
 
 func _fell() -> void:
 	damage(max_hp() * 0.1, null, "fall")
-	if state != DEAD: teleport(safe_pos, face); G.rig.snap_to(global_position, G.rig.yaw); G.note.emit("fell", null)
+	if state != DEAD: teleport(safe_pos, face); G.rig.snap_to(global_position, G.rig.view_yaw()); G.note.emit("fell", null)
 
 # ------------------------------------------------------------------ fighting
 func arm(sec := 5.0) -> void:

@@ -25,7 +25,6 @@ var _pick := 0
 var _rows: Array = []
 var _stick := false
 var _extra: Array[Node] = []     # actors brought in for this scene only
-var _yaw := 0.0
 var _back := ""                  # who was leading before the scene
 var auto := false                # tests: skip through
 signal _go
@@ -63,7 +62,7 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 			var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
 	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else 0.62)
-	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _yaw = G.rig.yaw; _place(); _look(who.key)
+	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key)
 	if fade: await G.rig.fade(0.0, 0.25)
 
 func _actor(n: String) -> CharModel:

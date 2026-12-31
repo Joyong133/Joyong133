@@ -8,6 +8,7 @@ var _nums: Array[Label3D] = []
 var _nl: Array = []
 var _noise: Texture2D
 var _shell: MeshInstance3D
+var _loose: Array[Node] = []
 var _light_t := 0.0
 var _light_d := 1.0
 var _light_c := Color.BLACK
@@ -40,6 +41,25 @@ func _process(dt: float) -> void:
 	if _light_t > 0.0:
 		_light_t -= dt; var a := clampf(_light_t / _light_d, 0.0, 1.0)
 		RenderingServer.global_shader_parameter_set("g_fx_col", _light_c * a); RenderingServer.global_shader_parameter_set("g_fx_light", _light_p)
+
+func rehearse(h: Node3D, p: Vector3) -> void:
+	## one of everything and enough of the common ones: fills the pools and gets the shaders compiled
+	var c := Color("ffd98a")
+	for q in [["arc", 5, 0], ["ring", 8, 1], ["cone", 7, 2], ["quad", 7, 3], ["pillar", 2, 2], ["plane", 3, 5], ["shell", 2, 4], ["beam", 6, 6]]:
+		for i: int in q[1]: shape(q[2], q[0], Transform3D(Basis(), p), c, 0.4)
+	for q in [["motes", true, 12], ["motes", false, 6], ["up", true, 5], ["up", false, 5], ["flat", false, 6]]:
+		for i: int in q[2]: motes(p, c, i % 6, 0.4, 0.08, 1.0, 0.5, q[0], q[1])
+	shield(h, true); number(p, 1.0, c); dragon(p, c, 3.2, 7.0, 0.4)
+
+func clear() -> void:
+	## nothing keeps glowing
+	for e: Array in _live: e[0].visible = false; _pool[e[9]].append(e[0])
+	_live.clear()
+	for q: Array in _nl: q[0].visible = false; _nums.append(q[0])
+	_nl.clear()
+	for n in _loose: if is_instance_valid(n): n.queue_free()
+	_loose.clear(); _light_t = 0.0; RenderingServer.global_shader_parameter_set("g_fx_col", Color.BLACK)
+	if is_instance_valid(_shell): _shell.visible = false
 
 func light(p: Vector3, c: Color, r := 7.0, sec := 0.35) -> void:
 	_light_p = Vector4(p.x, p.y, p.z, r); _light_c = c; _light_t = sec; _light_d = sec
@@ -123,7 +143,7 @@ func whirl(p: Vector3, c: Color, r: float, h: float, dur: float) -> void:
 	shape(7, "cone", Transform3D(Basis.from_scale(Vector3(r, h, r)), p), c, dur, 1.0, 1.0, 0.9, null, 3.0)
 
 func shield(h: Node3D, on: bool) -> void:
-	if _shell == null:
+	if not is_instance_valid(_shell):
 		_shell = MeshInstance3D.new(); _shell.mesh = _mesh.shell; var m := ShaderMaterial.new(); m.shader = load("res://shaders/fx_add.gdshader"); m.set_shader_parameter("noise", _noise); m.set_shader_parameter("kind", 4); m.set_shader_parameter("t", 0.5)
 		m.set_shader_parameter("col", Color("ffd98a")); m.set_shader_parameter("core", Color("fff6e0")); _shell.material_override = m; _shell.scale = Vector3(0.75, 1.05, 0.75); _shell.position.y = 0.92; h.add_child(_shell)
 	if _shell.visible != on and not on: motes(h.global_position + Vector3(0, 1, 0), Color("ffd98a"), 1, 0.4, 0.06, 1.2, 0.5)
@@ -155,7 +175,7 @@ func moon(p: Vector3, c: Color) -> void:
 
 func dragon(p: Vector3, c: Color, r := 3.2, h := 7.0, dur := 2.6) -> void:
 	## spirit dragon of the wood element: helix body drawn by a shader, head placed with the same formula
-	var root := Node3D.new(); add_child(root); root.global_position = p
+	var root := Node3D.new(); add_child(root); root.global_position = p; _loose = _loose.filter(is_instance_valid); _loose.append(root)
 	var m := MeshInstance3D.new()
 	if not _mesh.has("tube"): _mesh.tube = _strip(120, 12, func(_x: float, _y: float) -> Vector3: return Vector3.ZERO)
 	m.mesh = _mesh.tube; m.custom_aabb = AABB(Vector3(-r - 1, -1, -r - 1), Vector3(r * 2 + 2, h * 1.6, r * 2 + 2))
@@ -172,7 +192,7 @@ func dragon(p: Vector3, c: Color, r := 3.2, h := 7.0, dur := 2.6) -> void:
 		mt.set_shader_parameter("t", t); hm.set_shader_parameter("t", 0.02 + t * 0.97); var u := t * 1.75; var a: Vector3 = at.call(u); var b: Vector3 = at.call(u + 0.02)
 		hd.transform = Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP).scaled(Vector3.ONE * 1.25), a)
 	step.call(0.0)
-	var tw := create_tween(); tw.tween_method(step, 0.0, 1.0, dur); tw.tween_callback(root.queue_free)
+	var tw := root.create_tween(); tw.tween_method(step, 0.0, 1.0, dur); tw.tween_callback(root.queue_free)
 	light(p + Vector3(0, 2, 0), c, 14.0, dur)
 
 # ------------------------------------------------------------------ meshes

@@ -126,3 +126,13 @@ g_hero={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0.9)
 }
+
+[xr]
+
+openxr/enabled=true
+openxr/default_action_map="res://openxr_action_map.tres"
+openxr/reference_space=2
+openxr/foveation_level=2
+openxr/foveation_dynamic=true
+openxr/startup_alert=false
+shaders/enabled=true

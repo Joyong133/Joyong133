@@ -19,21 +19,28 @@ var _slow_t := 0.0
 var _mood := 0.0
 var _fight := 0.0
 var _cap: Label3D
+var _dots: Array[MeshInstance3D] = []
+var headset: Headset
+static var _keep := []          # files that stay in memory, so that nothing is read from storage in the middle of play
 
 func _ready() -> void:
 	G.main = self; get_tree().set_auto_accept_quit(true); Engine.time_scale = 1.0; G.paused = false; G.foes.clear(); Zone.live.clear(); Shot.live.clear(); Rock.live.clear(); Hit.seen.clear(); G.hud = null; G.quest = null; G.hero = null
-	var a := OS.get_cmdline_user_args(); G.load_save(true)
-	var x := XRServer.find_interface("OpenXR")
-	if x and x.is_initialized():
-		G.vr = true; get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
-	rig = Rig.new(); G.rig = rig; add_child(rig); rig.free = true; rig.cover(1.0)
-	_cap = Ui.text("바람을 부르는 중…", 0.075, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 125); _cap.top_level = true; add_child(_cap)
-	for i in 3: _cap_at(); await get_tree().process_frame
-	world = World.new(); G.world = world; add_child(world); world.build(); apply()
-	var kind := ""; var mode := "free"
-	for q in a:
+	var known := G.load_save(true); var x := Headset.find(); var kind := ""; var mode := "free"; G.vr = x != null
+	for q in OS.get_cmdline_user_args():
 		if q.begins_with("bot="): kind = q.trim_prefix("bot=")
 		if q.begins_with("play="): mode = q.trim_prefix("play=")
+		if q == "stereo=1": G.vr = Headset.stand_in(get_viewport())
+	rig = Rig.new(); G.rig = rig; add_child(rig); rig.free = true; rig.cover(1.0)
+	if x:
+		headset = Headset.new(); add_child(headset); headset.start(x); await headset.tracked()
+		if not known: G.opt.quality = Headset.usual()
+	elif G.vr: await get_tree().process_frame; await get_tree().process_frame; rig.recenter()
+	_cap = Ui.text("바람을 부르는 중…", 0.075, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 125); _cap.top_level = true; add_child(_cap)
+	for i in 5: var d := Ui.icon(G.ELEM[i].id, 0.10, Color.WHITE, G.ELEM[i].col.darkened(0.25), Color("fff3d0"), 126); d.position = Vector3((i - 2) * 0.16, -0.17, 0); _cap.add_child(d); _dots.append(d)
+	_progress(0.0)
+	for i in 3: _cap_at(); await get_tree().process_frame
+	await _fetch()
+	world = World.new(); G.world = world; add_child(world); await world.build(); apply(); _progress(0.72)
 	if kind != "":
 		bot = load("res://dev/%s.gd" % kind).new(); G.bot = true
 		if mode != "title": await begin(mode != "load", mode != "free")
@@ -50,19 +57,22 @@ func _title() -> void:
 
 func begin(fresh: bool, story: bool) -> void:
 	## build everything that depends on the save, then hand over to the player
-	_cap.visible = true; _cap_at(); await get_tree().process_frame; await get_tree().process_frame
+	_cap.text = "바람을 부르는 중…"; _cap.visible = true; _cap_at(); _progress(0.75); await get_tree().process_frame; await get_tree().process_frame
 	if fresh: G.reset()
 	else: G.load_save()
 	if G.bot and bot.has_method("prepare"): bot.prepare()
 	G.st.begun = story; world.day_speed = World.DAY; world.set_hour(G.st.hour)
 	hero = Hero.new(); G.hero = hero; add_child(hero); hero.stam_max = Hero.breath(); hero.stam = hero.stam_max; hero.set_team(G.st.party)
+	for n: String in hero.team: hero._model(n); await get_tree().process_frame
+	_progress(0.82)
 	var s: Array = world.marks.spawn; var p := Vector3(s[0], world.height(s[0], s[2]), s[2]); var y := deg_to_rad(s[3] + 180.0)
 	if G.st.pos.size() == 3 and not fresh: p = Vector3(G.st.pos[0], G.st.pos[1], G.st.pos[2])
 	hero.teleport(p, y)
 	await get_tree().physics_frame; await get_tree().physics_frame
-	places = Places.new(); add_child(places); places.build()
+	places = Places.new(); add_child(places); places.build(); _progress(0.9); await get_tree().process_frame
 	var hud := Hud.new(); G.hud = hud; add_child(hud); talk = Talk.new(); add_child(talk); wheel = Wheel.new(); add_child(wheel); menu = Menu.new(); add_child(menu)
 	rig.free = false; rig.snap_to(hero.global_position, hero.face); world.trees.refresh(rig.head(), rig.fwd()); apply()
+	if not G.bot or "warm=1" in OS.get_cmdline_user_args(): await _warm()
 	if not G.vr and not G.bot: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_cap.visible = false; playing = true
 	if story:
@@ -73,7 +83,9 @@ func begin(fresh: bool, story: bool) -> void:
 func apply() -> void:
 	## settings that need doing, not just reading
 	rig.first = G.opt.view == "first"; Sfx.volumes(); var q: int = G.opt.quality
-	if world: world.trees.quality = [0.62, 0.82, 1.0][q]; world.grass.density = [0.45, 0.72, 1.0][q]
+	var e := headset.ease if headset else 0
+	if world and world.grass: world.trees.quality = [0.62, 0.82, 1.0][q] * [1.0, 0.9, 0.8, 0.66][e]; world.grass.density = [0.45, 0.72, 1.0][q] * [1.0, 0.78, 0.58, 0.4][e]
+	if G.vr: get_viewport().mesh_lod_threshold = [2.6, 2.0, 1.6][q] * [1.0, 1.3, 1.8, 2.6][e]
 	if hero: hero.first_person(rig.first)
 
 func to_title() -> void:
@@ -87,7 +99,7 @@ func _process(dt0: float) -> void:
 	if _slow_t > 0.0:
 		_slow_t -= rt
 		if _slow_t <= 0.0 and not (wheel and wheel.open): Engine.time_scale = 1.0
-	if world == null or world.trees == null: return
+	if world == null or not world.built: return
 	if G.bot: if bot and bot.is_inside_tree(): bot.drive(dt)
 	elif G.vr: G.ctl.poll_xr(rig.left, rig.right)
 	else: G.ctl.poll_desktop()
@@ -147,7 +159,7 @@ func gain_exp(x: int) -> void:
 
 func defeated() -> void:
 	calm = 8.0; if rig: await rig.fade(1.0, 0.8)
-	hero.revive_all(); hero.teleport(hero.safe_pos, hero.face); rig.snap_to(hero.global_position, rig.yaw)
+	hero.revive_all(); hero.teleport(hero.safe_pos, hero.face); rig.snap_to(hero.global_position, rig.view_yaw())
 	if G.hud: G.hud.toast("다시 일어서자", "숨을 고르고, 약과를 먹고, 다시 한번", "heart", 3.0)
 	await rig.fade(0.0, 0.8)
 
@@ -157,6 +169,42 @@ func travel(k: String) -> void:
 	G.paused = true; Fx.swap(hero.global_position, G.ELEM[Sotdae.INFO[k][2]].col); Sfx.play("warp"); await rig.fade(1.0, 0.45, Color(1, 1, 1))
 	var s: Vector3 = places.sotdae[k].global_position; var c := Vector3(2, 0, 8) - s; c.y = 0; c = c.normalized() * 4.2; var p := s + c; p.y = Props.top(p.x, p.z, s.y + 2.0); hero.teleport(p, atan2(-c.x, -c.z)); rig.snap_to(p, hero.face); world.trees.refresh(rig.head(), rig.fwd()); G.paused = false; calm = 3.0; await get_tree().create_timer(0.15).timeout
 	Fx.swap(p, G.ELEM[Sotdae.INFO[k][2]].col); await rig.fade(0.0, 0.6, Color(1, 1, 1))
+
+func arrange() -> void:
+	## the viewer has chosen a new front: pages that hang in the air come along
+	if title: title.place(1.9, 0.36)
+	if menu and menu.on: menu.place(1.62)
+	if talk and talk.open: talk._place()
+	if _cap and _cap.visible: _cap_at()
+
+# ------------------------------------------------------------------ behind the curtain
+func _progress(k: float) -> void:
+	## five elements light up one after another
+	for i in 5: var a := smoothstep(0.0, 1.0, k * 5.0 - i); _dots[i].material_override.set_shader_parameter("tint", Color(1, 1, 1, 0.25 + 0.75 * a)); _dots[i].material_override.set_shader_parameter("disc", G.ELEM[i].col.darkened(0.75 - 0.5 * a)); _dots[i].material_override.set_shader_parameter("rim", Color("fff3d0").darkened(0.7 - 0.7 * a)); _dots[i].visible = k < 1.0
+
+func _fetch() -> void:
+	## read every file on other threads while the headset keeps drawing
+	if not _keep.is_empty(): return
+	var l := []; var n := 0
+	for d: String in ["world", "chars", "anim", "ui", "audio/sfx", "audio/music", "audio/amb"]:
+		for f in ResourceLoader.list_directory("res://assets/" + d):
+			if f.get_extension() in ["png", "glb", "scn", "res", "ogg"]: l.append("res://assets/%s/%s" % [d, f])
+	for p: String in l: ResourceLoader.load_threaded_request(p)
+	while n < l.size():
+		var p: String = l[n]; var s := ResourceLoader.load_threaded_get_status(p)
+		if s == ResourceLoader.THREAD_LOAD_IN_PROGRESS: _progress(0.6 * n / l.size()); _cap_at() if G.vr and n < 2 else null; await get_tree().process_frame; continue
+		if s == ResourceLoader.THREAD_LOAD_LOADED: _keep.append(ResourceLoader.load_threaded_get(p))
+		n += 1
+
+func _warm() -> void:
+	## everything a fight may need is drawn once now: shaders get compiled here and not at the first blow
+	G.paused = true; var b := AudioServer.get_bus_index("Sfx"); AudioServer.set_bus_mute(b, true); var f := rig.flat(); var o := rig.head() + f * 7.0; var s := f.cross(Vector3.UP); var l: Array[Node] = []; o.y -= 1.0
+	for i in 6: l.append(Foe.spawn(["goblin", "brute", "mask", "general", "boar", "shade"][i], i % 5, 1, o + s * (i - 2.5) * 1.1, 0.0))
+	await get_tree().process_frame; _progress(0.94)
+	for k: String in ["arrow", "rock", "fire", "wave"]: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = k, el = 1})
+	Rock.raise(hero, o, 0.4); Fx.rehearse(hero, o); await get_tree().process_frame; await get_tree().process_frame; _progress(0.98); await get_tree().process_frame
+	for n in l: G.foes.erase(n); n.queue_free()
+	Rock.clear(); Shot.clear(); Fx.clear(); hero.shield = 0.0; hero.shield_t = 0.0; AudioServer.set_bus_mute(b, false); G.paused = false
 
 func _cap_at() -> void:
 	var f := rig.flat(); _cap.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), rig.head() + f * 2.4)

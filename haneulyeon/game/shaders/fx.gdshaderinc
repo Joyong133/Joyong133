@@ -12,7 +12,7 @@ varying vec3 wp;
 
 void vertex() {
 	vec3 v = VERTEX;
-	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	wn = normalize(mat3(MODEL_MATRIX) * (kind == 2 || kind == 7 ? vec3(v.x, 0.12, v.z) : NORMAL));
 	if (kind == 3) {
 		mat4 mv = VIEW_MATRIX * MODEL_MATRIX;
 		float s = length(MODEL_MATRIX[0].xyz);
@@ -33,9 +33,10 @@ vec4 fx(vec2 uv, vec3 cam) {
 		float head = t * 1.75;
 		float n = texture(noise, vec2(uv.x * 0.9 - t * 0.8 + seed, uv.y * 0.35)).b;
 		float tail = smoothstep(head - 0.85, head - 0.02, uv.x) * step(uv.x, head);
-		float edge = smoothstep(0.0, 0.30, uv.y) * smoothstep(1.0, 0.90, uv.y);
-		a = tail * edge * smoothstep(0.15, 0.65, n * 0.7 + uv.y * 0.75) * smoothstep(1.0, 0.72, t);
-		hot = smoothstep(0.62, 0.92, uv.y) * tail;
+		float edge = smoothstep(0.0, 0.22, uv.y) * smoothstep(1.0, 0.95, uv.y); float fade = smoothstep(1.0, 0.72, t);
+		a = tail * edge * smoothstep(0.10, 0.52, n * 0.7 + uv.y * 0.75) * fade;
+		float rim = smoothstep(0.74, 0.90, uv.y) * smoothstep(1.0, 0.97, uv.y) * sqrt(tail) * fade;        // the blade itself: a white line at the outer edge
+		a = max(a, rim); hot = max(smoothstep(0.50, 0.90, uv.y) * tail, rim);
 		a *= smoothstep(0.0, 0.10, uv.x) * smoothstep(1.0, 0.93, uv.x);
 	} else if (kind == 1) {
 		float n = texture(noise, vec2(uv.x * 3.0 + seed, uv.y * 0.3 - t * 0.4)).b;
@@ -44,7 +45,7 @@ vec4 fx(vec2 uv, vec3 cam) {
 	} else if (kind == 2) {
 		float n = texture(noise, vec2(uv.x * 2.0 + seed, uv.y * 0.55 + t * 1.6)).b;
 		a = smoothstep(0.0, 0.12, 1.0 - uv.y) * pow(uv.y, 1.2) * smoothstep(0.30, 0.75, n + uv.y * 0.35) * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.55, t);
-		hot = smoothstep(0.80, 1.0, uv.y) * 0.7;
+		hot = smoothstep(0.80, 1.0, uv.y) * 0.7; a *= smoothstep(0.03, 0.50, abs(dot(normalize(cam - wp), normalize(wn))));
 	} else if (kind == 3) {
 		vec2 p = uv * 2.0 - 1.0; float r = length(p); float an = atan(p.y, p.x);
 		float ray = pow(abs(cos(an * 2.0)), 18.0) + 0.45 * pow(abs(cos(an * 2.0 + 0.785)), 26.0);
@@ -75,7 +76,7 @@ vec4 fx(vec2 uv, vec3 cam) {
 	} else {
 		float n = texture(noise, vec2(uv.x * 2.0 - g_time * 0.9 + uv.y * 0.6 + seed, uv.y * 0.7 - g_time * 0.35)).b;
 		a = smoothstep(0.42, 0.70, n) * smoothstep(0.0, 0.2, uv.y) * smoothstep(1.0, 0.5, uv.y) * smoothstep(0.0, 0.08, t) * smoothstep(1.0, 0.88, t);
-		hot = smoothstep(0.72, 0.86, n) * 0.55;
+		hot = smoothstep(0.72, 0.86, n) * 0.55; a *= smoothstep(0.03, 0.50, abs(dot(normalize(cam - wp), normalize(wn))));      // no hard outline where the wall turns away
 	}
 	float w = clamp(hot, 0.0, 1.0) * clamp(a * 1.2, 0.0, 1.0);
 	vec3 deep = col.rgb * col.rgb * 1.05;

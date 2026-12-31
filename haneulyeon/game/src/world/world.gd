@@ -29,6 +29,7 @@ var day_speed := DAY
 var clock := 0.0
 var _pal_t := -1.0
 var plants := {}
+var built := false
 
 func build() -> void:
 	var shp: HeightMapShape3D = load(DIR + "ground_shape.res")
@@ -46,6 +47,7 @@ func build() -> void:
 	mat_fall = _mat("fall", {noise = noise})
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"
 	var cs := CollisionShape3D.new(); cs.shape = shp; cs.scale = Vector3(G, 1, G); body.add_child(cs); add_child(body)
+	await _step(0.62)
 	var t: Node3D = load(DIR + "terrain.scn").instantiate(); add_child(t)
 	for m: MeshInstance3D in t.get_children(): m.material_override = mat_ground
 	var s: Node3D = load(DIR + "static.scn").instantiate(); add_child(s)
@@ -57,17 +59,19 @@ func build() -> void:
 		else: m.material_override = mat_world
 		if nm == "d_wheel": wheel = m
 		if nm == "d_mochi": mochi = m
-	add_child(load(DIR + "collision.scn").instantiate())
+	await _step(0.65); add_child(load(DIR + "collision.scn").instantiate()); await _step(0.67)
 	var pl: Node3D = load(DIR + "plants.scn").instantiate()
 	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png"), tex = tex})
 	for m: MeshInstance3D in pl.get_children():
 		m.mesh.surface_set_material(0, mat_leaf if m.mesh.surface_get_name(0) == "cards" else mat_world)
 		plants[String(m.name)] = m.mesh
 	pl.free()
-	trees = Trees.new(); add_child(trees); trees.build(self)
-	grass = Grass.new(); add_child(grass); grass.build(self, th, tmask, tcol)
+	trees = Trees.new(); add_child(trees); trees.build(self); await _step(0.69)
+	grass = Grass.new(); add_child(grass); grass.build(self, th, tmask, tcol); await _step(0.71)
 	_sky()
-	set_hour(hour)
+	set_hour(hour); built = true
+
+func _step(k: float) -> void: get_parent()._progress(k); await get_tree().process_frame
 
 func _mat(sh: String, p: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh)

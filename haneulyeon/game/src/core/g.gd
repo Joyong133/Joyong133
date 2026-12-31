@@ -29,7 +29,7 @@ var vr := false
 var paused := false
 var bot := false                # automated playthrough drives the controls
 var st := {}                    # everything that is saved
-var opt := {turn = "snap", vignette = true, dist = 3.6, quality = 1, music = 0.7, sfx = 0.9, view = "third", height = 0.0}
+var opt := {turn = "snap", vignette = true, dist = 3.6, quality = 1, music = 0.7, sfx = 0.9, view = "third", height = 0.0, fps = false}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

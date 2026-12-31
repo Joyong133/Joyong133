@@ -154,7 +154,7 @@ func _opts() -> void:
 		var y: float = at_[0]; put(body, lab(t, 34, Ui.CREAM), 40, y + 14); var x := 430.0
 		for q: Array in l:
 			var same: bool = o[k] == q[1] or (typeof(o[k]) in [TYPE_INT, TYPE_FLOAT] and typeof(q[1]) in [TYPE_INT, TYPE_FLOAT] and is_equal_approx(float(o[k]), float(q[1]))); put(body, btn(q[0], 30, func(): o[k] = q[1]; G.main.apply(); show_tab(4), same), x, y, 200, 66); x += 214.0
-		at_[0] = y + 82.0
+		at_[0] = y + 74.0
 	row.call("시점", [["3인칭", "third"], ["1인칭", "first"]], "view"); row.call("카메라 거리", [["가깝게", 2.7], ["보통", 3.6], ["멀게", 4.6]], "dist"); row.call("고개 돌리기", [["끊어서", "snap"], ["부드럽게", "smooth"]], "turn"); row.call("멀미 줄이기", [["켜기", true], ["끄기", false]], "vignette"); row.call("눈높이", [["낮게", -0.25], ["보통", 0.0], ["높게", 0.3]], "height"); row.call("풍경", [["가볍게", 0], ["보통", 1], ["풍성하게", 2]], "quality")
-	row.call("음악", [["끄기", 0.0], ["작게", 0.35], ["보통", 0.7], ["크게", 1.0]], "music"); row.call("효과음", [["끄기", 0.0], ["작게", 0.45], ["보통", 0.9], ["크게", 1.0]], "sfx")
+	row.call("음악", [["끄기", 0.0], ["작게", 0.35], ["보통", 0.7], ["크게", 1.0]], "music"); row.call("효과음", [["끄기", 0.0], ["작게", 0.45], ["보통", 0.9], ["크게", 1.0]], "sfx"); row.call("초당 화면 수", [["숨기기", false], ["보이기", true]], "fps")
 	var y: float = at_[0]; put(body, btn("저장하기", 32, func(): G.save(); G.hud.feed("save", "여정을 적어 두었다", Ui.GOLD); toggle(false), true, "save"), 40, y + 20, 280, 80); put(body, btn("정면 다시 맞추기", 32, func(): G.rig.recenter(); toggle(false)), 340, y + 20, 340, 80); put(body, btn("처음 화면으로", 32, func(): toggle(false); G.main.to_title(), false, "door"), 700, y + 20, 340, 80)

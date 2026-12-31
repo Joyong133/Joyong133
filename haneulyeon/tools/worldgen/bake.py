@@ -102,6 +102,26 @@ def terrain_rows(a):
     return i0, A_.reshape(i1 - i0, M_), B.reshape(i1 - i0, M_)
 
 
+def melt(v):
+    """join neighbouring triangles that lie in one plane: the same surface with less work for the physics engine"""
+    import bmesh
+    bm = bmesh.new()
+    q, k = np.unique(np.round(v, 3), axis=0, return_inverse=True)
+    vs = [bm.verts.new(p) for p in q]
+    for t in k.reshape(-1, 3):
+        if len(set(t)) == 3:
+            try:
+                bm.faces.new([vs[i] for i in t])
+            except ValueError:                      # the back of a two-sided sheet needs corners of its own
+                bm.faces.new([bm.verts.new(q[i]) for i in t])
+    bm.normal_update()
+    bmesh.ops.dissolve_limit(bm, angle_limit=.015, use_dissolve_boundaries=False, verts=bm.verts, edges=bm.edges)
+    bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='BEAUTY', ngon_method='BEAUTY')
+    o = np.array([[p.co[:] for p in f.verts] for f in bm.faces], float).reshape(-1, 3)
+    bm.free()
+    return o
+
+
 def coarse(s, kind, k=0):
     """a tree reduced to a few smooth clumps and a three-sided stem, for more than a hundred metres away"""
     from scipy.cluster.vq import kmeans2
@@ -372,12 +392,14 @@ if __name__ == '__main__':
         pr = np.vstack([pr, v])
         pg = np.r_[pg, np.full(len(v), 9900 + (k == 'rim'))]
     c, cg = np.vstack([c, pr]), np.r_[cg, pg]
+    before = len(c) // 3
     for g in np.unique(cg):
-        v = c[cg == g]
+        v = melt(c[cg == g])
+        before -= len(v) // 3
         P.m.append(dict(name=f'k{g:04d}', col=P.arr(v.reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3), 'f4'), nf=len(v) // 3))
     P.save('static')
     ns = {t: sum(m['nf'] for m in P.m if m.get('tier') == t) for t in (0, 1, 2)}
-    log('static tris by tier', ns, 'far', sum(m['nf'] for m in P.m if m['name'][0] == 'f'), 'coarse', sum(m['nf'] for m in P.m if m['name'][0] == 'g'), 'collision', len(c) // 3)
+    log('static tris by tier', ns, 'far', sum(m['nf'] for m in P.m if m['name'][0] == 'f'), 'coarse', sum(m['nf'] for m in P.m if m['name'][0] == 'g'), 'collision', len(c) // 3 - before, 'of', len(c) // 3)
     # terrain light map
     M_ = 1024 if FAST else 2048
     rows = np.linspace(0, M_, 33).astype(int)
