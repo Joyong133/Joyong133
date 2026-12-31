@@ -11,6 +11,8 @@ var bad := 0
 var views := true
 var draws := 1                   # frames to draw before a picture (pages inside pages need more)
 
+func _init() -> void: G.opt.merge({view = "third", dist = 3.6, height = 0.0, quality = 1, vignette = true}, true)      # not what an earlier run left in the save file
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.trim_prefix("out=")

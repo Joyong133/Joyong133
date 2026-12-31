@@ -7,7 +7,9 @@ var R: XRControllerTracker
 func _ready() -> void:
 	G.bot = false; G.vr = true
 	L = _hand("left_hand", XRPositionalTracker.TRACKER_HAND_LEFT, -0.2); R = _hand("right_hand", XRPositionalTracker.TRACKER_HAND_RIGHT, 0.2)
-	G.rig.cam.position = Vector3(0.05, 1.25, 0.02); var s: Array = G.rig._stand; G.rig.stand(s[0], s[1])
+	G.rig.cam.position = Vector3(0.05, 1.25, 0.02); var s: Array = G.rig._stand
+	if s.size(): G.rig.stand(s[0], s[1])
+	else: G.rig.recenter(0.0)
 	await super()
 
 func _hand(n: String, side: int, x: float) -> XRControllerTracker:

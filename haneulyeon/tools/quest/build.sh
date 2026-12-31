@@ -12,6 +12,7 @@ if [ ! -d "$plug" ]; then                                   # Godot OpenXR Vendo
 	unzip -q "$t/v.zip" -d "$t/v"; mkdir -p game/addons; cp -r "$(find "$t/v" -type d -name godotopenxrvendors | head -1)" game/addons/; rm -r "$t"
 fi
 mkdir -p build
+if command -v python3 > /dev/null; then python3 tools/lint.py; fi       # stops on one-line blocks that swallow the next elif or else
 # a test key everybody knows, good for sideloading; a store release needs a key of its own
 key="$PWD/tools/quest/debug.keystore"
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${KEYSTORE:-$key}" GODOT_ANDROID_KEYSTORE_RELEASE_USER="${KEYSTORE_USER:-androiddebugkey}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${KEYSTORE_PASSWORD:-android}"
