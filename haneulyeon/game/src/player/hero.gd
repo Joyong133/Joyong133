@@ -33,6 +33,7 @@ var item: Item                    # thing in reach
 var wind := 0.0                   # strength of the updraft here
 var _t := 0.0                     # time in the current state
 var _air := 0.0
+var _kb := 0.0                    # wish to open the kite
 var _top := 0.0
 var _rest := 0.0
 var _hold := 0.0                  # attack button held
@@ -265,7 +266,7 @@ func _steps(sp: float, dt: float) -> void:
 			if sp > 6.0: Fx.dust(global_position, 0.5)
 
 func _jump(k := 1.0) -> void:
-	velocity.y = 7.3 * k; _state(AIR); _air = 0.2; _top = global_position.y; model.play("jump", 0.08, 1.0, 0.0, true); Sfx.play("jump", global_position, -6.0)
+	velocity.y = 7.3 * k; _state(AIR); _air = 0.2; _kb = 0.0; _top = global_position.y; model.play("jump", 0.08, 1.0, 0.0, true); Sfx.play("jump", global_position, -6.0)
 	if global_position.y > -900: Fx.dust(global_position, 0.6)
 
 func _airborne(dt: float) -> void:
@@ -281,7 +282,8 @@ func _airborne(dt: float) -> void:
 	if is_on_floor(): _land(); return
 	if _mv.get("plunge", false): return
 	if _t > 0.42 and velocity.y < 1.0: model.play("fall" if _t > 0.8 else "air", 0.25)
-	if G.ctl.hit("jump") and _air > 0.25 and global_position.y - _floor_y() > 1.6 and stam > 2.0: _open_kite(); return
+	_kb = 0.45 if G.ctl.hit("jump") else _kb - dt          # a press that comes a little early still opens the kite
+	if _kb > 0.0 and _air > 0.25 and stam > 2.0 and global_position.y - _floor_y() > (0.45 if wind > 0.0 else 1.75): _kb = 0.0; _open_kite(); return
 	_try_climb(w, dt); _try_swim()
 
 func _land() -> void:

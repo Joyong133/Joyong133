@@ -14,7 +14,7 @@ var draws := 1                   # frames to draw before a picture (pages inside
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.trim_prefix("out=")
-	RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = G.main.headset != null       # an OpenXR runtime waits for every frame it was promised
 	G.opt.turn = "smooth"
 	await wait(0.6)
 	await run()

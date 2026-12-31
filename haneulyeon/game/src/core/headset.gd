@@ -12,6 +12,7 @@ var _bad := 0
 var _good := 0.0                 # seconds without a late frame
 var _wait := 8.0                 # seconds before judging again
 var _hold := 0.0                 # seconds before detail may come back
+var _back := false               # it came back a moment ago
 var _was := 0
 var _sec := 0.0
 var _cnt := 0
@@ -79,11 +80,11 @@ func judge(t: float) -> void:
 	var k := float(_late) / _n; _n = 0; _late = 0
 	if k > 0.10:
 		_bad += 1; _good = 0.0
-		if _bad >= 2 and ease < 3: _hold = 60.0 if _hold <= 0.0 else 600.0; _give(ease + 1)
+		if _bad >= 2 and ease < 3: _hold = 600.0 if _back and _hold > 0.0 else maxf(_hold, 60.0); _back = false; _give(ease + 1)      # too much after all: leave it for ten minutes
 	else:
 		_bad = 0; _good = _good + 2.5 if k < 0.012 else 0.0
-		if ease > 0 and _good > 45.0 and _hold <= 0.0: _hold = 40.0; _give(ease - 1)
+		if ease > 0 and _good > 45.0 and _hold <= 0.0: _hold = 40.0; _back = true; _give(ease - 1)
 
 func _give(k: int) -> void:
 	ease = k; _bad = 0; _good = 0.0; _wait = 3.0; G.main.apply()
-	xr.foveation_level = 3 if ease > 0 else 2
+	if xr: xr.foveation_level = 3 if ease > 0 else 2

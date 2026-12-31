@@ -88,10 +88,10 @@ def build(W):
             put(A.wall(6.2, 1.15, int(a), 'tile' if a > 180 else 'thatch'), x, z, a + 4, clear=2)
     poles = [(-13, -8), (4, -13), (17, -3), (20, 16), (8, 28), (-8, 27), (-17, 19)]
     for x, z in poles:
-        put(E.post(), x, z)
+        put(E.post(4.7), x, z)
     for i, (a, b) in enumerate(((0, 2), (2, 4), (4, 6), (6, 0), (1, 3), (0, 5))):
         p, q = poles[a], poles[b]
-        S.append((E.lantern_line((p[0], W.y(*p) + 3.4, p[1]), (q[0], W.y(*q) + 3.4, q[1]), 7, .75), np.eye(4)))
+        S.append((E.lantern_line((p[0], W.y(*p) + 4.65, p[1]), (q[0], W.y(*q) + 4.65, q[1]), 7, .60), np.eye(4)))       # clear of the camera that follows the hero
     for x, z, f in ((-1.2, 53, False), (6.4, 53, True), (-39, 4.5, False), (-39, 12, True)):
         put(A.jangseung(f), x, z, 0 if z > 40 else -90, clear=1)
     for x, z in ((1.2, -29), (12, -31), (27, 7.5), (27, 1), (-31, 4.6), (-31, 11.5), (-3, 38), (7.5, 38)):

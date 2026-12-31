@@ -45,23 +45,33 @@ func set_flag(k: String, v := true) -> void:
 	st.flags[k] = v; note.emit("flag", k)
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE)
+	return not _read().is_empty()
+
+func _read() -> Dictionary:
+	## the last good file: the one before it serves when the newest was cut off half way
+	for f in [SAVE, SAVE + ".old"]:
+		if not FileAccess.file_exists(f): continue
+		var j := JSON.new()
+		if j.parse(FileAccess.get_file_as_string(f)) == OK and j.data is Dictionary and j.data.has("st") and j.data.has("opt"): return j.data
+	return {}
 
 func saved_game() -> bool:
 	## the file may hold nothing but settings
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); return d is Dictionary and d.get("st", {}).get("begun", false)
+	return _read().get("st", {}).get("begun", false)
 
 func save() -> void:
 	if hero and st.get("begun", false):
 		var p: Vector3 = hero.safe_pos; st.pos = [p.x, p.y, p.z]
 	if world: st.hour = world.hour
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({st = st, opt = opt}))
+	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
+	if f == null: return
+	f.store_string(JSON.stringify({st = st, opt = opt})); f.close()
+	if FileAccess.file_exists(SAVE): DirAccess.rename_absolute(SAVE, SAVE + ".old")
+	DirAccess.rename_absolute(SAVE + ".new", SAVE)
 
 func load_save(only_opt := false) -> bool:
-	if not has_save(): return false
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	if not d is Dictionary or not d.has("st"): return false
+	var d := _read()
+	if d.is_empty(): return false
 	for k in d.opt: opt[k] = d.opt[k]
 	if only_opt: return true
 	reset()

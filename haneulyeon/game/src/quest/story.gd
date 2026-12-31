@@ -13,8 +13,13 @@ func P(k: String) -> Vector3: var a: Array = G.world.marks.npc[k]; return Vector
 func S(k: String) -> Vector3: var a: Array = G.world.marks.sotdae[k]; return Vector3(a[0], a[1], a[2])
 func at(x: float, z: float) -> Vector3: return Vector3(x, G.world.height(x, z), z)
 func has(n: String) -> bool: return n in G.hero.team
-func sec(t: float) -> void: await get_tree().create_timer(t).timeout
-func frame() -> void: await get_tree().process_frame
+signal _never                    # a tale whose world is gone waits for this and ends with it
+func sec(t: float) -> void:
+	if not is_inside_tree(): await _never
+	await get_tree().create_timer(t).timeout
+func frame() -> void:
+	if not is_inside_tree(): await _never
+	await get_tree().process_frame
 
 func reach(p: Vector3, r: float, dy := 8.0) -> void:
 	while true:

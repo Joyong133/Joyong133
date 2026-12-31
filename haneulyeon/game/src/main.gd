@@ -30,6 +30,7 @@ func _ready() -> void:
 		if q.begins_with("bot="): kind = q.trim_prefix("bot=")
 		if q.begins_with("play="): mode = q.trim_prefix("play=")
 		if q == "stereo=1": G.vr = Headset.stand_in(get_viewport())
+		if q.begins_with("xrscale=") and x: x.render_target_size_multiplier = float(q.trim_prefix("xrscale="))
 	rig = Rig.new(); G.rig = rig; add_child(rig); rig.free = true; rig.cover(1.0)
 	if x:
 		headset = Headset.new(); add_child(headset); headset.start(x); await headset.tracked()
@@ -89,7 +90,9 @@ func apply() -> void:
 	if hero: hero.first_person(rig.first)
 
 func to_title() -> void:
-	G.save(); await rig.fade(1.0, 0.6); Sfx.music("", 0.4); await get_tree().create_timer(0.4).timeout; get_tree().reload_current_scene()
+	G.save(); await rig.fade(1.0, 0.6); Sfx.music("", 0.4); await get_tree().create_timer(0.4).timeout; playing = false
+	if G.quest: G.quest.queue_free(); G.quest = null
+	await get_tree().process_frame; await get_tree().process_frame; get_tree().reload_current_scene()
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: G.ctl.look += e.relative
@@ -211,6 +214,7 @@ func _cap_at() -> void:
 
 func caption(t: String, secs: float) -> void:
 	## a line of text on the closed curtain
+	for d in _dots: d.visible = false
 	_cap.text = t; _cap.visible = true; _cap_at(); _cap.pixel_size = 0.085 / 52.0; var tw := create_tween(); _cap.modulate.a = 0.0; _cap.outline_modulate.a = 0.0; tw.tween_property(_cap, "modulate:a", 1.0, 0.7); tw.tween_interval(secs - 1.4); tw.tween_property(_cap, "modulate:a", 0.0, 0.7)
 	var e := 0.0
 	while e < secs:

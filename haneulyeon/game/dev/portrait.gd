@@ -6,7 +6,10 @@ func _ready() -> void:
 	var env := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; env.environment = e; vp.add_child(env)
 	var cam := Camera3D.new(); vp.add_child(cam); cam.current = true; cam.fov = 20.0; cam.near = 0.05
 	var pose := {hani = ["fun", 0.45, -0.42], danhwi = ["fun", 0.7, 0.40], mujin = ["fun", 0.4, -0.36], eunbyeol = ["joy", 0.8, 0.36], seolha = ["fun", 0.3, -0.45]}
+	var big := a.size() > 3; var k := 0
+	if big: cam.fov = float(a[3])                       # launcher icon: one big bust, several expressions to choose from
 	for n in names:
+		if big: pose[n] = [["fun", 0.55, -0.24], ["smile", 0.8, -0.30], ["fun", 0.9, 0.26], ["joy", 0.30, -0.26]][int(a[4]) if a.size() > 4 else k]; k += 1
 		var m := CharModel.make(n, true, false); vp.add_child(m); m.play("idle", 0.0); var q: Array = pose.get(n, ["", 0.0, -0.4]); m.express(q[0], q[1]); m._blink = 99.0
 		for i in 40: await get_tree().process_frame
 		var hd := m.skel.global_transform * m.skel.get_bone_global_pose(m.skel.find_bone("Head")); var c := hd.origin + Vector3(0, 0.055 if n != "eunbyeol" else 0.075, 0)

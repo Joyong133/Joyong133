@@ -5,3 +5,5 @@ game/android/
 game/*.apk
 *.apk
 *.idsig
+game/addons/
+build/

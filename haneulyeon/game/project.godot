@@ -8,6 +8,7 @@ config/description="구름바다 위 다섯 기운의 섬을 연을 타고 여�
 config/version="1.0.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/icon/icon.png"
 boot_splash/bg_color=Color(0.055, 0.09, 0.13, 1)
 boot_splash/show_image=false
 
@@ -52,6 +53,7 @@ window/size/viewport_height=720
 
 [rendering]
 
+driver/depth_prepass/enable=false
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
@@ -134,5 +136,7 @@ openxr/default_action_map="res://openxr_action_map.tres"
 openxr/reference_space=2
 openxr/foveation_level=2
 openxr/foveation_dynamic=true
+openxr/foveation_eye_tracked=false
+openxr/foveation_with_subsampled_images=false
 openxr/startup_alert=false
 shaders/enabled=true
