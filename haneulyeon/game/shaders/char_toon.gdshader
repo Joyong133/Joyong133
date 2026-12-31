@@ -19,7 +19,9 @@ void vertex() {
 	wn = mat3(MODEL_MATRIX) * NORMAL;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vp.xyz *= 1.0 + COLOR.b * 0.13 / max(length(vp.xyz), 0.05);   // legs give way to skirts
+	float d = max(length(vp.xyz), 0.05);
+	// legs give way to skirts, cloth to the cloth above it; linings (a = 0) come forward from the ink of their outer side
+	vp.xyz *= 1.0 + (COLOR.b * 0.13 - (1.0 - COLOR.a) * clamp((d - 0.6) * 0.004, 0.0, 0.02)) / d;
 	POSITION = PROJECTION_MATRIX * vp;
 }
 

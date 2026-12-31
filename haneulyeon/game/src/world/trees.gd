@@ -19,10 +19,18 @@ var _c := Vector3.ZERO
 var _f := Vector3.FORWARD
 var _far: ShaderMaterial
 var giant: Array = []
+# leaves of a tree at size 1: middle, half height, radius
+const CROWN := {bamboo = [7.9, 5.4, 3.0], ginkgo = [6.3, 5.4, 4.3], maple = [4.2, 3.1, 4.5], maple2 = [4.2, 3.1, 4.5], persimmon = [3.6, 1.8, 3.0], pine = [5.0, 3.3, 4.0], plum = [3.4, 2.3, 3.5], poplar = [5.6, 4.9, 2.8], willow = [3.2, 3.6, 3.6], zelk = [5.3, 3.4, 4.9]}
+const REACH := 6.0
+var _crown: Array = []       # per kind, null for low plants
+var _slots: Array = []       # trees that make room for the view: [index, radius now, seconds to stay, place]
+var _look := 0.0
+var _cut := true
 
 func build(w: World) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/inst.json"))
-	_far = w.mat_far
+	_far = w.mat_far; giant = d.giant
+	for i in 4: _slots.append([-1, 0.0, 0.0, Vector3(0, -1000, 0)])
 	for n: String in d.names:
 		names.append(n)
 		var low := LOW.any(func(p): return n.begins_with(p))
@@ -35,7 +43,7 @@ func build(w: World) -> void:
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = m
 			mi.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 400, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi); row.append(m)
-		mm.append(row)
+		mm.append(row); _crown.append(CROWN.get(n.rsplit("_", true, 1)[0]))
 	for e: Array in d.at:
 		var i := kind.size()
 		kind.append(int(e[0])); pos.append(Vector3(e[1], e[2], e[3])); scl.append(e[4])
@@ -66,7 +74,43 @@ func follow(eye: Vector3, fwd: Vector3) -> void:
 		if _queue.is_empty(): break
 		_cell(_queue.pop_back())
 
+func open_view(eye: Vector3, hero: Vector3, dt: float) -> void:
+	## leaves between the eye and the hero, and around the eye, give way
+	RenderingServer.global_shader_parameter_set("g_eye", eye)
+	_look -= dt
+	if _look <= 0.0 or _cut:
+		_look = 0.08; var m := (eye + hero) * 0.5; var half := eye.distance_to(hero) * 0.5; var hits := []
+		if half < 8.0:
+			for z in range(floori((m.z - 9.0) / CELL), floori((m.z + 9.0) / CELL) + 1): for x in range(floori((m.x - 9.0) / CELL), floori((m.x + 9.0) / CELL) + 1):
+				for i: int in cells.get(Vector2i(x, z), PackedInt32Array()):
+					if _crown[kind[i]] == null: continue
+					var p := pos[i]; var c: Array = _crown[kind[i]]; var s := scl[i]; var far := Vector2(p.x - m.x, p.z - m.z).length()
+					if far < c[2] * s + half and _through(p, c, s, eye, hero): hits.append([far, i, p])
+			var gp := Vector3(giant[0], giant[1], giant[2])
+			if _through(gp, [14.4, 8.8, 11.6], 1.0, eye, hero): hits.append([0.0, -2, gp])
+		hits.sort_custom(func(a, b): return a[0] < b[0])
+		for h: Array in hits.slice(0, 4):
+			var free := -1
+			for k in 4:
+				if _slots[k][0] == h[1]: free = k; break
+				if free < 0 and _slots[k][1] <= 0.0 and _slots[k][2] <= 0.0: free = k
+			if free >= 0: _slots[free][0] = h[1]; _slots[free][3] = h[2]; _slots[free][2] = 0.5
+	for k in 4:
+		var s: Array = _slots[k]
+		if s[0] == -1: continue
+		s[2] -= dt; var to := REACH if s[2] > 0.0 else 0.0; s[1] = to if _cut else move_toward(s[1], to, dt * (20.0 if to > 0.0 else 12.0))
+		RenderingServer.global_shader_parameter_set("g_open%d" % k, Vector4(s[3].x, s[3].y, s[3].z, s[1]))
+		if s[1] <= 0.0 and s[2] <= 0.0: s[0] = -1
+	_cut = false
+
+func _through(p: Vector3, c: Array, s: float, a: Vector3, b: Vector3) -> bool:
+	for i in 5:
+		var q := a.lerp(b, i * 0.25) - p; var h: float = (q.y - c[0] * s) / (c[1] * s); var r: float = Vector2(q.x, q.z).length() / (c[2] * s)
+		if r * r + h * h * h * h < 1.0: return true
+	return false
+
 func refresh(eye: Vector3, fwd: Vector3) -> void:
+	_cut = true
 	_queue.clear(); buf.clear(); follow(eye, fwd)
 	while not _queue.is_empty(): follow(eye, fwd)
 	_commit()

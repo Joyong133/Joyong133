@@ -274,6 +274,7 @@ def tuck(m, y0=1.22, x0=.074, x1=.094, d=.004):
     k = smooth(x0, x1, np.abs(m.v[:, 0])) * smooth(y0, y0 + .05, m.v[:, 1])
     m.outline = m.outline * (1 - k)
     m.v = m.v - m.n * (d * k)[:, None]
+    m.tucked = lambda v: smooth(x0, x1, np.abs(v[:, 0])) * smooth(y0, y0 + .05, v[:, 1])
     return m
 
 
@@ -284,7 +285,7 @@ def lining(m, off=.0025, paint=None, **kw):
     r.v = m.v - n * off
     r.f = m.f[:, ::-1]
     r.n = -n
-    r.outline = np.zeros(len(r.v))
+    r.outline = np.full(len(r.v), -1.)          # no ink hull at all: with fewer triangles it would show through the cloth
     if paint is not None:
         r.paint = paint
         r.kw = dict(kw)

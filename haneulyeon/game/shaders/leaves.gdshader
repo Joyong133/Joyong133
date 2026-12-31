@@ -4,8 +4,15 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_opaque, alpha_
 // Plants in one piece: stems (texture layer + 64) and leaf cluster cards. UV2.x = layer, UV2.y = wind weight, COLOR = tint / 1.25, COLOR.a = baked sun visibility, NORMAL = smooth crown normal
 uniform sampler2DArray cards : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
+global uniform vec4 g_hero;
+global uniform vec3 g_eye;
+global uniform vec4 g_open0;      // trees whose leaves make room for the view: where they stand, w = how far from the line eye - hero
+global uniform vec4 g_open1;
+global uniform vec4 g_open2;
+global uniform vec4 g_open3;
 varying vec3 wn;
 varying vec3 wp;
+varying float there;              // 0 = has made room
 varying flat float layer;
 varying flat vec4 own;            // colour of one corner: keeps thin, edge-on cards from running to black
 
@@ -21,19 +28,32 @@ void vertex() {
 	w += off * UV2.y * gust * 0.16;
 	wp = w;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+	there = 1.0;
+	if (layer < 63.5 || (layer > 81.5 && layer < 85.5)) {        // cards, and the dense heart of a crown (LEAF, FAN, STAR, NEEDLE in kit.py)
+		vec3 o = MODEL_MATRIX[3].xyz;
+		float r = max(max(g_open0.w * step(distance(o, g_open0.xyz), 0.2), g_open1.w * step(distance(o, g_open1.xyz), 0.2)), max(g_open2.w * step(distance(o, g_open2.xyz), 0.2), g_open3.w * step(distance(o, g_open3.xyz), 0.2)));
+		there = smoothstep(0.40, 1.10, distance(w, g_eye));
+		if (r > 0.0) {
+			vec3 b = g_hero.xyz + vec3(0.0, 1.2, 0.0) - g_eye;
+			float d = distance(w, g_eye + b * clamp(dot(w - g_eye, b) / max(dot(b, b), 0.01), 0.0, 1.0));
+			there *= smoothstep(r - 1.3, r, d);
+			if (d < r - 3.4) POSITION = vec4(0.0, 0.0, -2.0, 1.0);        // long gone: nothing to fill
+		}
+	}
 }
 
 void fragment() {
 	bool solid = layer > 63.5;
+	if (there < 0.03) discard;
 	vec2 px = UV * 512.0; vec2 dx = dFdx(UV); vec2 dy = dFdy(UV);
 	vec4 t = solid ? textureGrad(tex, vec3(UV, layer - 64.0), dx, dy) : textureGrad(cards, vec3(UV, layer), dx, dy);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
 	vec3 n = normalize(wn);
-	float cut = 1.0;
+	float cut = there;
 	float grain = 0.0;
 	if (!solid) {
 		float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * 262144.0));
-		cut = clamp((t.a * (1.0 + lod * 0.20) - 0.46) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
+		cut *= clamp((t.a * (1.0 + lod * 0.20) - 0.46) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
 		vec3 g = cross(dFdx(wp), dFdy(wp)); cut *= smoothstep(0.12, 0.34, abs(dot(g, v)) / max(length(g), 1e-9));      // cards seen edge-on melt away
 		grain = (t.g - 0.74) * 0.35;
 	}

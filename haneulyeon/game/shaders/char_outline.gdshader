@@ -17,8 +17,9 @@ void vertex() {
 	VERTEX += NORMAL * width * k * COLOR.g;
 	wp = w;
 	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vp.xyz *= 1.0 + COLOR.b * 0.13 / max(length(vp.xyz), 0.05);
-	POSITION = PROJECTION_MATRIX * vp;
+	// a little behind the cloth it belongs to, more so far away, where the mesh has fewer triangles
+	vp.xyz *= 1.0 + (COLOR.b * 0.13 + clamp((d - 1.0) * 0.004, 0.0, 0.05)) / max(d, 0.05);
+	POSITION = COLOR.a < 0.5 ? vec4(0.0, 0.0, -2.0, 1.0) : PROJECTION_MATRIX * vp;       // linings have no ink
 }
 
 void fragment() {

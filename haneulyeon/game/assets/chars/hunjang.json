@@ -5,17 +5,17 @@
 "name": "goreum0",
 "root": "goreum0_0",
 "end": "goreum0_2",
-"stiffness": 0.6,
-"drag": 0.5,
-"gravity": 0.8
+"stiffness": 1.4,
+"drag": 0.55,
+"gravity": 0.15
 },
 {
 "name": "goreum1",
 "root": "goreum1_0",
 "end": "goreum1_2",
-"stiffness": 0.6,
-"drag": 0.5,
-"gravity": 0.8
+"stiffness": 1.4,
+"drag": 0.55,
+"gravity": 0.15
 },
 {
 "name": "robe0",

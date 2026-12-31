@@ -77,6 +77,8 @@ class M:
         self.outline = np.ones(len(self.v))
         self.ao = None
         self.over = False      # hangs over the legs: never drawn behind its real depth (see build.py)
+        self.push = None       # how much deeper it is drawn (see layers)
+        self.tucked = None     # shoulders under a sleeve (see tuck)
         self.kw = kw           # painter arguments
         self.size = kw.pop('size', None)   # texel size of its atlas rectangle (w,h)
         self.share = kw.pop('share', None)  # parts with the same key share the atlas rectangle
@@ -413,6 +415,41 @@ def laplacian(v, f, it=5, lam=.5, fixed=None):
             w[fixed] = v[fixed]
         v = w
     return v
+
+
+def layers(parts, reach=.03, step=.15, grow=.03):
+    """cloth that lies under other cloth is drawn a little deeper (vertex colour b, 1 = 13 cm), one step for each layer above it:
+    with the few triangles used at a distance the layers would cut through each other otherwise.
+    ribbons, cords and fur stay where they are: their two sides must not change places"""
+    from scipy.spatial import cKDTree
+    top = [m for m in parts if not (m.outline < -.5).any()]
+    o = np.cumsum([0] + [len(m.v) for m in top])
+    own = np.concatenate([np.full(len(m.f), i) for i, m in enumerate(top)])
+    t = Bvh(np.vstack([m.v for m in top]), np.vstack([m.f + k for m, k in zip(top, o)])).t
+    for i, m in enumerate(top):
+        r, k = np.zeros(len(m.v)), cKDTree(m.v)
+        d, q = k.query(m.v, min(14, len(m.v)))
+        if (((m.n[q] * m.n[:, None]).sum(-1) < -.5) & (d < .022)).any(1).mean() > .3:
+            m.push = r
+            continue
+        for j, (p, n) in enumerate(zip(m.v, m.n)):
+            n, left, seen = Vector(n), reach, set()
+            p = Vector(p) + n * .0006
+            while left > 0:
+                h = t.ray_cast(p, n, left)
+                if h[0] is None:
+                    break
+                if own[h[2]] != i and h[1].dot(n) > .2:
+                    seen.add(own[h[2]])
+                p, left = h[0] + n * .0004, left - h[3] - .0004
+            r[j] = len(seen)
+        if r.any():
+            r = np.array([r[q].max() for q in k.query_ball_point(m.v, grow)])
+        m.push = np.minimum(r, 3) * step
+    k, pu = cKDTree(np.vstack([m.v for m in top])), np.concatenate([m.push for m in top])
+    for m in parts:
+        if m.push is None:                     # a lining goes with its cloth
+            m.push = pu[k.query(m.v)[1]]
 
 
 class Bvh:

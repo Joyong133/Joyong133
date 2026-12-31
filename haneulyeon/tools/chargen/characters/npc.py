@@ -71,11 +71,11 @@ def saekdong(c, cols=('#e0566a', '#fff4e6', '#f8c65a', '#4fa38f', '#fff4e6', '#5
     return r * (1 - .14 * smooth(.9, 1., (c.t * 14) % 1))[:, None], 0.
 
 
-def jeogori(ch, col, trim, collar, sleeve='wide', pat=None, patc='#ffffff', hemy=None, gorm=True, gcol=None, seed=1, off=.0085):
+def jeogori(ch, col, trim, collar, sleeve='wide', pat=None, patc='#ffffff', hemy=None, gorm=True, gcol=None, seed=1, off=.0085, lie=None):
     B, rig = ch.body, ch.rig
     M_ = ch.sex == 'Male'
     s = 1.075 if M_ else 1.
-    y0 = 1.03 if M_ else (hemy or 1.090)
+    y0 = hemy or (1.03 if M_ else 1.090)
 
     def neck(v):
         x, y, z = v.T
@@ -114,8 +114,9 @@ def jeogori(ch, col, trim, collar, sleeve='wide', pat=None, patc='#ffffff', hemy
     if gorm:
         kp = np.array([.050, 1.150, -.116]) if not M_ else np.array([.052, 1.215, -.128])
         for i, (dx, L, dz) in enumerate(((.008, .34, -.004), (-.016, .27, .0))):
-            path = [kp + [0, .0, dz], kp + [dx, -.06, -.016 + dz], kp + [dx * 1.6, -L * .5, -.028 + dz], kp + [dx * 1.3, -L, -.028 + dz]]
-            ch.add(hang(rig, f'goreum{i}', 'Chest', path, .032, 3, (0, 0, -1), 'nb_ribbon', spring=dict(stiffness=.6, drag=.5, gravity=.8), share='gor', col=gcol or collar, deep=collar))
+            z1, z2, z3 = lie or ((-.016, -.028, -.028) if M_ else (-.022, -.060, -.124))      # over a full skirt they lie on its slope
+            path = [kp + [0, .0, dz], kp + [dx, -.06, z1 + dz], kp + [dx * 1.6, -L * .5, z2 + dz], kp + [dx * 1.3, -L, z3 + dz]]
+            ch.add(hang(rig, f'goreum{i}', 'Chest', path, .032, 3, (0, 0, -1), 'nb_ribbon', spring=dict(stiffness=.6, drag=.5, gravity=.8) if M_ and not lie else dict(stiffness=1.4, drag=.55, gravity=.15), share='gor', col=gcol or collar, deep=collar))
         ch.add(bow(kp + [0, 0, -.006], (1, .10, .25), (.2, 0, -1), .070, .032, 'nb_ribbon', droop=.006, tilt=.05, sides=(1,), col=gcol or collar, deep=collar), 'torso')
         ch.add(sphere(kp + [0, 0, -.010], .010, 8, 6, 'plain', col=gcol or collar), 'torso')
 
@@ -139,10 +140,10 @@ def chima(ch, col, deep, trim, hem=.05, pat=None, patc='#ffffff', gold_=False, y
         ch.add(loft(sash, True, 'plain', flip=True, col=apron), 'torso')
 
 
-def baji(ch, col, tie, gaiter='#e9dfcf'):
+def baji(ch, col, tie, gaiter='#e9dfcf', top=None):
     B = ch.body
     M_ = ch.sex == 'Male'
-    ch.add(B.shell(['torso'], lambda v: (1.12 if M_ else 1.08) - v[:, 1], off=.012, it=5, paint='plain', col=col), 'torso')
+    ch.add(B.shell(['torso'], lambda v: (top or (1.12 if M_ else 1.08)) - v[:, 1], off=.012, it=5, paint='plain', col=col), 'torso')
     for S, sd in (('L', 0), ('R', 2)):
         ch.add(baggy(ch, S, [.93, .88, .80, .72, .64, .56, .48, .40, .345, .315, .30], [.008, .017, .027, .034, .041, .046, .047, .042, .028, .014, .008], 20, .005, 6, sd, 'nb', col=col, share='trs', fold=16), S + 'leg', smooth_w=2)
         ch.add(B.leg_tube(S, [.335, .33, .30, .24, .18, .13, .10], [.012, .0145, .012, .011, .011, .010, .006], 16, 'wrap_cloth', share='gai', col=gaiter, turns=5), S + 'leg')
@@ -259,19 +260,26 @@ def grandma(out):
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
     jeogori(ch, '#7f5a86', '#f7efe2', '#4a2c52', 'wide', 'flower', '#d9b9dc')
     chima(ch, '#8f97a8', '#5d6478', '#4a2c52', .05, 'cloud', '#c9cfdd', y1=.13, puff=.15)
-    # quilted vest with fur edge
+    # quilted vest with fur along the front, the hem and the armholes
     B = ch.body
     def vest(v):
         x, y, z = v.T
         ax = np.abs(x)
-        return np.minimum.reduce([y - 1.10, np.where(z < 0, ax - np.interp(y, [1.1, 1.25, 1.40], [.040, .048, .066]), 1), np.where(y > 1.34, np.hypot(x, z - .01) - .075, 1), np.interp(y, [1.13, 1.18, 1.25, 1.36], [.3, .122, .112, .108]) - ax])
-    vs = B.shell(['torso'], vest, off=.0175, it=6, paint='nb', flat=True, col='#b9566a', pat='flower', patc='#f3cf7a', pk=.8)
-    ch.add(vs, 'torso'); ch.add(lining(vs, .003, 'plain', col='#6a2c40', size=(48, 48)))
-    w0 = weld(vs, 1e-5)
-    for lp in boundary_loops(w0.f):
-        q = w0.v[lp]
-        if len(lp) > 12:
-            ch.add(fur_ring(spline(q[::max(1, len(q) // 30)], 40, True)[:-1], .0085, 7, min(60, 40), seed=3, share='fr'), 'torso')
+        return np.minimum.reduce([y - 1.100, np.where(z < 0, ax - np.interp(y, [1.10, 1.18, 1.25, 1.30, 1.345], [.046, .047, .054, .062, .074]), 1),
+                                  np.where(y > 1.335, np.hypot(x, z - .010) - np.interp(y, [1.335, 1.36], [.050, .074]), 1), np.interp(y, [1.12, 1.17, 1.24, 1.34], [.30, .138, .131, .127]) - ax])
+    vs = B.shell(TOP, vest, off=.021, it=7, fat=lambda v: .004 * smooth(1.2, 1.1, v[:, 1]), paint='nb', flat=True, col='#b9566a', pat='flower', patc='#f3cf7a', pk=.8)
+    ch.add(vs, *TOP); ch.add(lining(vs, .003, 'plain', col='#6a2c40', size=(48, 48)))
+    vt = Bvh(vs.v, vs.f)
+    e = np.array([(.045, 1.366, .058), (.072, 1.346, .012), (.071, 1.318, -.036), (.060, 1.270, -.080), (.050, 1.200, -.118), (.047, 1.140, -.112), (.046, 1.103, -.100)])
+    P = spline(np.vstack([e[::-1] * [-1, 1, 1], [(0, 1.372, .075)], e]), 72)
+    Q, N, _, _ = vt.near(P)
+    ch.add(fur_ring(Q + N * .002, .0088, 7, 72, closed=False, seed=3, share='fr'), 'torso')
+    r = B.ring_y(1.103, 56, .0225, convex=1.)
+    r = np.roll(r, -28, 0)                                   # starts and ends in front
+    r = r[(r[:, 2] > 0) | (np.abs(r[:, 0]) > .046)]
+    ch.add(fur_ring(r, .0082, 7, 52, closed=False, seed=5, share='fr'), 'torso')
+    for S in 'LR':
+        ch.add(fur_ring(B.ring_x(.128 * (-1 if S == 'L' else 1), 20, .0195, S + 'arm'), .0078, 7, 34, seed=7, share='fr'), *TOP)
     shoes(ch, '#e9dfd2', '#7f5a86')
     c, _ = hair_bun(ch, True, 1.0, sleek=True)
     ch.add(tube([c + [-.075, .004, .006], c + [.085, -.004, .006]], .0042, 8, paint='metal'), bone='Head')
@@ -347,7 +355,7 @@ def box_(s, paint, **kw):
 def sage(out):
     ch = Char('hunjang', 'Male', long=True, skin='#efd0b8', seed=13, face=dict(skin='#efd0b8', brow='#e6e2e6', lash='#6a5c60', eye_h=.70, eye_w=.98, eye_tilt=-8., jaw=1., blush_k=.3, lip='#c08070', fringe=.32, fringe_k=.3, age=.85))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.30); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.66 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .52)
-    jeogori(ch, '#e8eef0', '#2f4a5a', '#2f4a5a', 'wide', 'cloud', '#b9cdd6', gcol='#4f7a8a')
+    jeogori(ch, '#e8eef0', '#2f4a5a', '#2f4a5a', 'wide', 'cloud', '#b9cdd6', gcol='#4f7a8a', hemy=1.125, lie=(-.018, -.050, -.090))
     B, rig = ch.body, ch.rig
     ys = [1.13, 1.09, 1.02, .92, .80, .66, .52, .38, .26, .19]
     sk = skirt(B.ring_y(1.13, 72, .016, convex=1.), ys, [0, .006, .020, .040, .060, .082, .104, .124, .138, .145], paint='nb', col='#e8eef0', deep='#b9cbd4', trim='#2f4a5a', hem=.045, pat='cloud', patc='#b9cdd6', wave=.026, fold=26, w=.075)
@@ -356,7 +364,7 @@ def sage(out):
     sash = np.array([B.ring_y(y, 36, o, convex=1.) for y, o in ((1.165, .020), (1.16, .025), (1.115, .026), (1.107, .021))])
     ch.add(loft(sash, True, 'plain', flip=True, col='#2f4a5a'), 'torso')
     pendant(ch, 'nori', 'Hips', (.06, 1.115, -.150), L=.22, col='#c2553c', deep='#7a2c20', collide='legs')
-    baji(ch, '#f1ebe0', '#2f4a5a')
+    baji(ch, '#f1ebe0', '#2f4a5a', top=.93)
     shoes(ch, '#e9dfd2', '#2c2a30')
     hair_bun(ch, False, .9, sleek=True)
     beard(ch, .26, .019)
@@ -376,7 +384,7 @@ def sage(out):
 def child(out):
     ch = Char('sori', 'Female', long=True, skin='#ffe2d0', seed=17, face=dict(skin='#ffe2d0', brow='#4a2c28', lash='#2c1c1e', eye_h=1.18, eye_w=1.12, eye_tilt=-1., jaw=1.02, cheek=1.03, chin=.006, blush_k=.85, lip='#e8756a'))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
-    jeogori(ch, '#f8d96a', '#e0566a', '#e0566a', 'saek', 'flower', '#fff6d0', gcol='#e0566a')
+    jeogori(ch, '#f8d96a', '#e0566a', '#e0566a', 'saek', 'flower', '#fff6d0', gcol='#94407e')
     chima(ch, '#e0566a', '#a92c4a', '#fbe3a0', .05, 'flower', '#ffb0a8', True, y1=.24, puff=.17)
     shoes(ch, '#fff3e0', '#e0566a')
     end, ids = hair_bun(ch, True, 1., braid=True, sleek=True)

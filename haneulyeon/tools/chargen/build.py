@@ -9,7 +9,7 @@ from garment import Body, Rig, rigid
 from hair import Head, Hair, hair_texture
 from face import Face
 from glbio import Writer
-from mesh import M, Bvh, clip, compact, weld, weld_w, vnormals, nz, concat, smooth
+from mesh import M, Bvh, layers, clip, compact, weld, weld_w, vnormals, nz, concat, smooth
 import paint
 from paint import painter, C, lerp
 
@@ -118,6 +118,8 @@ class Char:
         a = out[inv]
         for m, x, y in zip(meshes, o[:-1], o[1:]):
             m.ao = a[x:y]
+            if m.tucked is not None:           # no deep shade under the sleeves: a corner that shows must look like cloth
+                m.ao = m.ao + np.clip(.9 - m.ao, 0, 1) * m.tucked(m.v)
 
     def finish(self, out, iris_img, hair_cols, atlas=2048, density=1150, hair_size=(512, 1024), skin_fn=None, sex_face=None):
         rig = self.rig
@@ -133,6 +135,7 @@ class Char:
             m.W = weld_w(m.v, rig.pad(m.W))
         allm = self.parts + ([hair] if hair is not None else [])
         self.occlusion(allm)
+        layers(self.parts)
         parts = []
         for m in self.parts:
             if m.unwrap:
@@ -155,7 +158,8 @@ class Char:
         ix = [rig.names.index(a + b) for b in ('UpperLeg', 'LowerLeg') for a in ('Left', 'Right')]
         for p in parts:
             w = np.zeros((len(p.v), 4)) if p.over else p.W[:, ix]
-            p.push = smooth(.05, .5, w.sum(1)) * smooth(.06, .14, p.v[:, 1]) if self.cfg.get('long') else .35 * smooth(.05, .5, w[:, :2].sum(1))
+            leg = smooth(.05, .5, w.sum(1)) * smooth(.06, .14, p.v[:, 1]) if self.cfg.get('long') else .35 * smooth(.05, .5, w[:, :2].sum(1))
+            p.push = np.minimum(leg + p.push, 1)
         body.push = np.concatenate([p.push for p in parts])
         self.write(f'{out}/{self.name}.glb', body, hair, face)
         json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
@@ -191,7 +195,7 @@ class Char:
                 m['morphs'] = {k: (dv, np.zeros_like(dv)) for k, dv in morphs.items()}
             me = w.mesh(name, [w.primitive(m, w.material(name))], morphs.keys() if morphs else None)
             nodes.append(w.node(name=name, mesh=me, skin=0))
-        col = lambda m: np.stack([m.ao, m.outline, getattr(m, 'push', np.zeros(len(m.v))), np.ones(len(m.v))], 1)
+        col = lambda m: np.stack([m.ao, np.clip(m.outline, 0, 1), m.push if m.push is not None else np.zeros(len(m.v)), m.outline > -.5], 1)
         put('Body', dict(v=body.v, n=body.n, uv=body.uv, f=body.f, W=body.W, c=col(body)))
         if hair is not None:
             put('Hair', dict(v=hair.v, n=hair.n, uv=hair.st, f=hair.f, W=hair.W, c=col(hair)))

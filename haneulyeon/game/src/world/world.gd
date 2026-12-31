@@ -172,4 +172,4 @@ func tick(dt: float, eye: Vector3, fwd: Vector3, hero: Vector3) -> void:
 	sky.position = Vector3(eye.x, 0, eye.z)
 	if wheel: wheel.rotate_object_local(Vector3.RIGHT, dt * 0.55)
 	grass.follow(eye)
-	trees.follow(eye, fwd)
+	trees.follow(eye, fwd); trees.open_view(eye, hero + Vector3(0, 1.2, 0), get_process_delta_time())

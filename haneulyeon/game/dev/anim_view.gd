@@ -1,5 +1,6 @@
 extends Node3D
-# dev only: -- <char>[+weapon[:l]] out.png cols "px,py,pz,tx,ty,tz,fov" "clip[@t],..."   one cell per clip (default t = .5 of the clip)
+# dev only: -- <char>[+weapon[:l]] out.png cols "px,py,pz,tx,ty,tz,fov" "clip[@t],..." [lod=2.0]   one cell per clip (default t = .5 of the clip)
+# lod = the headset's threshold in its own pixels (1680 across, 98 degrees): shows the reduced mesh it would pick from here
 func _ready():
 	RenderingServer.render_loop_enabled = false   # only the saved frames are drawn; run with --fixed-fps 30
 	var a := OS.get_cmdline_user_args()
@@ -14,6 +15,10 @@ func _ready():
 	var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(0.55, 0.66, 0.6); ground.material_override = gm; add_child(ground)
 	var cam := Camera3D.new(); add_child(cam); cam.current = true; cam.near = 0.02
 	var p := a[3].split_floats(","); cam.position = Vector3(p[0],p[1],p[2]); cam.look_at(Vector3(p[3],p[4],p[5])); cam.fov = p[6]
+	if a.size() > 5 and a[5].begins_with("lod="):
+		var sz := get_viewport().get_visible_rect().size
+		get_viewport().mesh_lod_threshold = float(a[5].trim_prefix("lod=")) * sz.x / 1680.0 * tan(deg_to_rad(49.0)) / (tan(deg_to_rad(cam.fov * 0.5)) * sz.x / sz.y); print("lod px ", get_viewport().mesh_lod_threshold)
+	else: get_viewport().mesh_lod_threshold = 0.0
 	var lb := Label.new(); lb.add_theme_color_override("font_color", Color.BLACK); add_child(lb)
 	var imgs := []
 	for q0 in a[4].split(","):

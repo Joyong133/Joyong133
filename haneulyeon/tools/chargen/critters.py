@@ -107,7 +107,7 @@ class Critter:
         ww /= ww.sum(1, keepdims=True)
         ao = np.concatenate([p.ao for p in ps])
         d = dict(v=b.v, n=np.vstack([p.n for p in ps]), uv=np.vstack([p.uv for p in ps]), f=b.f, j=o, w=ww,
-                 c=np.stack([ao, b.outline * outline, np.zeros(len(ao)), np.ones(len(ao))], 1))
+                 c=np.stack([ao, np.clip(b.outline * outline, 0, 1), np.zeros(len(ao)), b.outline > -.5], 1))
         n = w.node(name='Body', mesh=w.mesh('Body', [w.primitive(d, w.material('body'))], None), skin=0)
         w.j['scenes'][0]['nodes'] = [w.node(name=self.name, children=[idx[i] for i, p in enumerate(rig.parent) if p < 0] + [n])]
         w.save(f'{out}/{self.name}.glb')
@@ -245,7 +245,7 @@ def dokkaebi(out):
     k.add(sk, seg=seg, power=3.)
     ln = sk.copy()
     ln.v = ln.v - sk.n * .006
-    ln.f, ln.n, ln.outline = ln.f[:, ::-1], -sk.n, ln.outline * 0
+    ln.f, ln.n, ln.outline = ln.f[:, ::-1], -sk.n, ln.outline * 0 - 1
     ln.paint, ln.kw, ln.size = 'plain', dict(col='#8a5226'), (64, 64)
     ln.W = sk.W
     k.add(ln)
@@ -301,7 +301,7 @@ def write_prop(out, name, ps, atlas, density=1500):
     m = concat(ps)
     ao = np.concatenate([p.ao for p in ps])
     w = Writer()
-    d = dict(v=m.v, n=np.vstack([p.n for p in ps]), uv=np.vstack([p.uv for p in ps]), f=m.f, c=np.stack([ao, m.outline * .8, np.zeros(len(ao)), np.ones(len(ao))], 1))
+    d = dict(v=m.v, n=np.vstack([p.n for p in ps]), uv=np.vstack([p.uv for p in ps]), f=m.f, c=np.stack([ao, np.clip(m.outline * .8, 0, 1), np.zeros(len(ao)), m.outline > -.5], 1))
     w.j['scenes'][0]['nodes'] = [w.node(name=name, mesh=w.mesh(name, [w.primitive(d, w.material(name))], None))]
     w.save(f'{out}/{name}.glb')
     print(name, 'tris', len(m.f))
@@ -371,7 +371,7 @@ def general(out):
     R = np.array([[(np.sin(t) * r * (1 + .02 * np.sin(5 * t + i)), y, np.cos(t) * r * (1 + .02 * np.cos(4 * t + i))) for t in a] for i, (r, y) in enumerate(hel)])
     h = orient_out(loft(R, True, 'stone', col='#7f858c', unwrap=True), np.array([[0, y, 0] for y in np.linspace(2.24, 2.68, 12)]))
     k.add(h, 'Head')
-    ln = h.copy(); ln.f = ln.f[:, ::-1]; ln.n = -h.n; ln.v = ln.v - h.n * .02; ln.outline = ln.outline * 0; ln.unwrap = True
+    ln = h.copy(); ln.f = ln.f[:, ::-1]; ln.n = -h.n; ln.v = ln.v - h.n * .02; ln.outline = ln.outline * 0 - 1; ln.unwrap = True
     k.add(ln, 'Head')
     for S, sg in (('Left', -1), ('Right', 1)):
         mir = np.array([sg, 1, 1.])

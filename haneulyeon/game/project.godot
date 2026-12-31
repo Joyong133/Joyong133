@@ -128,6 +128,26 @@ g_hero={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0.9)
 }
+g_eye={
+"type": "vec3",
+"value": Vector3(0, -1000, 0)
+}
+g_open0={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
+g_open1={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
+g_open2={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
+g_open3={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
 
 [xr]
 

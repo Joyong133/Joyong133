@@ -285,6 +285,8 @@ def unwrap(m):
         r.W = m.W[vm]
     if m.ao is not None:
         r.ao = m.ao[vm]
+    if m.push is not None:
+        r.push = m.push[vm]
     r.f = idx.astype(int).reshape(-1, 3)
     r.uvn = np.asarray(uv, float)
     r.aspect = at.width / max(at.height, 1)

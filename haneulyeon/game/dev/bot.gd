@@ -16,9 +16,15 @@ func _ready() -> void:
 		if a.begins_with("out="): out = a.trim_prefix("out=")
 	RenderingServer.render_loop_enabled = G.main.headset != null       # an OpenXR runtime waits for every frame it was promised
 	G.opt.turn = "smooth"
+	if G.main.headset == null: headset_detail()
 	await wait(0.6)
 	await run()
 	print("RESULT ok=%d bad=%d  game seconds %.0f" % [ok, bad, clock]); get_tree().quit(0 if bad == 0 else 1)
+
+func headset_detail(k := 1.0) -> void:
+	## meshes as reduced as a Quest would show them (1680 pixels and 98 degrees across), whatever the window
+	var vp := get_viewport(); var sz := vp.get_visible_rect().size
+	vp.mesh_lod_threshold = float(ProjectSettings.get_setting("rendering/mesh_lod/lod_change/threshold_pixels")) * k * sz.x / 1680.0 * tan(deg_to_rad(49.0)) / (tan(deg_to_rad(G.rig.cam.fov * 0.5)) * sz.x / sz.y)
 
 func run() -> void: pass
 
