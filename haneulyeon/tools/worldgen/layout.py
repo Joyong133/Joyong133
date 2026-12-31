@@ -367,8 +367,9 @@ def plants(W, free, isl, r):
     lk = at('lake', q[:, 0], q[:, 1])
     st, sl = at('stream', q[:, 0], q[:, 1]), at('slvl', q[:, 0], q[:, 1])
     sh = ((lk < 1.25) & (np.abs(h - LAKE['level']) < .45)) | ((np.abs(st) < 1.6) & (np.abs(h - sl) < .5))
-    q1 = q[sh & (np.array([all(np.hypot(a - f[0], b - f[1]) > f[2] for f in free) for a, b in q]))] if sh.sum() < 6000 else q[sh]
-    add('reeds', thin(q1, 2.6)[:230], .8, 1.25)
+    # none grow through the bridges or right before a door
+    q1 = [p for p in thin(q[sh], 2.6) if all(np.hypot(p[0] - f[0], p[1] - f[1]) > f[2] * .6 for f in free) and not (abs(p[0] - 25.5) < 2.0 and -200 < p[1] < -140)]
+    add('reeds', np.array(q1)[:230], .8, 1.25)
     q2 = q[(lk < .97) & (h < LAKE['level'] - .7) & (h > LAKE['level'] - 3.2) & (nz_(q[:, 0], q[:, 1], .05, 12) > .05)]
     for x, z in thin(q2, 3.6)[:90]:
         I.append(('lotus', int(r.integers(0, 3)), x, LAKE['level'] + .01, z, .9 + .7 * r.random()))

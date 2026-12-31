@@ -61,6 +61,7 @@ var _q := PhysicsRayQueryParameters3D.new()
 var _tail: Array = []
 var buffs := {}                   # name -> [seconds, value]
 var _slope := 0.0
+var _inside := false              # first person
 var _lift := 0.0                  # raises the model to the surface while it swims flat
 
 func _ready() -> void:
@@ -84,7 +85,7 @@ func alive() -> bool: return state != DEAD
 func _model(n: String) -> CharModel:
 	if not models.has(n):
 		var m := CharModel.make(n); m.scale = Vector3.ONE * Roster.WHO[n].scale; m.visible = false; add_child(m); models[n] = m
-		Gear.dress(m, n)
+		Gear.dress(m, n); _hollow(m)
 	return models[n]
 
 func swap(n: String, quiet := false) -> bool:
@@ -106,8 +107,13 @@ func teleport(p: Vector3, y: float) -> void:
 	global_position = p + Vector3(0, 0.05, 0); velocity = Vector3.ZERO; face = y; safe_pos = p; _state(GROUND); kite.visible = false; _top = p.y; _pose(); reset_physics_interpolation()
 
 func first_person(yes: bool) -> void:
-	## seen from inside: the head disappears, arms and weapon stay
-	for n in models: var k: CharModel = models[n]; var i := k.skel.find_bone("Head"); k.set_meta("headless", yes); k.skel.set_bone_pose_scale(i, Vector3.ONE * (0.001 if yes else 1.0)); if k.face: k.face.visible = not yes
+	_inside = yes
+	for n in models: _hollow(models[n])
+
+func _hollow(k: CharModel) -> void:
+	## seen from inside: the head disappears, arms and weapon stay but give way right before the eyes
+	k.skel.set_bone_pose_scale(k.skel.find_bone("Head"), Vector3.ONE * (0.001 if _inside else 1.0)); k.clear_near(0.30 if _inside else 0.0)
+	if k.face: k.face.visible = not _inside
 
 func fwd() -> Vector3: return Vector3(-sin(face), 0, -cos(face))
 func chest() -> Vector3: return global_position + Vector3(0, 1.15, 0)

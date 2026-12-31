@@ -5,6 +5,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disabl
 uniform float width = 0.0016;
 uniform float dissolve = 0.0;
 uniform float ghost = 0.0;           // see-through when the camera is pressed against the back
+uniform float near_cut = 0.0;        // seen from inside: what comes this close to the eyes gives way
 uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 varying vec3 wp;
 
@@ -21,7 +22,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (ghost > 0.0 && screen_door(FRAGCOORD.xy) < ghost) discard;
+	float veil = near_cut > 0.0 ? max(ghost, 1.0 - smoothstep(near_cut, near_cut * 1.8, distance(wp, CAMERA_POSITION_WORLD))) : ghost;
+	if (veil > 0.0 && screen_door(FRAGCOORD.xy) < veil) discard;
 	if (dissolve > 0.0) {
 		float d = fract(sin(dot(floor(wp * 42.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 		if (d < dissolve) discard;

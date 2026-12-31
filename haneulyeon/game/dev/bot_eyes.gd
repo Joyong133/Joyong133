@@ -17,7 +17,10 @@ func run() -> void:
 	if w("wheel"): btn["wheel"] = true; await wait(0.1); mv = Vector2(0.9, 0.4); await wait(0.1); await shot("wheel"); btn["wheel"] = false; mv = Vector2.ZERO; await wait(0.3)
 	if w("menu"): draws = 4; G.main.menu.toggle(true, 0); await wait(0.6); await shot("menu"); G.main.menu.toggle(true, 4); G.main.menu.show_tab(4); await wait(0.6); await shot("options"); G.main.menu.toggle(false); await wait(0.4); draws = 1
 	if w("glide"): h.teleport(Vector3(-96, 124, -140), 0.0); G.rig.snap_to(h.global_position, PI); await wait(0.1); h.global_position.y += 3.0; h._state(Hero.AIR); h.velocity.y = -4.0; await wait(0.1); await tap("jump"); mv = Vector2(0, 1); await wait(2.5); await shot("glide"); mv = Vector2.ZERO
-	if w("first"): h.teleport(at(-10, 10), 0.0); G.rig.snap_to(h.global_position, -PI / 2); G.opt.view = "first"; G.main.apply(); await wait(1.0); btn["atk"] = true; await wait(0.1); btn["atk"] = false; await wait(0.25); await shot("first"); G.opt.view = "third"; G.main.apply()
+	if w("first"):
+		h.teleport(at(-10, 10), 0.0); G.rig.snap_to(h.global_position, -PI / 2); G.opt.view = "first"; G.main.apply(); await wait(1.0)
+		for i in 3: btn["atk"] = true; await wait(0.08); btn["atk"] = false; await wait([0.06, 0.16, 0.26][i]); await shot("first%d" % i); await wait(0.45)
+		mv = Vector2(0, 1); await wait(1.0); await shot("first3"); mv = Vector2.ZERO; G.opt.view = "third"; G.main.apply()
 	if w("night"): h.teleport(at(-8, 4), 0.0); G.rig.snap_to(h.global_position, -PI / 2); G.world.set_hour(22.0); await wait(1.0); await shot("night")
 func w(n: String) -> bool: return only.is_empty() or n in only
 func off() -> float:

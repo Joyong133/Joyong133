@@ -106,18 +106,17 @@ func follow(hero: Hero, dt: float) -> void:
 		var o := cam.position - _base; o.y = 0.0
 		if o.length() > 0.7: _base += o.normalized() * (o.length() - 0.7)
 	dist = G.opt.dist * (1.5 if hero.state == Hero.GLIDE else 1.0)
-	if first: _place(hero.global_position, dt, false); return
 	var t := hero.global_position
-	var k := 14.0 if hero.state in [Hero.GLIDE, Hero.DASH] else 9.0
+	var k := 30.0 if first else 14.0 if hero.state in [Hero.GLIDE, Hero.DASH] else 9.0
 	_p.x = t.x; _p.z = t.z                       # sideways the rig is locked to the hero: no swimming horizon
 	_p.y = G.damp(_p.y, t.y, k if absf(_p.y - t.y) < 1.2 else 22.0, dt)
 	_place(_p, dt, false)
-	var gh := snappedf(clampf((1.75 - _dist) / 0.9, 0.0, 0.72), 0.06)
+	var gh := 0.0 if first else snappedf(clampf((1.75 - _dist) / 0.9, 0.0, 0.72), 0.06)
 	if gh != _ghost or hero.model.get_meta("ghost", 0.0) != gh: _ghost = gh; hero.model.set_meta("ghost", gh); hero.model.param("ghost", gh)
 	var v := (position - _last).length() / maxf(dt, 0.001); _last = position
 	var want := 0.0
 	if G.opt.vignette and G.vr:                   # high above the ground little rushes by, so less has to be hidden
-		want = clampf((v - 3.2) / 7.0, 0.0, 0.72) * lerpf(1.0, 0.45, smoothstep(5.0, 22.0, t.y - G.world.height(t.x, t.z)))
+		want = (clampf((v - 1.5) / 5.0, 0.0, 0.8) if first else clampf((v - 3.2) / 7.0, 0.0, 0.72)) * lerpf(1.0, 0.45, smoothstep(5.0, 22.0, t.y - G.world.height(t.x, t.z)))
 	if absf(G.ctl.turn) > 0.3 and G.opt.turn == "smooth" and G.vr: want = maxf(want, 0.5)
 	_vk = G.damp(_vk, want, 6.0, dt); _vig.visible = _vk > 0.02
 	if _vig.visible: _vig.material_override.set_shader_parameter("k", _vk)

@@ -222,22 +222,22 @@ def plaza():
     K.add(up(loft(np.array([ring(r, .10) for r in (.02, 1.5, 3.0, 4.4)]), True)), GRANITE, '#efe6d6', 20)
     K.add(up(loft(np.array([ring(4.4, .10), ring(6.2, .07), ring(6.6, -.15)]), True)), STONES, '#f4eee2', 50)
     for r0, r1 in ((1.35, 1.5), (4.15, 4.4)):
-        K.add(up(loft(np.array([ring(r0, .115), ring(r1, .115)]), True)), WHITE, '#8f7f74', 0, coll=False)
+        K.add(up(loft(np.array([ring(r0, .118), ring(r1, .118)]), True)), WHITE, '#8f7f74', 0, coll=False)
     cols = list(ELEM.values())
     for i in range(5):
         c = i / 5 * 2 * np.pi
         b = np.linspace(c - .50, c + .50, 12)
         P = np.array([np.stack([np.sin(b) * q, np.full(12, .112), np.cos(b) * q], 1) for q in (1.7, 2.8, 3.95)])
         K.add(up(sheet(P)), GRANITE, hexc(cols[i]) * .75 + .18, 0, coll=False)
-        K.add(up(sheet(np.array([np.stack([np.sin(b[2:-2]) * q, np.full(8, .118), np.cos(b[2:-2]) * q], 1) for q in (2.2, 3.4)]))), WHITE, hexc(cols[i]) * .5 + .45, 0, coll=False)
-    # taegeuk in the middle
-    t = np.linspace(0, np.pi, 15)
-    for s, c in ((1, '#c9402f'), (-1, '#2f57a8')):
-        o = np.stack([np.cos(t) * 1.3, np.sin(t) * 1.3], 1)
-        q = np.stack([-.65 + np.cos(t) * .65, np.sin(t) * .65], 1)
-        w = np.stack([.65 - np.cos(t[::-1]) * -.65, -np.sin(t) * .65], 1)
-        pts = np.vstack([o, q[::-1][0:0], np.stack([-.65 - .65 * np.cos(t), np.sin(t) * .65], 1), np.stack([.65 - .65 * np.cos(t), -np.sin(t) * .65], 1)]) * s
-        K.add(extrude_poly(pts, .02, 0.), WHITE, c, 0, xf=T(0, .115, 0, 20, 1, -90), coll=False)
+        K.add(up(sheet(np.array([np.stack([np.sin(b[2:-2]) * q, np.full(8, .122), np.cos(b[2:-2]) * q], 1) for q in (2.2, 3.4)]))), WHITE, hexc(cols[i]) * .5 + .45, 0, coll=False)
+    # taegeuk in the middle: both halves as polar grids that share the winding border and never overlap
+    g = np.linspace(np.pi / 2, 0, 9)
+    for s, c in ((0, '#c9402f'), (np.pi, '#2f57a8')):
+        P = []
+        for f in g:
+            b = np.linspace(f, np.pi + f, 13) + s + np.radians(20)
+            P.append(np.stack([np.cos(b) * np.cos(f) * 1.35, np.full(13, .122), -np.sin(b) * np.cos(f) * 1.35], 1))
+        K.add(up(sheet(np.array(P))), WHITE, c, 0, coll=False)
     return K
 
 

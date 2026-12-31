@@ -137,6 +137,15 @@ func param(k: String, v: Variant) -> void:
 		q[0].set_shader_parameter(k, v)
 		if q[1]: q[1].set_shader_parameter(k, v)
 
+func clear_near(d: float) -> void:
+	## body, clothes and weapon vanish within this distance of the eyes
+	for q: Array in _chain:
+		q[0].set_shader_parameter("near_cut", d)
+		if q[1]: q[1].set_shader_parameter("near_cut", d)
+	var g: Dictionary = get_meta("gear", {})
+	for k in ["string", "arrow"]:
+		if g.has(k): var m: ShaderMaterial = g[k].material_override; m.set_shader_parameter("near_cut", d); m.next_pass.set_shader_parameter("near_cut", d)
+
 func flash(c := Color.WHITE, k := 0.85) -> void:
 	_flash = k; param("flash_col", Color(c, k))
 
