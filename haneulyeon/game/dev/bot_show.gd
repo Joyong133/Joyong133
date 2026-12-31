@@ -1,0 +1,59 @@
+extends "res://dev/bot.gd"
+# pictures for the readme: only=party,view,fight,burst,glide,boss,talk,night,maple,lake   run at 1600x900
+func run() -> void:
+	var only: Array = ["party", "view", "fight", "glide", "boss", "talk", "night", "maple", "lake"]
+	for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = Array(a.trim_prefix("only=").split(","))
+	G.main.calm = 9999.0; var h := G.hero; h.set_team(Roster.ORDER)
+	for k: String in only: await call("pic_" + k); print("done ", k)
+
+func bare(yes: bool) -> void:
+	## without the instruments
+	G.hud.visible = not yes
+
+func cam(n: String, p: Vector3, to: Vector3, fov: float) -> void:
+	G.rig.free = true; var c := G.rig.cam; var of := c.fov; c.global_position = p; c.look_at(to); c.fov = fov; await wait(0.1); await shot(n)
+	c.fov = of; c.transform = Transform3D(Basis(), G.rig._base); G.rig.free = false
+
+func pic_party() -> void:
+	var h := G.hero; bare(true); G.world.set_hour(8.8); var o := at(-46, 40); h._swap = 0.0; h.swap("hani", true)
+	var f := (Vector3(0, 0, 0) - o); f.y = 0; f = f.normalized(); var s := Vector3(-f.z, 0, f.x); h.teleport(o + f * 0.3, atan2(-f.x, -f.z)); await wait(0.3)
+	var clips := {hani = "idle_sword", mujin = "idle", danhwi = "idle_pole", seolha = "idle_b", eunbyeol = "idle"}; var place := {hani = [0.0, 0.35], mujin = [-1.15, -0.1], danhwi = [1.1, -0.15], seolha = [-2.1, 0.12], eunbyeol = [2.0, 0.2]}
+	h.model.express("smile", 0.7)
+	for n: String in Roster.ORDER:
+		if n == "hani": continue
+		var m: CharModel = h.models[n] if h.models.has(n) else h._model(n)
+		var p: Vector3 = o + s * place[n][0] + f * place[n][1]; p.y = G.world.height(p.x, p.z); m.visible = true; m.top_level = true; m.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z) + float(place[n][0]) * 0.10).scaled(Vector3.ONE * Roster.WHO[n].scale), p); m.play(clips[n], 0.0); m.set_shadow(p, Vector3(G.world.height(p.x - 0.4, p.z) - G.world.height(p.x + 0.4, p.z), 0.8, G.world.height(p.x, p.z - 0.4) - G.world.height(p.x, p.z + 0.4)).normalized()); m.express("smile" if n != "danhwi" else "joy", 0.6); Gear.draw(m, n in ["danhwi", "eunbyeol", "mujin"])
+	await wait(1.4); var c := o + f * 5.4 + Vector3(0, 1.25, 0); c.y = maxf(c.y, G.world.height(c.x, c.z) + 0.6); await cam("party", c, o + Vector3(0, 1.05, 0), 38.0)
+	for n: String in Roster.ORDER: var m: CharModel = h.models[n]; m.top_level = false; m.visible = n == h.cur; m.position = Vector3.ZERO; m.rotation = Vector3.ZERO
+	bare(false)
+
+func stand_at(x: float, z: float, tx: float, tz: float, hour: float, who := "hani") -> void:
+	var h := G.hero; h._swap = 0.0
+	if h.cur != who: h.swap(who, true)
+	var p := at(x, z); var d := Vector3(tx - x, 0, tz - z); h.teleport(p, atan2(-d.x, -d.z)); G.world.set_hour(hour); G.rig.snap_to(h.global_position, h.face); h.energy[who] = 999.0; h.hp[who] = h.max_hp(); await wait(1.4)
+
+func pic_view() -> void: await stand_at(-50, 34, 0, 4, 8.6); await shot("view")
+func pic_maple() -> void: await stand_at(-6, 205, -20, 180, 15.5, "danhwi"); mv = Vector2(0, 1); await wait(1.1); await shot("maple"); mv = Vector2.ZERO; await wait(0.4)
+func pic_lake() -> void: await stand_at(99, -219, 80, -233, 6.9, "seolha"); await shot("lake")
+func pic_night() -> void: await stand_at(-13, -3, 12, 12, 21.0, "hani"); await shot("night")
+func pic_talk() -> void:
+	var tk: Talk = G.main.talk; var n: Npc = Npc.by.halmae; G.hero.teleport(n.global_position + Vector3(0, 0.2, 2.0), 0.0); G.world.set_hour(9.4); tk.stage(n); await wait(1.4); tk.line("halmae", "바람이 너를 데려왔구나. 잘 왔다, 얘야.", "joy"); await wait(1.2); await shot("talk"); tk._go.emit(); await wait(0.3); tk.close(); await wait(1.0)
+
+func pic_glide() -> void:
+	var h := G.hero; h._swap = 0.0; h.swap("hani", true); G.world.set_hour(9.6); h.teleport(Vector3(-96, 124, -140), 0.0); G.rig.snap_to(h.global_position, PI); await wait(0.1); h.global_position.y += 3.0; h._state(Hero.AIR); h.velocity.y = -4.0; await wait(0.1); await tap("jump"); mv = Vector2(0, 1); await wait(2.5); await shot("glide"); bare(true); await shot("glide_side", Vector3(3.0, 0.4, -4.4), 52.0); bare(false); mv = Vector2.ZERO
+
+func pic_fight() -> void:
+	var h := G.hero; await stand_at(-20, 80, -20, 60, 10.2, "danhwi")
+	for i in 4: Foe.spawn(["goblin", "goblin", "mask", "general"][i], [0, 3, 1, 2][i], 3, at(-24 + i * 2.6, 75.5 - (i % 2)), PI)
+	G.main.calm = 0.0; await wait(1.5); await tap("atk", 0.12); await wait(0.2); await shot("fight"); h.energy[h.cur] = 999.0; await wait(0.4); await tap("burst", 0.1); await wait(1.0); await shot("burst"); G.main.calm = 9999.0
+	for f in G.foes.duplicate(): f.queue_free()
+	G.foes.clear(); await wait(1.0)
+
+func pic_boss() -> void:
+	var h := G.hero; var a: Array = G.world.marks.spot.altar; var c := Vector3(a[0], a[1], a[2]); G.world.set_hour(18.0); h._swap = 0.0; h.swap("seolha", true); G.st.lvl = 9; h.revive_all(); h.teleport(c + Vector3(0, 0.1, 10), 0.0); G.rig.snap_to(h.global_position, 0.0); G.main.calm = 0.0; await wait(0.4)
+	var b: Imugi = Foe.spawn("imugi", 4, 9, c, 0.0); b.done = func(): pass
+	await wait(5.6)
+	for q in [[Imugi.REAR, 0.7], [Imugi.BREATH, 1.6]]:
+		b._go2(q[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()
+		while t < q[1]: look_to(b.pos - h.global_position, get_process_delta_time()); await frame(); t += get_process_delta_time()
+		await shot("boss%d" % q[0])

@@ -87,7 +87,7 @@ class Char:
         v = np.vstack([m.v for m in meshes])
         n = np.vstack([m.n for m in meshes])
         o = np.cumsum([0] + [len(m.v) for m in meshes])
-        f = np.vstack([m.f + k for m, k in zip(meshes, o)])
+        f = np.vstack([m.f + k for m, k in zip(meshes, o) if not m.loose])
         fv = self.facev
         bv = Bvh(np.vstack([v, fv[0]]), np.vstack([f, fv[1] + len(v)]))
         rng = np.random.RandomState(0)

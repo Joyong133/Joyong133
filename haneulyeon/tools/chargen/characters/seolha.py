@@ -331,6 +331,7 @@ def make(out):
     sk.W = W * (1 - k[:, None]) + L * k[:, None]
     ch.add(sk)
     ch.add(lining(sk, .003, 'plain', col='#6f93cf', size=(64, 64)))
+    sk.tucked = lambda v: smooth(.24, .17, np.abs(v[:, 0])) * smooth(.03, -.02, v[:, 2]) * smooth(1.0, .95, v[:, 1])      # the two front edges lie on each other: no shade between them
     # front apron panel and its silver tassels
     for sx, nm in ((-.030, 'aprL'), (.030, 'aprR')):
         z = B.ring_y(1.03, 48, .024, convex=1.)[24, 2]

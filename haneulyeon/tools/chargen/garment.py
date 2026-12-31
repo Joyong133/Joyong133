@@ -441,6 +441,7 @@ def hang(rig, name, parent, path, width, joints=4, up=(0, 0, -1), paint='', thic
     m = ribbon(P, up, width, thick, paint, cross=cross, bulge=bulge, **kw)
     ids = rig.chain(name, parent, spline(path, joints), **spring)
     m.W = chain_w(rig, ids, m.st[:, 1], parent)
+    m.loose = True
     return m
 
 

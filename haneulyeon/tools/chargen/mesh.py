@@ -79,6 +79,7 @@ class M:
         self.over = False      # hangs over the legs: never drawn behind its real depth (see build.py)
         self.push = None       # how much deeper it is drawn (see layers)
         self.tucked = None     # shoulders under a sleeve (see tuck)
+        self.loose = False     # swings on its own chain: leaves no baked shade on what is behind it
         self.kw = kw           # painter arguments
         self.size = kw.pop('size', None)   # texel size of its atlas rectangle (w,h)
         self.share = kw.pop('share', None)  # parts with the same key share the atlas rectangle

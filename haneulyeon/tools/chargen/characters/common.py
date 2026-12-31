@@ -164,6 +164,7 @@ def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joi
 def put_chain(ch, ids, m, p, L, parent):
     t = np.clip((p[1] - m.v[:, 1]) / L, 0, 1)
     m.W = chain_w(ch.rig, ids, t, parent)
+    m.loose = True
     ch.add(m)
     return m
 
