@@ -1,10 +1,11 @@
 extends Node3D
-# dev only: -- out.png cols "px,py,pz,tx,ty,tz,fov[,hour]" ...   py/ty given as +h mean height above the ground there
+# dev only (LAND = which one): -- out.png cols "px,py,pz,tx,ty,tz,fov[,hour]" ...   py/ty given as +h mean height above the ground there
 func _ready():
 	RenderingServer.render_loop_enabled = false
 	var a := OS.get_cmdline_user_args(); var t := Time.get_ticks_msec()
 	var env := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; env.environment = e; add_child(env)
-	var w := World.new(); add_child(w); w.build(); print("world built in ", Time.get_ticks_msec() - t, " ms")
+	G.land = Land.make(OS.get_environment("LAND") if OS.has_environment("LAND") else "l1")
+	var w := World.new(); add_child(w); await w.build(); print("world built in ", Time.get_ticks_msec() - t, " ms")
 	var cam := Camera3D.new(); add_child(cam); cam.current = true; cam.near = 0.08; cam.far = 3000
 	var imgs := []
 	for k in range(2, a.size()):

@@ -1,0 +1,58 @@
+class_name Land extends RefCounted
+## What makes a land itself besides its scenery files: who lives and roams there, shrines, races, light, music, story. One script per land: l1.gd …
+
+const ALL := ["l1", "l2", "l3", "l4", "l5"]
+var id := "l1"                   # folder in assets/lands
+var n := 1
+var ko := ""
+var sub := ""
+var about := ""                  # for the chapter page
+var lvl := 1                     # level of a hero who begins here without having seen the lands before
+var view := [Vector2(-50, 33), 1.62, Vector3(-8, 26, 8), 6.35]      # place, eye above the ground, target, hour: the picture behind the title
+var middle := Vector2(2, 8)      # a hero who travels to a shrine arrives on this side of it
+var story := "res://src/quest/story.gd"
+var shrines := {}                # key -> [place, name, element]
+var rank := []                   # the same keys in the order of the lists
+var camps := []                  # per camp of the markers: [band, level]
+var wild := []                   # loose bands along the ways: x, z, band, level
+var guard := {}                  # chest number -> number of the camp that guards it
+var rich := []                   # chest numbers with the best things inside
+var fine := []
+var lift := []                   # per wind column: height, radius, strength
+var gate := -1                   # the column that opens when every shrine is lit
+var houses := []                 # star seeds on roofs
+var islets := 10
+var seeds := 60                  # how many star seeds there are
+var picks := []                  # things to gather: [places, model, label]
+var folk := []                   # villagers who are there from the start
+var races := []
+var layers := [16.0, 17.0, 8.0]  # detail of the ground: growth, bare soil, rock
+var turns := {}                  # moving scenery: name -> [axis, radians per second]
+var solid_water := true
+
+static func make(k: String) -> Land:
+	var l: Land = load("res://src/lands/%s.gd" % k).new(); l.id = k; return l
+static func known(k: String) -> bool: return ResourceLoader.exists("res://src/lands/%s.gd" % k)
+func path(f: String) -> String: return "res://assets/lands/%s/%s" % [id, f]
+func high_seeds() -> Array: return []         # star seeds in special places: Vector3
+func low_seeds() -> Array: return []          # [x, z, height above the ground]
+func music(_p: Vector3) -> String: return "field"
+func night() -> String: return "night"
+func battle() -> String: return "battle"
+func air(_p: Vector3) -> Dictionary: return {}      # extra sounds of the place: name -> strength
+func bar(_k: String) -> String: return ""
+func air_of(_p: Vector3, night_: bool, _hour: float) -> Array: return ["flies", 0.35] if night_ else ["petals", 0.25]         # what the wind carries: name in Air.LOOK, amount 0..1
+
+# hour: sun, shade, ambient, fog, fog towards sun, sky low, sky top, cloud lit, cloud shade, night
+const DAY := [
+	[0.0, "8fa6e6", "5a65a8", "141a38", "2b3a70", "4a5c9c", "2c3f7c", "0b1233", "6f82c4", "303e78", 1.0],
+	[4.6, "8fa0e0", "5c66a8", "161b3a", "35437a", "5d679f", "37488a", "0d1639", "7484c2", "333f78", 1.0],
+	[6.0, "ffc9a0", "8c86b8", "3a3450", "e9b0a0", "ffc890", "f0b8a8", "4a74b8", "ffd9bd", "a48fb8", 0.25],
+	[7.6, "fff0d2", "b8b2d6", "3a4054", "c6dcea", "ffe9c0", "9fd2ee", "2f72cc", "fffaf0", "a8b8de", 0.0],
+	[12.0, "fffbf2", "c2bddb", "384052", "b8d6ed", "fff0d0", "8ccbf2", "2b6dd6", "fffffc", "a8bfeb", 0.0],
+	[16.5, "fff3d8", "bdb4d4", "3c3e50", "c9d8e6", "ffe6b8", "a2cdea", "3270cc", "fff8ea", "acb8de", 0.0],
+	[18.4, "ffbe85", "9a84b0", "42344c", "f2b08c", "ffc07a", "f7b58e", "5a72b4", "ffd2a8", "a884ac", 0.12],
+	[19.6, "c49ac0", "6a68a6", "221f42", "7a6c9c", "b8809a", "7d78b4", "202c60", "a892c2", "4e4c84", 0.75],
+	[21.0, "8fa6e6", "5a65a8", "141a38", "2b3a70", "4a5c9c", "2c3f7c", "0b1233", "6f82c4", "303e78", 1.0],
+	[24.0, "8fa6e6", "5a65a8", "141a38", "2b3a70", "4a5c9c", "2c3f7c", "0b1233", "6f82c4", "303e78", 1.0]]
+func light() -> Array: return DAY

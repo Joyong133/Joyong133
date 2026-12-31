@@ -1,6 +1,5 @@
 class_name Sotdae extends Item
 ## A shrine pole of one direction. Lit ones heal, save and carry the hero from place to place.
-const INFO := {centre = ["은행나무 언덕", "흙의 솟대", 2], south = ["단풍골", "불의 솟대", 1], north = ["달못", "물의 솟대", 4], west = ["은억새 언덕", "쇠의 솟대", 3], east = ["청대숲", "나무의 솟대", 0]}
 var key := ""
 var lit := false
 var el := 0
@@ -8,14 +7,14 @@ var fires: Array[Flame] = []
 var beam: MeshInstance3D
 
 func setup(k: String, p: Vector3) -> void:
-	key = k; el = INFO[k][2]; position = p; reach = 3.0; tall = 1.7; mark = "sotdae"; lit = k in G.st.lit; var c: Color = G.ELEM[el].col
+	key = k; el = G.land.shrines[k][2]; position = p; reach = 3.0; tall = 1.7; mark = "sotdae"; lit = k in G.st.lit; var c: Color = G.ELEM[el].col
 	for i in 3:
 		var a := i * TAU / 3.0 + 0.6; var q := Vector3(cos(a), 0, sin(a)) * 1.85; q.y = G.world.height(p.x + q.x, p.z + q.z) - p.y; var b := Props.make("brazier"); add_child(b); b.position = q; b.scale = Vector3.ONE * 1.1; b.visibility_range_end = 80.0
 		var f := Flame.new(1.15, c, lit); add_child(f); f.position = q + Vector3(0, 0.60, 0); f.visibility_range_end = 80.0; fires.append(f)
 	beam = MeshInstance3D.new(); beam.mesh = Flame._q; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pillar.gdshader"); m.set_shader_parameter("col", c); m.set_shader_parameter("k", 1.0 if lit else 0.0); beam.material_override = m; beam.extra_cull_margin = 120.0; beam.position.y = 5.5; beam.visible = lit; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
 	_name()
 
-func _name() -> void: label = "%s에서 쉬기" % INFO[key][1] if lit else "%s에 불 밝히기" % INFO[key][1]; tint = G.ELEM[el].col if lit else Color(0.62, 0.66, 0.75)
+func _name() -> void: label = "%s에서 쉬기" % G.land.shrines[key][1] if lit else "%s에 불 밝히기" % G.land.shrines[key][1]; tint = G.ELEM[el].col if lit else Color(0.62, 0.66, 0.75)
 func shown() -> bool: return true
 
 func use(h: Hero) -> void:
@@ -33,4 +32,4 @@ func light_up(h: Hero) -> void:
 	beam.visible = true; var tw := create_tween(); tw.tween_method(func(x): beam.material_override.set_shader_parameter("k", x), 4.0, 1.0, 2.4)
 	Fx.ring(global_position + Vector3(0, 0.1, 0), c, 14.0, 1.6); Fx.swap(global_position + Vector3(0, 1.0, 0), c); Fx.motes(global_position + Vector3(0, 2.5, 0), c, 5, 2.4, 0.20, 5.0, -0.5); Fx.light(global_position + Vector3(0, 2, 0), c, 18.0, 1.6); Sfx.jingle("light"); G.rumble("both", 0.8, 0.5); G.rig.shake = 0.35
 	h.revive_all(); h.heal(9999.0, true); await get_tree().create_timer(1.1).timeout
-	h._state(Hero.GROUND); h.model.play("idle", 0.3); on = true; _name(); G.hud.toast("%s 기운이 돌아왔다" % G.ELEM[el].name, "%s  ·  솟대 %d / 5" % [INFO[key][0], G.st.lit.size()], G.ELEM[el].id, 4.0); G.main.gain_exp(40 + 25 * G.st.lit.size()); G.note.emit("light", key); G.save()
+	h._state(Hero.GROUND); h.model.play("idle", 0.3); on = true; _name(); G.hud.toast("%s 기운이 돌아왔다" % G.ELEM[el].name, "%s  ·  솟대 %d / %d" % [G.land.shrines[key][0], G.st.lit.size(), G.land.shrines.size()], G.ELEM[el].id, 4.0); G.main.gain_exp(40 + 25 * G.st.lit.size()); G.note.emit("light", key); G.save()

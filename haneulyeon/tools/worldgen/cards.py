@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
-NAMES = ['leaf', 'fan', 'star', 'needle', 'blossom', 'bamboo', 'willow']
+NAMES = ['leaf', 'fan', 'star', 'needle', 'blossom', 'bamboo', 'willow', 'birch', 'canola', 'camellia', 'palm', 'glow']
 T, SS = 512, 2
 N = T * SS
 
@@ -33,7 +33,7 @@ class Paint:
         m, tone = fn(X, Y)
         g = np.s_[y0:y1, x0:x1]
         sh = np.roll(np.roll(m, 7, 0), 4, 1)
-        self.c[g] *= (1 - .30 * sh * self.a[g])[..., None]                     # soft shadow on the leaves below
+        self.c[g] *= (1 - .16 * sh * self.a[g])[..., None]                     # soft shadow on the leaves below
         b = np.clip(bright + tone, .12, 1.12)
         col = np.stack([b * (1 + hue), b, b * (1 - hue * 1.2)], -1) * np.asarray(tint)
         self.c[g] = self.c[g] * (1 - m[..., None]) + col * m[..., None]
@@ -94,44 +94,83 @@ def lance(X, Y):
     return ss(.012, -.012, np.abs(Y) - w) * (X > 0) * (X < 1), q * .12 + np.where(Y < 0, .07, -.05)
 
 
+def small(X, Y):
+    """plain pointed leaf, lit half and dark half"""
+    q = np.clip(X, 0, 1)
+    w = .30 * np.sin(np.pi * q ** .72) ** .9
+    m = ss(.03, -.03, np.abs(Y) - w) * (X > 0) * (X < 1)
+    return m, q * .10 + np.where(Y < 0, .035, -.035) - ss(.05, .0, np.abs(Y)) * .04
+
+
+#            leaves, length, shape, spread of the middle, brightness from .. to
+SPEC = dict(leaf=(470, .088, small, .40, .60, .90), fan=(300, .098, fan, .40, .62, .92), star=(280, .112, star, .39, .60, .90), needle=(150, .140, tuft, .38, .52, .92), blossom=(560, .046, flower, .42, .66, .96), bamboo=(96, .27, lance, .385, .50, .88), willow=(0, 0, None, 0, 0, 0),
+            birch=(520, .066, small, .41, .62, .94), canola=(620, .036, flower, .40, .66, 1.0), camellia=(300, .110, small, .39, .50, .80), palm=(0, 0, None, 0, 0, 0), glow=(420, .058, flower, .42, .62, 1.0))
+
+
+def frond(P, x0, y0, ang, L, bend, n, wid, r, b0):
+    """one feathered leaf: a bent rib with narrow leaflets on both sides"""
+    p = np.array([x0, y0], float)
+    a = ang
+    for i in range(n):
+        t = i / n
+        P.put(p[0], p[1], L / n * 1.6, a, lambda X, Y: (ss(.24, .10, np.abs(Y)) * (np.abs(X) < .9), Y * 0), .46)
+        for s in (-1, 1):
+            w = wid * np.sin(np.pi * min(.10 + t * .92, 1.)) ** .7
+            P.put(p[0], p[1], w * (.9 + .2 * r.random()), a + s * (1.05 - .45 * t), lance2, b0 + .22 * t + (.05 if s < 0 else -.03) + r.random() * .05, (r.random() - .5) * .08)
+        p = p + np.array([np.cos(a), np.sin(a)]) * L / n
+        a += bend / n
+
+
 def cluster(name, seed):
     P = Paint(seed)
     r = P.r
-    n, s, fn = dict(leaf=(150, .150, leaf), fan=(86, .150, fan), star=(104, .170, star), needle=(92, .165, tuft), blossom=(230, .062, flower), bamboo=(96, .27, lance), willow=(0, 0, None))[name]
+    n, s, fn, mid, b0, b1 = SPEC[name]
     if name == 'willow':
-        for k in range(7):
-            x = .10 + .80 * (k + .5) / 7 + (r.random() - .5) * .05
+        for k in range(8):
+            x = .09 + .82 * (k + .5) / 8 + (r.random() - .5) * .05
             L = .70 + .26 * r.random()
-            pts = [(x + .035 * np.sin(t * 5 + k), t * L + .01) for t in np.linspace(0, 1, 46)]
+            pts = [(x + .035 * np.sin(t * 5 + k), t * L + .01) for t in np.linspace(0, 1, 58)]
             for i, (a, b) in enumerate(pts):
-                P.put(a, b, .045, np.pi / 2, lambda X, Y: (ss(.10, .02, np.abs(Y)) * (np.abs(X) < .7), Y * 0), .42)
-                if i % 1 == 0:
-                    P.put(a, b, .105 * (1 - .35 * i / 46), np.pi / 2 + (1 if i % 2 else -1) * (.38 + .3 * r.random()), lance2, .50 + .32 * r.random(), (r.random() - .5) * .10)
+                P.put(a, b, .040, np.pi / 2, lambda X, Y: (ss(.10, .02, np.abs(Y)) * (np.abs(X) < .7), Y * 0), .50)
+                P.put(a, b, .086 * (1 - .35 * i / 58), np.pi / 2 + (1 if i % 2 else -1) * (.38 + .3 * r.random()), lance2, .60 + .22 * r.random(), (r.random() - .5) * .10)
         return P.done()
-    if name in ('blossom', 'bamboo', 'leaf', 'fan', 'star'):                     # thin twigs hold the cluster together
-        for k in range(6):
+    if name == 'palm':                                                   # one big frond, root at the left edge
+        frond(P, .03, .62, -.42, 1.02, .95, 34, .30, r, .52)
+        return P.done()
+    if name not in ('needle', 'canola'):                                 # thin twigs hold the cluster together
+        for k in range(7):
             a = r.random() * 6.28
-            P.put(.5, .5, .36, a, lambda X, Y: (ss(.022, .010, np.abs(Y + .05 * np.sin(X * 5))) * (X > 0) * (X < 1), Y * 0), .30, .12)
+            P.put(.5, .5, .36, a, lambda X, Y: (ss(.020, .008, np.abs(Y + .05 * np.sin(X * 5))) * (X > 0) * (X < 1), Y * 0), .40, .12)
+    # a handful of soft bunches: the rim of the card breaks up into tufts instead of one round disc
+    m = 7
+    bun = [(.5 + np.cos(k * 2 * np.pi / m + r.random() * .6) * (.20 + .06 * r.random()), .5 + np.sin(k * 2 * np.pi / m + r.random() * .6) * (.20 + .06 * r.random()), .215 * (.85 + .35 * r.random())) for k in range(m)] + [(.5, .5, .25)]
     for i in range(n):
         k = (i + .5) / n
-        rad = (.43 if name == 'blossom' else .385) * r.random() ** .62 * (1.06 - .30 * k)
-        a = r.random() * 2 * np.pi
-        x, y = .5 + np.cos(a) * rad, .5 + np.sin(a) * rad * .96
-        out = a + r.normal() * .75
         if name == 'bamboo':
+            rad = .385 * r.random() ** .62 * (1.06 - .30 * k)
+            a = r.random() * 2 * np.pi
+            x, y = .5 + np.cos(a) * rad, .5 + np.sin(a) * rad * .96
             out = np.arctan2(np.sin(a) * .5 + .75, np.cos(a)) + r.normal() * .28
-        if name == 'needle':
-            out = np.arctan2(np.sin(a) * .8 - .45, np.cos(a)) + r.normal() * .25
+        else:
+            bx_, by_, br = bun[r.integers(0, m + 1)] if k < .82 else bun[-1]
+            rad = br * r.random() ** .55 * (1.10 - .25 * k)
+            a = r.random() * 2 * np.pi
+            x, y = bx_ + np.cos(a) * rad, by_ + np.sin(a) * rad
+            out = np.arctan2(y - .5, x - .5) + r.normal() * .60 if np.hypot(x - .5, y - .5) > .13 else r.random() * 6.28
+            if name == 'fan':                                             # these hang and turn every way: no rosettes
+                out = np.pi / 2 + r.normal() * 1.5
+            if name == 'needle':
+                out = np.arctan2((y - .5) * 1.0 - .18, x - .5) + r.normal() * .30
         sz = s * (.78 + .42 * r.random())
-        lim = .485 - max(abs(x + np.cos(out) * sz * .9 - .5), abs(y + np.sin(out) * sz * .9 - .5))
+        lim = .487 - max(abs(x + np.cos(out) * sz * .95 - .5), abs(y + np.sin(out) * sz * .95 - .5))
         if lim < 0:
             sz *= .72
-            x, y = .5 + (x - .5) * .82, .5 + (y - .5) * .82
-        b = .34 + .50 * k ** .85 + (r.random() - .5) * .16
-        if name == 'blossom' and i % 9 == 4:
-            P.put(x, y, sz * .5, 0, lambda X, Y: (ss(.03, -.03, np.hypot(X, Y) - .5), -.2 * np.hypot(X, Y)), b * .72)
+            x, y = .5 + (x - .5) * .84, .5 + (y - .5) * .84
+        b = b0 + (b1 - b0) * k ** .85 + (r.random() - .5) * .07
+        if name in ('blossom', 'glow') and i % 9 == 4:
+            P.put(x, y, sz * .5, 0, lambda X, Y: (ss(.03, -.03, np.hypot(X, Y) - .5), -.2 * np.hypot(X, Y)), b * .86)
             continue
-        P.put(x, y, sz, out, fn, b, (r.random() - .5) * .14)
+        P.put(x, y, sz, out, fn, b, (r.random() - .5) * .08)
     return P.done()
 
 

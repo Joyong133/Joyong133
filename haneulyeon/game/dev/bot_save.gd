@@ -19,7 +19,7 @@ func run() -> void:
 		G.main.title._build(); await wait(0.2); check("without a save there is no 이어하기", not "이어하기" in words(G.main.title.root), words(G.main.title.root)); await press(Vector2(450, 90)); check("new game", G.main.playing); G.main.talk.auto = true
 		var t := 0.0
 		while (G.paused or G.main.talk.open or G.quest.story._busy) and t < 60.0: await frame(); t += get_process_delta_time()
-		await wait(1.0); G.st.party = ["hani", "mujin", "seolha"]; G.hero.set_team(G.st.party); G.st.lvl = 7; G.st.exp = 33; G.st.coin = 123; G.st.food = 5; G.st.lit = ["centre", "north"]; G.st.seeds = [3, 8, 21]; G.st.chests = [2, 4]; G.set_flag("regions"); G.st.breath = 2; G.opt.music = 0.35; G.opt.dist = 4.6; G.opt.turn = "smooth"
+		await wait(1.0); G.st.party = ["hani", "mujin", "seolha"]; G.st.joined = {l1 = ["mujin", "seolha"]}; G.hero.set_team(Crew.row()); G.st.lvl = 7; G.st.exp = 33; G.st.coin = 123; G.st.food = 5; G.st.lit = ["centre", "north"]; G.st.seeds = [3, 8, 21]; G.st.chests = [2, 4]; G.set_flag("regions"); G.st.breath = 2; G.opt.music = 0.35; G.opt.dist = 4.6; G.opt.turn = "smooth"
 		G.hero.teleport(at(-96, 12), 1.0); await wait(1.5); G.world.set_hour(20.4); await wait(0.5); was = snap(); phase = 1; print("   ", was); G.main.to_title(); await wait(30.0); return
 	if phase == 1:
 		check("back on the title", G.main.title.on and not G.main.playing); check("이어하기 is offered", "이어하기" in words(G.main.title.root), words(G.main.title.root)); await press(Vector2(450, 90)); check("continued", G.main.playing); await wait(1.5); var now := snap()

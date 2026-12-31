@@ -72,10 +72,10 @@ func _ready() -> void:
 	kite = CharModel.weapon("kite"); kite.visible = false; add_child(kite)
 
 func set_team(l: Array) -> void:
-	for n: String in l:
-		if n in team: continue
-		team.append(n); hp[n] = max_hp(n); energy[n] = 0.0; cd[n] = 0.0; bcd[n] = 0.0
-	if cur == "": swap(team[0], true)
+	team.assign(l)
+	for n: String in team:
+		if not hp.has(n): hp[n] = max_hp(n); energy[n] = 0.0; cd[n] = 0.0; bcd[n] = 0.0
+	if not cur in team: swap(team[0], true)
 
 func max_hp(n := cur) -> float: return Roster.hp(n, G.st.lvl) * (1.0 + 0.06 * G.st.get("vigor", 0))
 static func breath() -> float: return 100.0 + 12.0 * G.st.get("breath", 0)
@@ -189,7 +189,7 @@ func _buttons(c: Ctl, dt: float) -> void:
 	if c.hit("lock"): locked = not locked if target else false; G.note.emit("lock", locked)
 	if c.hit("food"): eat()
 	for i in 5:
-		if c.hit("p%d" % i): swap(Roster.ORDER[i])
+		if c.hit("p%d" % i): swap(Crew.front(i))
 	if c.hit("act") and item and state in [GROUND, SWIM]: c.eat("act"); item.use(self)
 	if state in [GROUND, AIR, GLIDE, SWIM] or (state == ATTACK and _can_chain()) or (state == DASH and _t > 0.24): _act()
 

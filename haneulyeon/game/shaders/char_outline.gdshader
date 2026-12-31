@@ -31,5 +31,5 @@ void fragment() {
 	}
 	vec3 a = texture(albedo_tex, UV).rgb;
 	vec3 col = a * a * 0.42 * mix(g_shade_col.rgb, g_sun_col.rgb, 0.35) + vec3(0.012, 0.006, 0.012);
-	ALBEDO = mix(toon_fog(col, wp, CAMERA_POSITION_WORLD), flash_col.rgb, flash_col.a);
+	ALBEDO = mix(fog_only(col, wp, CAMERA_POSITION_WORLD), flash_col.rgb, flash_col.a);
 }

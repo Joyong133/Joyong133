@@ -4,7 +4,7 @@ from kit import *      # noqa
 from glbio import Writer
 import trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
-from plan import SUN
+from mapbase import SUN
 
 AOT = np.array([.66, .63, .76])          # occluded tint
 
@@ -88,6 +88,26 @@ def finish(s, vis=None, ao=None):
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     out['f'] = f
     return out
+
+
+TURN = {100, 101, 102, 103, 104, 107, 109, 111}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
+
+
+def finish_cards(s, vis, ao):
+    """leaf cards: four corners each, in order. A turning card stores its middle in all four and its size in the fraction of the layer (x 8 m)"""
+    i = np.arange(len(s['v']) // 6)[:, None] * 6 + np.array([0, 1, 2, 5])
+    v, n, uv, w, l = s['v'][i], s['n'][i], s['uv'][i], s['w'][i], s['l'][i]
+    a = np.clip(ao[i], 0, 1)[..., None]
+    col = np.concatenate([np.clip(s['c'][i], 0, 1.6) * (AOT * (1 - a) + a) / 1.25, vis[i][..., None]], -1)
+    t = np.isin(np.floor(l[:, 0]), list(TURN))
+    size = np.linalg.norm(v[:, 1] - v[:, 0], axis=1)
+    v = np.where(t[:, None, None], v.mean(1, keepdims=True), v)
+    n = np.where(t[:, None, None], nz(n.mean(1))[:, None], n)
+    col = np.where(t[:, None, None], col.mean(1, keepdims=True), col)
+    l = np.where(t[:, None], l - 100 + np.clip(size, .02, 3.9)[:, None] / 8, l - 100)
+    f = (np.array([[(0, 1, 2), (0, 2, 3)]]) + (np.arange(len(i)) * 4)[:, None, None]).reshape(-1, 3)
+    r = lambda x, k: np.ascontiguousarray(x).reshape(-1, k)
+    return dict(v=r(v, 3), n=r(n, 3), uv=r(uv, 2), uv2=np.c_[l.ravel(), w.ravel()], c=np.clip(r(col, 4), 0, 1), f=f)
 
 
 def save(path, meshes):

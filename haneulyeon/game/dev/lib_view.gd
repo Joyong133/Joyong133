@@ -12,7 +12,7 @@ func _ready():
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/world.gdshader"); m.set_shader_parameter("tex", ta)
 	var cs := Image.load_from_file(a[1].get_base_dir() + "/leaf_cards.png"); var cl: Array[Image] = []
 	for i in int(cs.get_height() / cs.get_width()): var im := cs.get_region(Rect2i(0, i * cs.get_width(), cs.get_width(), cs.get_width())); im.generate_mipmaps(); cl.append(im)
-	var tc := Texture2DArray.new(); tc.create_from_images(cl); var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/leaves.gdshader"); lm.set_shader_parameter("cards", tc)
+	var tc := Texture2DArray.new(); tc.create_from_images(cl); var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/leaves.gdshader"); lm.set_shader_parameter("cards", tc); lm.set_shader_parameter("tex", ta)
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(a[0], s)
 	var n: Node3D = d.generate_scene(s); add_child(n)
 	var i := 0
@@ -24,7 +24,7 @@ func _ready():
 	var cam := Camera3D.new(); add_child(cam); cam.current = true; cam.near = 0.05; cam.far = 600
 	var imgs := []
 	for k in range(4, a.size()):
-		var p := a[k].split_floats(","); cam.position = Vector3(p[0],p[1],p[2]); cam.look_at(Vector3(p[3],p[4],p[5])); cam.fov = p[6]
+		var p := a[k].split_floats(","); cam.position = Vector3(p[0],p[1],p[2]); cam.look_at(Vector3(p[3],p[4],p[5])); cam.fov = p[6]; RenderingServer.global_shader_parameter_set("g_eye", cam.position)
 		RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw

@@ -29,5 +29,5 @@ void fragment() {
 	vec3 d = wp - CAMERA_POSITION_WORLD;
 	float dist = length(d);
 	float s = pow(clamp(dot(d / dist, g_sun_dir) * 0.5 + 0.5, 0.0, 1.0), 6.0);
-	ALBEDO = mix(col, mix(g_fog_col.rgb, g_fog_sun.rgb, s), smoothstep(250.0, 1500.0, dist));
+	ALBEDO = grade(mix(col, mix(g_fog_col.rgb, g_fog_sun.rgb, s), smoothstep(250.0, 1500.0, dist)));
 }

@@ -23,38 +23,47 @@ void fragment() {
 	float t = g_time;
 	vec2 f = fl * t;
 	vec2 p = wp.xz;
+	vec3 v = CAMERA_POSITION_WORLD - wp;
+	float dist = length(v); v /= dist;
+	float calm = clamp(1.0 - dist / 150.0, 0.16, 1.0);              // far away the ripples melt together
 	vec4 n1 = texture(noise, p * 0.052 + vec2(t * 0.008, t * 0.005) - f * 0.052);
 	vec4 n2 = texture(noise, p * 0.115 - vec2(t * 0.011, -t * 0.007) - f * 0.115);
-	vec2 rip = (vec2(n1.r + n2.r, n1.a + n2.r * 0.5 + n1.g * 0.02) - vec2(1.0, 0.75));
-	vec3 n = normalize(vec3(rip.x * 0.34, 1.0, rip.y * 0.34));
-	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
-	float k = 1.0 - exp(-d * 0.62);
-	vec3 col = mix(shallow.rgb, deep.rgb, k);
+	vec2 rip = (vec2(n1.r + n2.r, n1.a + n2.r * 0.5) - vec2(1.0, 0.75)) * calm;
+	vec3 n = normalize(vec3(rip.x * 0.30, 1.0, rip.y * 0.30));
 	float light = mix(1.0, 0.36, g_night);
-	col *= light;
-	float lines = texture(noise, p * 0.085 + rip * 0.09 - f * 0.085 + vec2(t * 0.006, 0.0)).g;
-	col += vec3(0.30, 0.42, 0.40) * lines * exp(-d * 0.45) * 0.75 * light;
-	float fr = pow(1.0 - max(dot(n, v), 0.0), 3.2);
-	vec3 r = reflect(-v, n);
+	// clear at the shore, turquoise, then the blue of the deep
+	float k = 1.0 - exp(-d * 0.55);
+	vec3 col = mix(shallow.rgb, mix(mix(shallow.rgb, deep.rgb, 0.52) * vec3(0.92, 1.10, 1.04), deep.rgb, smoothstep(0.45, 1.0, k)), smoothstep(0.0, 0.6, k)) * light;
+	// light nets on the bottom, two layers sliding over each other
+	float l1 = texture(noise, p * 0.085 + rip * 0.10 - f * 0.085 + vec2(t * 0.006, 0.0)).g;
+	float l2 = texture(noise, p * 0.061 - rip * 0.08 - f * 0.061 - vec2(0.0, t * 0.007)).g;
+	float net = min(l1 + 0.18, l2 + 0.18) * 1.9;
+	col += vec3(0.36, 0.46, 0.40) * smoothstep(0.22, 0.95, net) * exp(-d * 0.50) * light * g_sun_col.rgb;
+	// sky and clouds in the mirror
+	float fr = pow(1.0 - max(dot(n, v), 0.0), 3.4);
+	vec3 r = reflect(-v, n); r.y = abs(r.y);
 	vec3 sky = mix(g_sky_mid.rgb, g_sky_top.rgb, smoothstep(0.0, 0.7, r.y));
 	float az = atan(r.x, -r.z) / 6.2831853;
-	vec4 cl = textureLod(clouds, vec2(az, 1.0 - clamp((asin(clamp(r.y, 0.0, 1.0)) * 57.3 + 6.0) / 72.0, 0.0, 1.0)), 2.0);
-	sky = mix(sky, mix(g_sky_mid.rgb * 0.9, g_sun_col.rgb, cl.r), cl.a * 0.8);
-	col = mix(col, sky, clamp(fr * 1.15 + 0.06, 0.0, 0.92));
-	float sp = pow(max(dot(r, g_sun_dir), 0.0), 220.0);
-	col += g_sun_col.rgb * smoothstep(0.25, 0.6, sp) * 0.9 * light;
-	float glint = step(0.80, n1.r * n2.a * 1.9) * step(0.5, n2.g);
-	col += vec3(0.5) * glint * light;
-	float edge = 1.0 - clamp(d / 0.55, 0.0, 1.0);
-	float fm = smoothstep(0.50, 0.56, n2.b * 0.55 + edge * 0.62 + 0.10 * sin(d * 16.0 - t * 1.4)) * step(0.001, edge);
-	// ring of foam around whoever wades or swims
+	vec4 cl = textureLod(clouds, vec2(az, 1.0 - clamp((asin(clamp(r.y, 0.0, 1.0)) * 57.3 + 6.0) / 72.0, 0.0, 1.0)), 3.2);
+	sky = mix(sky, mix(g_sky_mid.rgb * 0.94, g_sun_col.rgb, 0.35 + 0.65 * cl.r), smoothstep(0.15, 0.9, cl.a) * 0.62);
+	col = mix(col, sky, clamp(fr * 1.05 + 0.05, 0.0, 0.88));
+	// the path of the sun, broken into little stars
+	float path = pow(max(dot(normalize(vec3(r.x, r.y * 0.8, r.z)), g_sun_dir), 0.0), 26.0);
+	float star = n2.a * n1.r + n1.b * n2.r;
+	col += g_sun_col.rgb * smoothstep(0.62, 0.80, star * (0.62 + 0.62 * path)) * (0.15 + path) * calm * light;
+	// foam: a soft lip at the shore and lines that wander outwards
+	float edge = 1.0 - clamp(d / 0.70, 0.0, 1.0);
+	float wave = 0.5 + 0.5 * sin(d * 13.0 - t * 1.25 + n1.a * 5.0);
+	float fm = smoothstep(0.55, 0.66, edge * 0.80 + n2.b * 0.34) * step(0.001, edge);
+	fm = max(fm, smoothstep(0.80, 0.92, wave) * smoothstep(0.42, 0.56, n2.b * 0.6 + edge * 0.55) * edge * 0.85);
+	// rings around whoever wades or swims
 	float hd = length(wp.xz - g_hero.xz); float up = step(abs(wp.y - g_hero.y - 0.7), 0.75);
 	float wob = n2.r * 0.35 + 0.05 * sin(atan(wp.x - g_hero.x, wp.z - g_hero.z) * 5.0 + t * 2.0);
 	fm = max(fm, up * (smoothstep(0.10, 0.02, abs(hd - 0.52 - wob * 0.5)) + 0.65 * smoothstep(0.07, 0.01, abs(hd - 0.95 - 0.12 * sin(t * 1.7) - wob * 0.6)) * smoothstep(0.35, 0.6, n1.b + 0.15)));
 	float strm = length(fl);
-	fm = max(fm, smoothstep(0.66, 0.74, n1.b * 0.6 + n2.b * 0.5) * clamp(strm - 0.4, 0.0, 1.0) * 0.8);
-	col = mix(col, vec3(0.96, 1.0, 1.0) * mix(1.0, 0.45, g_night), fm * 0.9);
+	fm = max(fm, smoothstep(0.62, 0.74, n1.b * 0.6 + n2.b * 0.5) * clamp(strm - 0.4, 0.0, 1.0) * 0.8);
+	col = mix(col, vec3(0.96, 1.0, 1.0) * mix(1.0, 0.45, g_night), fm * 0.88);
 	col += col * fx_light(wp, n);
 	ALBEDO = toon_fog(col, wp, CAMERA_POSITION_WORLD);
-	ALPHA = clamp(0.42 + d * 0.55 + fr * 0.4 + fm, 0.0, 0.96) * smoothstep(0.0, 0.05, d);
+	ALPHA = clamp(0.30 + d * 0.60 + fr * 0.5 + fm, 0.0, 0.97) * smoothstep(0.0, 0.06, d);
 }

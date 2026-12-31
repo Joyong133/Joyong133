@@ -22,13 +22,17 @@ var _cap: Label3D
 var _dots: Array[MeshInstance3D] = []
 var headset: Headset
 static var _keep := []          # files that stay in memory, so that nothing is read from storage in the middle of play
+static var _keep_land := []     # the same for the land around the hero
+static var _kept := ""
+static var next := {}           # set before the scene starts again: land to go to, and whether play goes on there at once
 
 func _ready() -> void:
 	G.main = self; get_tree().set_auto_accept_quit(true); Engine.time_scale = 1.0; G.paused = false; G.foes.clear(); Zone.live.clear(); Shot.live.clear(); Rock.live.clear(); Hit.seen.clear(); G.hud = null; G.quest = null; G.hero = null
-	var known := G.load_save(true); var x := Headset.find(); var kind := ""; var mode := "free"; G.vr = x != null
+	var known := G.load_save(true); var x := Headset.find(); var kind := ""; var mode := "free"; G.vr = x != null; var to := next; next = {}; var place: String = to.get("land", G.saved_land())
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("bot="): kind = q.trim_prefix("bot=")
-		if q.begins_with("play="): mode = q.trim_prefix("play=")
+		if q.begins_with("play="): mode = q.trim_prefix("play="); if mode in ["free", "new"] and to.is_empty(): place = "l1"
+		if q.begins_with("land=") and to.is_empty(): place = q.trim_prefix("land=")
 		if q == "stereo=1": G.vr = Headset.stand_in(get_viewport())
 		if q.begins_with("xrscale=") and x: x.render_target_size_multiplier = float(q.trim_prefix("xrscale="))
 	rig = Rig.new(); G.rig = rig; add_child(rig); rig.free = true; rig.cover(1.0)
@@ -40,30 +44,35 @@ func _ready() -> void:
 	for i in 5: var d := Ui.icon(G.ELEM[i].id, 0.10, Color.WHITE, G.ELEM[i].col.darkened(0.25), Color("fff3d0"), 126); d.position = Vector3((i - 2) * 0.16, -0.17, 0); _cap.add_child(d); _dots.append(d)
 	_progress(0.0)
 	for i in 3: _cap_at(); await get_tree().process_frame
-	await _fetch()
+	G.land = Land.make(place); await _fetch()
 	world = World.new(); G.world = world; add_child(world); await world.build(); apply(); _progress(0.72)
 	if kind != "":
 		bot = load("res://dev/%s.gd" % kind).new(); G.bot = true
-		if mode != "title": await begin(mode != "load", mode != "free")
+		if to.get("go", false): await begin(false, true)
+		elif mode != "title": await begin(mode != "load", mode != "free")
 		else: _title()
 		add_child(bot)
+	elif to.get("go", false): await begin(false, true)
 	else: _title()
 
 func _title() -> void:
-	world.set_hour(6.35); world.day_speed = 0.0; rig.stand(Vector3(-50.0, world.height(-50.0, 33.0) + 1.62, 33.0), Vector3(-8, 26, 8)); world.trees.refresh(rig.head(), rig.fwd())
+	world.day_speed = 0.0; _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2], G.land.view[3])
 	_cap.visible = false; title = Title.new(); add_child(title); title.place(1.9, 0.36); title.open(true); Sfx.music("title"); rig.fade(0.0, 1.4)
 	if not G.vr and not G.bot: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var fresh: bool = await title.chosen
 	await rig.fade(1.0, 0.8); title.queue_free(); title = null; Sfx.music("", 0.8); await begin(fresh, true)
+
+func _vista(y: float, to: Vector3, h: float) -> void:
+	world.set_hour(h); rig.stand(Vector3(G.land.view[0].x, y, G.land.view[0].y), to); world.trees.refresh(rig.head(), rig.fwd())
 
 func begin(fresh: bool, story: bool) -> void:
 	## build everything that depends on the save, then hand over to the player
 	_cap.text = "바람을 부르는 중…"; _cap.visible = true; _cap_at(); _progress(0.75); await get_tree().process_frame; await get_tree().process_frame
 	if fresh: G.reset()
 	else: G.load_save()
-	if G.bot and bot.has_method("prepare"): bot.prepare()
+	G.enter(G.land.id); Crew.ready(); if G.bot and bot.has_method("prepare"): bot.prepare()
 	G.st.begun = story; world.day_speed = World.DAY; world.set_hour(G.st.hour)
-	hero = Hero.new(); G.hero = hero; add_child(hero); hero.stam_max = Hero.breath(); hero.stam = hero.stam_max; hero.set_team(G.st.party)
+	hero = Hero.new(); G.hero = hero; add_child(hero); hero.stam_max = Hero.breath(); hero.stam = hero.stam_max; hero.set_team(Crew.row())
 	for n: String in hero.team: hero._model(n); await get_tree().process_frame
 	_progress(0.82)
 	var s: Array = world.marks.spawn; var p := Vector3(s[0], world.height(s[0], s[2]), s[2]); var y := deg_to_rad(s[3] + 180.0)
@@ -85,14 +94,21 @@ func apply() -> void:
 	## settings that need doing, not just reading
 	rig.first = G.opt.view == "first"; Sfx.volumes(); var q: int = G.opt.quality
 	var e := headset.ease if headset else 0
-	if world and world.grass: world.trees.quality = [0.62, 0.82, 1.0][q] * [1.0, 0.9, 0.8, 0.66][e]; world.grass.density = [0.45, 0.72, 1.0][q] * [1.0, 0.78, 0.58, 0.4][e]
+	if world and world.grass: world.trees.quality = [0.62, 0.82, 1.0][q] * [1.0, 0.9, 0.8, 0.66][e]; world.grass.density = [0.45, 0.72, 1.0][q] * [1.0, 0.78, 0.58, 0.4][e]; world.air.quality = [0.45, 0.8, 1.0][q] * [1.0, 0.9, 0.7, 0.5][e]
 	if G.vr: get_viewport().mesh_lod_threshold = [2.6, 2.0, 1.6][q] * [1.0, 1.3, 1.8, 2.6][e]
 	if hero: hero.first_person(rig.first)
 
-func to_title() -> void:
-	G.save(); await rig.fade(1.0, 0.6); Sfx.music("", 0.4); await get_tree().create_timer(0.4).timeout; playing = false
+func sail(k: String, name_ := "") -> void:
+	## to another land: the scene starts again there
+	G.paused = true; Sfx.play("warp"); await rig.fade(1.0, 0.9, Color(1, 1, 1)); Sfx.music("", 0.6); G.save(); G.enter(k); G.st.pos = []; hero.safe_pos = Vector3.ZERO; G.save(); _again({land = k, go = true})
+
+func _again(n: Dictionary) -> void:
+	playing = false; next = n
 	if G.quest: G.quest.queue_free(); G.quest = null
 	await get_tree().process_frame; await get_tree().process_frame; get_tree().reload_current_scene()
+
+func to_title() -> void:
+	G.save(); await rig.fade(1.0, 0.6); Sfx.music("", 0.4); await get_tree().create_timer(0.4).timeout; _again({land = G.land.id})
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: G.ctl.look += e.relative
@@ -137,17 +153,14 @@ func _music(dt: float) -> void:
 	_mood = 0.4; var p := hero.global_position; var hot := false
 	for f: Foe in G.foes: hot = hot or (f.alive() and not f.boss and f.state not in [Foe.IDLE, Foe.HOME, Foe.DEAD] and f._far < 32.0)
 	_fight = 5.0 if hot else _fight - 0.4
-	var d := Vector2(p.x, p.z); var night := world.night(); var land := "field"
-	if d.distance_to(Vector2(2, 8)) < 58.0: land = "village"
-	elif p.z > 150.0: land = "south"
-	elif d.distance_to(Vector2(26, -196)) < 105.0: land = "north"
-	elif p.x < -140.0: land = "west"
-	elif p.x > 112.0 and absf(p.z) < 110.0: land = "east"
-	Sfx.amb("wind", clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0); Sfx.amb("birds", 0.0 if night else (0.5 if p.y < 80.0 else 0.1)); Sfx.amb("night", 0.5 if night else 0.0); Sfx.amb("water", world.near_water(p)); Sfx.amb("bamboo", 0.55 if land == "east" else 0.0)
+	var night := world.night(); var air: Dictionary = G.land.air(p)
+	Sfx.amb("wind", clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0); Sfx.amb("birds", 0.0 if night else air.get("birds", 0.5) * (1.0 if p.y < 80.0 else 0.2)); Sfx.amb("night", 0.5 if night else 0.0); Sfx.amb("water", world.near_water(p))
+	for k: String in air:
+		if k != "birds": Sfx.amb(k, air[k])
 	if G.paused or Sfx.track in ["boss", "still", "ascend", "credits"]: return
-	if _fight > 0.0: Sfx.music("battle", 0.5)
-	elif dark or night: Sfx.music("night", 2.5)
-	else: Sfx.music(land, 2.5)
+	if _fight > 0.0: Sfx.music(G.land.battle(), 0.5)
+	elif dark or night: Sfx.music(G.land.night(), 2.5)
+	else: Sfx.music(G.land.music(p), 2.5)
 
 func slow(k: float, sec: float) -> void:
 	if wheel and wheel.open: return
@@ -170,9 +183,9 @@ func defeated() -> void:
 func travel(k: String) -> void:
 	## to a lit shrine
 	if not playing or G.paused or not hero.alive(): return
-	G.paused = true; Fx.swap(hero.global_position, G.ELEM[Sotdae.INFO[k][2]].col); Sfx.play("warp"); await rig.fade(1.0, 0.45, Color(1, 1, 1))
-	var s: Vector3 = places.sotdae[k].global_position; var c := Vector3(2, 0, 8) - s; c.y = 0; c = c.normalized() * 4.2; var p := s + c; p.y = Props.top(p.x, p.z, s.y + 2.0); hero.teleport(p, atan2(-c.x, -c.z)); rig.snap_to(p, hero.face); world.trees.refresh(rig.head(), rig.fwd()); G.paused = false; calm = 3.0; await get_tree().create_timer(0.15).timeout
-	Fx.swap(p, G.ELEM[Sotdae.INFO[k][2]].col); await rig.fade(0.0, 0.6, Color(1, 1, 1))
+	G.paused = true; Fx.swap(hero.global_position, G.ELEM[G.land.shrines[k][2]].col); Sfx.play("warp"); await rig.fade(1.0, 0.45, Color(1, 1, 1))
+	var s: Vector3 = places.sotdae[k].global_position; var c := Vector3(G.land.middle.x, 0, G.land.middle.y) - s; c.y = 0; c = c.normalized() * 4.2; var p := s + c; p.y = Props.top(p.x, p.z, s.y + 2.0); hero.teleport(p, atan2(-c.x, -c.z)); rig.snap_to(p, hero.face); world.trees.refresh(rig.head(), rig.fwd()); G.paused = false; calm = 3.0; await get_tree().create_timer(0.15).timeout
+	Fx.swap(p, G.ELEM[G.land.shrines[k][2]].col); await rig.fade(0.0, 0.6, Color(1, 1, 1))
 
 func arrange() -> void:
 	## the viewer has chosen a new front: pages that hang in the air come along
@@ -188,17 +201,19 @@ func _progress(k: float) -> void:
 
 func _fetch() -> void:
 	## read every file on other threads while the headset keeps drawing
-	if not _keep.is_empty(): return
-	var l := []; var n := 0
-	for d: String in ["world", "chars", "anim", "ui", "audio/sfx", "audio/music", "audio/amb"]:
+	var l := []; var n := 0; var own := "lands/" + G.land.id
+	if _kept != own: _keep_land.clear()
+	for d: String in ["world", "chars", "anim", "ui", "audio/sfx", "audio/music", "audio/amb", own]:
+		if (d == own and _kept == own) or (d != own and not _keep.is_empty()): continue
 		for f in ResourceLoader.list_directory("res://assets/" + d):
 			if f.get_extension() in ["png", "glb", "scn", "res", "ogg"]: l.append("res://assets/%s/%s" % [d, f])
 	for p: String in l: ResourceLoader.load_threaded_request(p)
 	while n < l.size():
 		var p: String = l[n]; var s := ResourceLoader.load_threaded_get_status(p)
 		if s == ResourceLoader.THREAD_LOAD_IN_PROGRESS: _progress(0.6 * n / l.size()); _cap_at() if G.vr and n < 2 else null; await get_tree().process_frame; continue
-		if s == ResourceLoader.THREAD_LOAD_LOADED: _keep.append(ResourceLoader.load_threaded_get(p))
+		if s == ResourceLoader.THREAD_LOAD_LOADED: (_keep_land if own in p else _keep).append(ResourceLoader.load_threaded_get(p))
 		n += 1
+	_kept = own
 
 func _warm() -> void:
 	## everything a fight may need is drawn once now: shaders get compiled here and not at the first blow
@@ -225,7 +240,7 @@ func caption(t: String, secs: float) -> void:
 
 const CREDITS := "하늘연\n다섯 기운의 섬\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n\n마을 사람들\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n그리고\n천 년을 받쳐 준 용\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\n주아체 · 고운돋움 · 연성체 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
 func credits() -> void:
-	Sfx.music("credits", 1.0); rig.stand(Vector3(-50.0, world.height(-50.0, 33.0) + 1.62, 33.0), Vector3(-8, 34, 8)); world.set_hour(18.2); world.trees.refresh(rig.head(), rig.fwd()); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
+	Sfx.music("credits", 1.0); _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2] + Vector3(0, 8, 0), 18.2); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
 	var f := rig.flat(); var o := rig.head() + f * 3.0; var h := CREDITS.count("\n") * 0.105 + 1.0; var t := 0.0; await rig.fade(0.0, 1.5)
 	while t < 1.0:
 		l.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), o + Vector3(0, lerpf(-1.5, h + 1.0, t), 0)); await get_tree().process_frame; t += get_process_delta_time() / (46.0 if not G.ctl.on("act") and not G.ctl.on("atk") else 9.0)

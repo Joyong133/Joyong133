@@ -49,6 +49,6 @@ void fragment() {
 	cc += g_sun_col.rgb * 0.10 * s6 * c.r;
 	cc = mix(cc, fogc, clamp(c.g * 0.30 + hz * 0.45, 0.0, 1.0));
 	col = mix(col, cc, c.a * in_);
-	ALBEDO = col;
+	ALBEDO = grade(col);
 	ALPHA = 1.0;
 }

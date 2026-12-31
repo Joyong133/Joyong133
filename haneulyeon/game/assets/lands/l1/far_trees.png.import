@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://du0j5ikprrqb6"
+path.bptc="res://.godot/imported/far_trees.png-3bc7873c775d4c4dab729705f4c6146b.bptc.ctexarray"
+path.astc="res://.godot/imported/far_trees.png-3bc7873c775d4c4dab729705f4c6146b.astc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/lands/l1/far_trees.png"
+dest_files=["res://.godot/imported/far_trees.png-3bc7873c775d4c4dab729705f4c6146b.bptc.ctexarray", "res://.godot/imported/far_trees.png-3bc7873c775d4c4dab729705f4c6146b.astc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=16
+slices/vertical=11

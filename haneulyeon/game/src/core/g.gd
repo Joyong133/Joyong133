@@ -17,6 +17,7 @@ const ELEM := [
 	{id = "water", ko = "수", name = "물", col = Color("62a8ff"), deep = Color("2247a8")}]
 const PHYS := -1
 
+var land: Land                  # where the hero is
 var world: World
 var hero: Hero
 var rig: Rig
@@ -36,7 +37,25 @@ func _ready() -> void:
 	reset()
 
 func reset() -> void:
-	st = {flags = {}, quest = {main = 0, side = {}, track = "main"}, chests = [], seeds = [], lit = [], party = ["hani"], lvl = 1, exp = 0, coin = 0, food = 3, pos = [], hour = 8.5, time = 0.0, foes_down = 0, races = {}}
+	st = {flags = {}, quest = {main = 0, side = {}, track = "main"}, chests = [], seeds = [], lit = [], party = ["hani"], lvl = 1, exp = 0, coin = 0, food = 3, pos = [], hour = 8.5, time = 0.0, foes_down = 0, races = {}, land = "l1", lands = {}, joined = {}, front = {}}
+
+const LOCAL := {chests = [], seeds = [], lit = [], pos = [], quest = {main = 0, side = {}, track = "main"}}       # what every land keeps for itself
+
+func enter(k: String) -> void:
+	## the state of the land the hero leaves is put aside, that of the other one taken out
+	if st.land != k:
+		var a := {}
+		for q: String in LOCAL: a[q] = st[q]
+		var b: Dictionary = st.lands.get(k, {}); st.lands[st.land] = a; st.lands.erase(k); st.land = k
+		for q: String in LOCAL: st[q] = b[q] if b.has(q) else LOCAL[q].duplicate(true)
+	if land == null or land.id != k: land = Land.make(k)
+
+func state(k: String) -> Dictionary: return st if st.land == k else st.lands.get(k, {})
+func finished(k: String) -> bool: return int(state(k).get("quest", {}).get("side", {}).get("main", 0)) >= 99
+func all_seeds() -> int:
+	var n: int = st.seeds.size()
+	for k: String in st.lands: n += st.lands[k].seeds.size()
+	return n
 
 func flag(k: String) -> bool:
 	return st.flags.get(k, false)
@@ -59,6 +78,9 @@ func saved_game() -> bool:
 	## the file may hold nothing but settings
 	return _read().get("st", {}).get("begun", false)
 
+func saved_land() -> String:
+	var k: String = _read().get("st", {}).get("land", "l1"); return k if Land.known(k) else "l1"
+
 func save() -> void:
 	if hero and st.get("begun", false):
 		var p: Vector3 = hero.safe_pos; st.pos = [p.x, p.y, p.z]
@@ -77,7 +99,8 @@ func load_save(only_opt := false) -> bool:
 	reset()
 	for k in d.st: st[k] = d.st[k]
 	for k in ["forge", "offer", "breath", "vigor"]: st[k] = int(st.get(k, 0))
-	st.seeds = Array(st.seeds).map(func(x): return int(x)); st.chests = Array(st.chests).map(func(x): return int(x))
+	for d2: Dictionary in [st] + st.lands.values():
+		for k in ["seeds", "chests"]: d2[k] = Array(d2.get(k, [])).map(func(x): return int(x))
 	st.lvl = int(st.lvl); st.exp = int(st.exp); st.coin = int(st.coin); st.food = int(st.food); st.quest.main = int(st.quest.main)
 	return true
 

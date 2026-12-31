@@ -14,6 +14,7 @@ varying vec3 wn;
 varying vec3 wp;
 varying float there;              // 0 = has made room
 varying flat float layer;
+varying flat float soft;           // 1 = turns towards the viewer
 varying flat vec4 own;            // colour of one corner: keeps thin, edge-on cards from running to black
 
 void vertex() {
@@ -24,7 +25,28 @@ void vertex() {
 	float g = g_time * 1.25 + dot(w.xz, vec2(0.10, 0.07));
 	float gust = 0.55 + 0.45 * sin(g * 0.37 + w.x * 0.02);
 	vec3 off = vec3(sin(g + w.y * 0.35) + 0.45 * sin(g * 2.7 + w.z * 1.3), 0.30 * sin(g * 2.1 + w.x * 1.7), 0.7 * cos(g * 0.83 + w.y * 0.3) + 0.35 * sin(g * 3.1 + w.x * 1.1));
-	if (layer < 63.5) off += vec3(sin(g * 4.3 + w.y * 5.0 + UV.x * 2.5), sin(g * 3.7 + w.x * 5.0 + UV.y * 2.0), 0.0) * 0.22;
+	float size = (UV2.x - layer) * 8.0;
+	bool gone = false;
+	soft = 0.0;
+	if (layer < 63.5 && size > 0.03) {          // a bunch of leaves that turns towards the viewer: every corner arrives in the middle and is moved out here
+		vec3 mid = w;
+		vec3 f = normalize(g_eye - mid);
+		float back = dot(wn, f);
+		gone = back < -0.42;                     // on the far side of the crown
+		float a = fract(sin(dot(VERTEX.xz, vec2(12.9898, 78.233)) + VERTEX.y * 3.17) * 43758.5453) * 6.2831853 + 0.10 * sin(g * 1.9 + mid.y * 2.0) * UV2.y;
+		vec3 t0 = normalize(cross(wn, abs(wn.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 b0 = cross(t0, wn);
+		vec3 h = (wn + f) / max(1.0 + back, 0.15);
+		vec3 t = t0 - h * dot(f, t0); vec3 b = b0 - h * dot(f, b0);
+		int k = VERTEX_ID & 3;
+		vec2 q = vec2((k == 1 || k == 2) ? 0.5 : -0.5, k >= 2 ? 0.5 : -0.5);
+		q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+		vec3 d = (t * q.x + b * q.y) * (layer > 2.5 && layer < 3.5 ? vec3(1.0, 0.62, 1.0) : vec3(1.0));
+		w += d * size * length(MODEL_MATRIX[0].xyz);
+		wn = normalize(wn + d * 0.62);           // rounded: the bunch takes light like a small ball
+		soft = 1.0;
+	}
+	if (layer < 63.5 && soft < 0.5) off += vec3(sin(g * 4.3 + w.y * 5.0 + UV.x * 2.5), sin(g * 3.7 + w.x * 5.0 + UV.y * 2.0), 0.0) * 0.22;
 	w += off * UV2.y * gust * 0.16;
 	wp = w;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
@@ -37,9 +59,10 @@ void vertex() {
 			vec3 b = g_hero.xyz + vec3(0.0, 1.2, 0.0) - g_eye;
 			float d = distance(w, g_eye + b * clamp(dot(w - g_eye, b) / max(dot(b, b), 0.01), 0.0, 1.0));
 			there *= smoothstep(r - 1.3, r, d);
-			if (d < r - 3.4) POSITION = vec4(0.0, 0.0, -2.0, 1.0);        // long gone: nothing to fill
+			if (d < r - 3.4) gone = true;        // long gone: nothing to fill
 		}
 	}
+	if (gone) POSITION = vec4(0.0, 0.0, -2.0, 1.0);
 }
 
 void fragment() {
@@ -54,16 +77,16 @@ void fragment() {
 	if (!solid) {
 		float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * 262144.0));
 		cut *= clamp((t.a * (1.0 + lod * 0.20) - 0.46) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
-		vec3 g = cross(dFdx(wp), dFdy(wp)); cut *= smoothstep(0.12, 0.34, abs(dot(g, v)) / max(length(g), 1e-9));      // cards seen edge-on melt away
-		grain = (t.g - 0.74) * 0.35;
+		if (soft < 0.5) { vec3 g = cross(dFdx(wp), dFdy(wp)); cut *= smoothstep(0.12, 0.34, abs(dot(g, v)) / max(length(g), 1e-9)); }      // cards seen edge-on melt away
+		grain = (t.g - 0.74) * 0.55;
 	}
 	vec4 tint = clamp(COLOR, own * 0.55, min(own * 1.6 + 0.02, vec4(1.0)));
 	vec3 a = t.rgb * tint.rgb * 1.25;
 	float ndl = dot(n, g_sun_dir) + grain;
-	float lit = (solid ? smoothstep(-0.06, 0.16, ndl) : smoothstep(-0.10, 0.22, ndl)) * smoothstep(0.25, 0.75, tint.a);
-	vec3 shade = g_shade_col.rgb * mix(0.80, 1.06, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.35 + 0.35 * n.y);
-	vec3 as = mix(a, a * a * 1.3, 0.30);
-	vec3 col = mix(as * shade, a * g_sun_col.rgb * mix(0.94, 1.10, smoothstep(0.2, 0.9, ndl)), lit);
+	float lit = (solid ? smoothstep(-0.10, 0.30, ndl) : smoothstep(-0.16, 0.40, ndl)) * smoothstep(0.12, 0.80, tint.a);
+	vec3 shade = g_shade_col.rgb * mix(0.76, 1.06, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.35 + 0.35 * n.y);
+	vec3 as = mix(a, a * a * 1.3, 0.34);
+	vec3 col = mix(as * shade, a * g_sun_col.rgb * mix(0.96, 1.14, smoothstep(0.25, 0.95, ndl)), lit);
 	float back = solid ? 0.0 : pow(clamp(dot(-v, g_sun_dir), 0.0, 1.0), 3.0);        // sun shining through
 	col += a * a * back * g_sun_col.rgb * tint.a * 0.55;
 	col += a * fx_light(wp, n) * 1.5;

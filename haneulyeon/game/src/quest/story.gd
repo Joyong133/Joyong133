@@ -12,7 +12,7 @@ func list() -> Array:
 func P(k: String) -> Vector3: var a: Array = G.world.marks.npc[k]; return Vector3(a[0], a[1], a[2])
 func S(k: String) -> Vector3: var a: Array = G.world.marks.sotdae[k]; return Vector3(a[0], a[1], a[2])
 func at(x: float, z: float) -> Vector3: return Vector3(x, G.world.height(x, z), z)
-func has(n: String) -> bool: return n in G.hero.team
+func has(n: String) -> bool: return n in G.st.party
 signal _never                    # a tale whose world is gone waits for this and ends with it
 func sec(t: float) -> void:
 	if not is_inside_tree(): await _never
@@ -45,15 +45,15 @@ func scene(k: String, words: Array, others := []) -> void:
 	while _busy: await frame()
 	_busy = true; var n: Npc = Npc.by[k]; var l := others.duplicate()
 	for w: Array in words: if w[0] != k and w[0] != "hani" and not w[0] in l: l.append(w[0])
-	l = l.filter(func(x): return Roster.WHO.has(x) and (x in G.hero.team or Npc.by.has(x)))
+	l = l.filter(func(x): return Roster.WHO.has(x) and (x in G.st.party or Npc.by.has(x)))
 	await G.main.talk.stage(n, l, true, "hani"); await G.main.talk.say(words); await G.main.talk.close(); _busy = false
 
 func lit(k: String) -> void:
 	while not k in G.st.lit: await sec(0.15)
 
 func join(n: String) -> void:
-	if n in G.st.party: G.hero.set_team(G.st.party); return
-	G.st.party.append(n); G.main.places.dismiss(n); G.hero.set_team(G.st.party); var i: Dictionary = Roster.WHO[n]; Sfx.jingle("join"); G.hud.toast("%s 합류" % i.ko, "%s  ·  %s의 기운" % [i.title, G.ELEM[i.el].name], G.ELEM[i.el].id, 4.0); G.save()
+	if n in G.st.party: Crew.meet(n); G.hero.set_team(Crew.row()); return
+	Crew.meet(n); G.main.places.dismiss(n); G.hero.set_team(Crew.row()); var i: Dictionary = Roster.WHO[n]; Sfx.jingle("join"); G.hud.toast("%s 합류" % i.ko, "%s  ·  %s의 기운" % [i.title, G.ELEM[i.el].name], G.ELEM[i.el].id, 4.0); G.save()
 
 func band_up(band: Array, p: Vector3, r := 3.0, lvl := 0) -> Array:
 	var L := maxi(lvl, G.st.lvl); var l := []
@@ -479,7 +479,7 @@ func _smith() -> void:
 		else: await tk.line("beomsoe", "쇠는 외상이 안 돼! 엽전부터 벌어 와.", "")
 
 func _star() -> void:
-	var tk: Talk = G.main.talk; var used: int = G.st.get("offer", 0); var n: int = G.st.seeds.size() - used * 5
+	var tk: Talk = G.main.talk; var used: int = G.st.get("offer", 0); var n: int = G.all_seeds() - used * 5
 	if not q.line("hunjang").done: await tk.line("hunjang", "나무는 불을 낳고, 불은 흙을 낳고… 외웠느냐?", ""); return
 	if n < 5: await tk.line("hunjang", "별씨가 다섯 개 모이면 다시 오거라.  (지금 %d개)" % n, "smile"); return
 	var i: int = await tk.ask("hunjang", "별씨 다섯 개의 빛을 어디에 쓰겠느냐?", ["숨을 길게  ·  기력 +12", "몸을 튼튼히  ·  체력 +6%", "더 모아서 올게요"])

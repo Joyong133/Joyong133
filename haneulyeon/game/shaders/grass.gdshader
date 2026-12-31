@@ -35,7 +35,10 @@ void vertex() {
 	vec3 base = textureLod(t_col, uv, 1.0).rgb;
 	float lit = m.a;
 	vec3 a;
-	if (kind < 0.5) a = base * mix(0.80, 1.22 + 0.22 * INSTANCE_CUSTOM.z, t) + vec3(0.05, 0.05, 0.0) * t;
+	if (kind < 0.5) {
+		float roll = smoothstep(0.35, 1.0, sin(g * 0.45 + o.x * 0.02 + 0.6)) * 0.10;          // light runs over the meadow with the wind
+		a = base * (mix(0.93, 1.10, t) + (INSTANCE_CUSTOM.z - 0.42) * 0.16 * t + roll * t) + vec3(0.030, 0.034, 0.004) * t;
+	}
 	else if (kind < 1.5) a = mix(base * 0.85, COLOR.rgb, clamp(t * 1.6 - 0.2, 0.0, 1.0));
 	else a = mix(base * 0.8, COLOR.rgb, COLOR.a) ;
 	vec3 as = mix(a, a * a * 1.5, 0.30);

@@ -59,7 +59,7 @@ func _head(t: String, sub := "") -> void:
 # ------------------------------------------------------------------ 지도
 func _map() -> void:
 	const M := 860.0
-	var fr := Panel.new(); fr.add_theme_stylebox_override("panel", style(Color(0, 0, 0, 0.3), 12, Ui.GOLD, 3, 0)); put(body, fr, 10, 8, M + 8, M + 8); fr.clip_contents = true; var im := img(load(Ui.DIR + "map.png"), M); im.custom_minimum_size = Vector2(M, M); put(fr, im, 4, 4, M, M)
+	var fr := Panel.new(); fr.add_theme_stylebox_override("panel", style(Color(0, 0, 0, 0.3), 12, Ui.GOLD, 3, 0)); put(body, fr, 10, 8, M + 8, M + 8); fr.clip_contents = true; var im := img(load(G.land.path("map.png")), M); im.custom_minimum_size = Vector2(M, M); put(fr, im, 4, 4, M, M)
 	var uv := func(p: Vector3) -> Vector2: return Vector2((p.x + 320.0) / 640.0, (p.z + 320.0) / 640.0) * M
 	var spot := func(p: Vector3, ic: String, s: float, c: Color) -> TextureRect:
 		var o: Vector2 = uv.call(p); for d: Vector2 in [Vector2(2, 3)]: var b := img(pic(ic), s, Color(0.05, 0.06, 0.12, 0.8)); put(im, b, o.x - s * 0.5 + d.x, o.y - s * 0.5 + d.y)
@@ -79,10 +79,10 @@ func _map() -> void:
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.set_meta("shrine", k); b.pressed.connect(func(): pick_ = k; Sfx.ui("next"); show_tab(0)); put(im, b, o.x - 32, o.y - 32, 64, 64)
 	var h := G.hero; var a: TextureRect = spot.call(h.global_position, "arrow", 40.0, Color("8fe8ff")); a.pivot_offset = Vector2(20, 20); a.rotation = -h.face
 	# right column
-	var x := M + 46.0; put(body, lab("다섯 기운의 섬", 50, Ui.CREAM, "title"), x, 70); put(body, lab("솟대 %d / 5     별씨 %d / %d" % [G.st.lit.size(), G.st.seeds.size(), Places.SEEDS], 28, Ui.GOLD), x, 140)
+	var x := M + 46.0; put(body, lab(G.land.ko, 50, Ui.CREAM, "title"), x, 70); put(body, lab("솟대 %d / %d     별씨 %d / %d" % [G.st.lit.size(), G.land.shrines.size(), G.st.seeds.size(), G.land.seeds], 28, Ui.GOLD), x, 140)
 	put(body, lab("보물함 %d / %d" % [G.st.chests.size(), G.main.places.chests.size()], 28, Ui.GOLD), x, 180)
 	if pick_ != "":
-		var s: Sotdae = G.main.places.sotdae[pick_]; var i: Array = Sotdae.INFO[pick_]; put(body, img(pic(G.ELEM[s.el].id), 120, G.ELEM[s.el].col), x, 270); put(body, lab(i[1], 46, Ui.CREAM, "title"), x + 140, 276); put(body, lab(i[0], 30, Color(0.80, 0.86, 0.96)), x + 142, 340)
+		var s: Sotdae = G.main.places.sotdae[pick_]; var i: Array = G.land.shrines[pick_]; put(body, img(pic(G.ELEM[s.el].id), 120, G.ELEM[s.el].col), x, 270); put(body, lab(i[1], 46, Ui.CREAM, "title"), x + 140, 276); put(body, lab(i[0], 30, Color(0.80, 0.86, 0.96)), x + 142, 340)
 		if s.lit: put(body, btn("이곳으로 가기", 38, func(): _go(pick_), true, "sotdae"), x, 420, 420, 92)
 		else: put(body, lab("아직 불이 꺼져 있다.\n직접 찾아가 불을 밝히면\n언제든 이곳으로 올 수 있다.", 30, Color(0.80, 0.84, 0.92), "body"), x, 420)
 	else: put(body, lab("불을 밝힌 솟대를 고르면\n그곳으로 바로 갈 수 있다.", 32, Color(0.80, 0.84, 0.92), "body"), x, 290)
@@ -138,7 +138,7 @@ func _no_figure() -> void:
 # ------------------------------------------------------------------ 가방
 func _bag() -> void:
 	_head("가방", "엽전 %d냥" % G.st.coin); var y := 112.0; var x := 24.0; var h := G.hero
-	var l := [["food", "약과", "먹으면 모두의 체력이 절반쯤 돌아온다.", "%d개" % G.st.food, Color("ffdf9e")], ["seed", "별씨", "다섯 개를 모아 훈장 어른께 가져가자.", "%d / %d" % [G.st.seeds.size(), Places.SEEDS], Color("ffe36a")], ["forge", "벼린 무기", "범쇠에게 엽전을 주고 더 벼릴 수 있다.", "%d단" % G.st.get("forge", 0), Color("cfe0ff")], ["stamina", "숨", "달리기, 벽 타기, 연 타기에 쓰는 기력.", "%d" % h.stam_max, Color("bff0a8")], ["heart", "몸", "별빛으로 튼튼해진 만큼.", "+%d%%" % (6 * G.st.get("vigor", 0)), Color("ff9a9a")], ["kite", "방패연", "하늬의 손에서 천 번을 난 연.", "", Color("fff0d0")]]
+	var l := [["food", "약과", "먹으면 모두의 체력이 절반쯤 돌아온다.", "%d개" % G.st.food, Color("ffdf9e")], ["seed", "별씨", "다섯 개를 모아 훈장 어른께 가져가자.", "%d / %d" % [G.st.seeds.size(), G.land.seeds], Color("ffe36a")], ["forge", "벼린 무기", "범쇠에게 엽전을 주고 더 벼릴 수 있다.", "%d단" % G.st.get("forge", 0), Color("cfe0ff")], ["stamina", "숨", "달리기, 벽 타기, 연 타기에 쓰는 기력.", "%d" % h.stam_max, Color("bff0a8")], ["heart", "몸", "별빛으로 튼튼해진 만큼.", "+%d%%" % (6 * G.st.get("vigor", 0)), Color("ff9a9a")], ["kite", "방패연", "하늬의 손에서 천 번을 난 연.", "", Color("fff0d0")]]
 	if G.st.flags.get("charm", false): l.append(["eye", "별씨 부적", "지도에 별씨가 반짝인다.", "", Color("ffe36a")])
 	if G.st.flags.get("ended", false): l.append(["wind", "용의 바람", "이름을 부르면 서쪽에서 바람이 분다.", "", Color("a8f0e0")])
 	for q: Array in l:

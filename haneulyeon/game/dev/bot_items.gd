@@ -39,7 +39,7 @@ func run() -> void:
 		if not fit: faults.append("star %d at %s is inside something" % [s.id, p.snapped(Vector3.ONE * 0.1)])
 		elif open_side(p - Vector3(0, 1.0, 0)) < 2: faults.append("star %d at %s is walled in" % [s.id, p.snapped(Vector3.ONE * 0.1)])
 		elif p.y - g > 40.0 and Wind.at(p - Vector3(0, 6, 0)) <= 0.0: faults.append("star %d floats %.0f m above the ground" % [s.id, p.y - g])
-	check("stars", faults.is_empty() and n == Places.SEEDS, "%d stars\n     %s" % [n, "\n     ".join(faults)]); faults = []
+	check("stars", faults.is_empty() and n == G.land.seeds, "%d stars\n     %s" % [n, "\n     ".join(faults)]); faults = []
 	var s0: Seed = Seed.all[0]; var had: int = G.st.seeds.size(); h.teleport(s0.global_position - Vector3(0, 1.1, 0), 0.0); await wait(0.6); check("a star is taken", G.st.seeds.size() == had + 1, G.st.seeds)
 	n = 0
 	for p: Pick in pl.picks:

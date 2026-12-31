@@ -56,7 +56,7 @@ var fps_: Label3D
 
 func _ready() -> void:
 	root = Node3D.new(); add_child(root)
-	mini = Ui.quad(0.34, 0.34, Ui.mat("ui_mini", {map = load(Ui.DIR + "map.png")}, 60)); _at(mini, -29.0, 13.5)
+	mini = Ui.quad(0.34, 0.34, Ui.mat("ui_mini", {map = load(G.land.path("map.png"))}, 60)); _at(mini, -29.0, 13.5)
 	marks = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = 24; mm.visible_instance_count = 0; marks.multimesh = mm; marks.material_override = Ui.mat("ui_marks", {atlas = load(Ui.DIR + "icons.png")}, 62); marks.extra_cull_margin = 0.5; mini.add_child(marks)
 	q_box = Node3D.new(); _at(q_box, -29.0, 5.6)
 	q_icon = Ui.icon("quest", 0.052, Color("ffd257")); q_box.add_child(q_icon); q_icon.position = Vector3(-0.27, 0, 0)

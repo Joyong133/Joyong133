@@ -24,7 +24,7 @@ func _ready() -> void:
 func tick(dt: float) -> void:
 	var c := G.ctl; var h := G.hero; _clk += dt
 	if not open and c.hit("wheel") and not G.paused and h.alive() and h.team.size() > 1 and h.state != Hero.BUSY:
-		open = true; _m = Vector2.ZERO; pick = Roster.ORDER.find(h.cur); Engine.time_scale = 0.12; G.main._slow_t = 0.0; Sfx.ui("open"); _show(); _refresh()
+		open = true; _m = Vector2.ZERO; pick = Roster.WHO[h.cur].el; Engine.time_scale = 0.12; G.main._slow_t = 0.0; Sfx.ui("open"); _show(); _refresh()
 	if open:
 		var v := c.move
 		if not G.vr and not G.bot: _m = (_m + c.look * 0.01).limit_length(1.0); v = Vector2(_m.x, -_m.y) if v.length() < 0.3 else v; c.look = Vector2.ZERO
@@ -32,7 +32,7 @@ func tick(dt: float) -> void:
 			var i := posmod(roundi(atan2(v.x, v.y) / (TAU / 5.0)), 5)
 			if i != pick: pick = i; _refresh(); Sfx.ui("move"); G.rumble("left", 0.2, 0.04)
 		if not c.on("wheel"):
-			open = false; Engine.time_scale = 1.0; var n: String = Roster.ORDER[pick]
+			open = false; Engine.time_scale = 1.0; var n: String = Crew.front(pick)
 			if n in h.team and n != h.cur and h.swap(n): G.rumble("left", 0.4, 0.08)
 			elif n != h.cur: Sfx.ui("no")
 		c.move = Vector2.ZERO
@@ -49,9 +49,9 @@ func _where() -> void:
 var _anchor := Transform3D()
 
 func _refresh() -> void:
-	var h := G.hero; disc.material_override.set_shader_parameter("pick", pick); var n: String = Roster.ORDER[pick]; var has := n in h.team
+	var h := G.hero; disc.material_override.set_shader_parameter("pick", pick); var n: String = Crew.front(pick); var has := n in h.team
 	for i in 5:
-		var q: String = Roster.ORDER[i]; var ok: bool = q in h.team; var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (G.ELEM[i].col if i == pick else Color.WHITE) if ok else Color(0.35, 0.4, 0.5))
+		var q: String = Crew.front(i); var ok: bool = q in h.team; var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (G.ELEM[i].col if i == pick else Color.WHITE) if ok else Color(0.35, 0.4, 0.5))
 	name_.text = Roster.WHO[n].ko if has else "?"; name_.modulate = Color(G.ELEM[pick].col).lerp(Color.WHITE, 0.45)
 	var t: String = "%s의 기운" % G.ELEM[pick].name
 	if has and h.hp[n] <= 0.0: t = "쓰러졌다"

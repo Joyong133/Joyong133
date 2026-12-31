@@ -1,8 +1,8 @@
 """Set dressing that belongs to this island: camps, waystones, lantern lines, floating islets, the island rim."""
 from kit import *
 from arch import rock, lantern, pot, RED
-from flora import ico, tree
-from terrain import noise, rim_radius
+from flora import ico, tree, leaves
+from ground import noise
 
 ELEM = dict(earth='#f2c23c', wood='#3fae86', fire='#e2492f', metal='#e9edf2', water='#3a66c4')
 
@@ -151,41 +151,68 @@ def camp(seed=0, n=2):
     return K
 
 
-def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plate=0.):
-    """floating rock with a grassy top. returns kit and a height function for the top"""
-    v, f = ico(3 if R < 16 else 4)
+def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plate=0., rock_=('#a7999b', '#fff1da'), vines=('#6fa14a', '#8dba57', '#5b8f45'), turf=MOSS):
+    """floating rock with a grassy top, ledges, hanging points and creepers. returns kit and a height function for the top"""
     r = np.random.default_rng(seed)
     o = r.random(2) * 100
-    th = np.arctan2(v[:, 2], v[:, 0])
-    lob = 1 + .13 * np.sin(3 * th + o[0]) + .08 * np.sin(5 * th + o[1])
+    n = 36 if R < 16 else 72
+    th = np.linspace(0, 2 * np.pi, n + 1)[:-1]
+    c, s = np.cos(th), np.sin(th)
+    lob = 1 + .13 * np.sin(3 * th + o[0]) + .08 * np.sin(5 * th + o[1]) + .03 * np.sin(11 * th + o[0])
 
     def top(x, z):
         y = (noise(x * .11 + o[0], z * .11 + o[1], 5) * .055 + noise(x * .3 + o[1], z * .3, 6) * .012) * R + .02 * R
         return y if not plate else lerp(.3, y * .5 + .3, smooth(plate, plate + 3, np.hypot(x, z)))
-    rad = np.sqrt(np.maximum(1 - v[:, 1] ** 2, 0))
-    p = np.zeros_like(v)
-    up_ = v[:, 1] >= 0
-    q = np.where(up_, rad ** .72, rad ** .86)
-    p[:, 0], p[:, 2] = v[:, 0] / np.maximum(rad, 1e-6) * q * lob * R, v[:, 2] / np.maximum(rad, 1e-6) * q * lob * R
-    edge = smooth(.84, 1., q)
-    y1 = top(p[:, 0], p[:, 2]) * (1 - edge * .4) - edge * .05 * R
-    t = np.clip(-v[:, 1], 0, 1)
-    y2 = -depth * R * (t ** .75) * (.86 + .22 * noise(p[:, 0] * 2.2 / R + o[0], p[:, 2] * 2.2 / R + o[1], 7)) - .05 * R
-    p[:, 1] = np.where(up_, y1, y2)
-    k = np.where(up_, 0, 1) * (1 + .16 * np.sin(p[:, 1] * 6 / R + noise(p[:, 0] * 3 / R, p[:, 2] * 3 / R, 8) * 3))
-    s = np.where(up_, 1, .86 + .14 * k)
-    p[:, 0] *= s
-    p[:, 2] *= s
     K = Kit()
-    fu = v[f][:, :, 1].mean(1) > .02
-    n = noise(p[:, 0] * .16, p[:, 2] * .16, 9)[:, None] * .5 + .5
-    c = lerp(hexc(grass[0]), hexc(grass[1]), np.clip(n, 0, 1))
-    K.add((p, f[fu]), MOSS, np.ones(3) * .5 + c * .75, 70)
-    K.add((p, f[~fu]), ROCK, lerp(hexc('#8f7f7c'), hexc('#ffecd0'), np.clip((p[:, 1:2] / (depth * R) + 1.0) * 1.1, 0, 1)), 34, scale=5.)
+    P = []
+    for q in (.02, .28, .52, .72, .86, .95, 1.0, 1.035, 1.03):
+        x, z = c * lob * R * q, s * lob * R * q
+        e = smooth(.84, 1., q)
+        P.append(np.stack([x, top(x, z) * (1 - e * .4) - e * .05 * R - (.0, .10, .42)[max(0, (q > 1.) + (len(P) == 8))], z], 1))
+    P = np.array(P)
+    m = up(loft(P, True))
+    k = noise(m.v[:, 0] * .16, m.v[:, 2] * .16, 9)[:, None] * .5 + .5
+    K.add(m, turf, np.ones(3) * .5 + lerp(hexc(grass[0]), hexc(grass[1]), np.clip(k, 0, 1)) * .75, 70)
+    # rock below: ledges, narrower and narrower
+    rows = [(.0, .99), (.05, .955), (.13, 1.0), (.17, .90), (.29, .885), (.33, .74), (.47, .715), (.51, .55), (.66, .52), (.71, .34), (.85, .29), (1., .02)]
+    lip = top(c * lob * R, s * lob * R) * .6
+    B = []
+    for t, q in rows:
+        w = 1 + noise(c * 2.2 + o[0], s * 2.2 + t * 4., 7) * .13 + noise(c * 6 + o[1], s * 6 + t * 9., 8) * .06
+        rr = lob * R * q * (w if t else 1)
+        y = -.05 * R - t * depth * R * (1 + .20 * noise(c * 1.6 + o[1], s * 1.6 + o[0], 12)) + (noise(c * 5, s * 5 + t * 7, 13) * .03 * R if t else -.012 * R) + lip * (1 - t) ** 2
+        B.append(np.stack([c * rr, y if t < 1 else np.full(n, y.mean()), s * rr], 1))
+    m = flip(up(loft(np.array(B), True)))
+    n_ = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]])
+    if (m.v[m.f].mean(1)[:, [0, 2]] * n_[:, [0, 2]]).sum() < 0:
+        m = flip(m)
+    tone = lambda y: lerp(hexc(rock_[0]), hexc(rock_[1]), np.clip(y / (depth * R) + 1.05, 0, 1) ** 1.3) * (1 + .07 * np.sin(y * 9 / R + o[0]))
+    K.add(m, ROCK, tone(m.v[:, 1:2]), 32, scale=5.)
+    for i in range(6 if R < 16 else 14):            # points that hang from the underside
+        a, q = i * 2.4 + o[0], R * (.18 + .50 * r.random())
+        L_, w = R * (.30 + .40 * r.random()), R * (.10 + .07 * r.random())
+        y0 = -depth * R * (1.02 - q / R) ** .8 * .86
+        g = lath([(.0, .5 * L_), (w * 1.1, .4 * L_), (w, 0), (w * .74, -.24 * L_), (w * .52, -.30 * L_), (w * .34, -.70 * L_), (.02, -L_)], 7)
+        g.v = g.v * (1 + noise(g.v[:, 0] * 2 + i * 9, g.v[:, 1] * 1.4 + g.v[:, 2] * 2, 14)[:, None] * [.25, .06, .25]) + [np.cos(a) * q, y0, np.sin(a) * q]
+        K.add(g, ROCK, tone(g.v[:, 1:2]), 30, scale=5.)
+    if vines:                                       # creepers over the edge
+        for i in range(int(R * 2.6)):
+            a = i * 2.39996 + o[1]
+            j = np.interp(a % (2 * np.pi), th, np.arange(n))
+            b = lob[int(j) % n] * R
+            L_ = R * (.12 + .42 * r.random() ** 1.6)
+            m_ = max(4, int(L_ / .30))
+            t = np.linspace(0, 1, m_)
+            x, z = np.cos(a), np.sin(a)
+            y = lip[int(j) % n] - .05 * R - L_ * t + .1
+            out = b * 1.03 + .12 - .07 * b * np.clip(t * 2, 0, 1) * (R * .05 < 1)
+            p = np.stack([x * out + np.sin(t * 5 + i) * .10, y, z * out + np.cos(t * 4 + i) * .10], 1)
+            d = np.stack([x * .35 + np.sin(np.arange(m_) * 2.2 + i) * .8 * -z, np.full(m_, -.85), z * .35 + np.sin(np.arange(m_) * 2.2 + i) * .8 * x], 1)
+            leaves(K, p, d, np.tile([[x, .35, z]], (m_, 1)), .95 * (1.1 - .5 * t), list(vines), 'leaf', seed * 31 + i, wind=t * .8, tip=.10)
     return K, top
 
 
-def rim(height):
+def rim(height, rim_radius):
     """rock wall and hanging underside of the main island"""
     n = 300
     th = np.linspace(0, 2 * np.pi, n + 1)[:-1]

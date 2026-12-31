@@ -9,7 +9,7 @@ func prepare() -> void:
 	## test state: from=main:7,south:2  party=hani,mujin  lvl=4  lit=centre,south  flags=regions,ember3
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("from="): for q in a.trim_prefix("from=").split(","): G.st.quest.side[q.get_slice(":", 0)] = int(q.get_slice(":", 1))
-		if a.begins_with("party="): G.st.party = Array(a.trim_prefix("party=").split(","))
+		if a.begins_with("party="): G.st.party = Array(a.trim_prefix("party=").split(",")); G.st.joined = {l1 = G.st.party.filter(func(n): return n != "hani")}
 		if a.begins_with("lvl="): G.st.lvl = int(a.trim_prefix("lvl="))
 		if a.begins_with("lit="): G.st.lit = Array(a.trim_prefix("lit=").split(","))
 		if a.begins_with("flags="): for q in a.trim_prefix("flags=").split(","): G.st.flags[q] = true

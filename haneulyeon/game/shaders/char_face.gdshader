@@ -47,6 +47,6 @@ void fragment() {
 	col += skin * smoothstep(0.66, 0.82, fr) * smoothstep(-0.2, 0.6, ndl) * (a * 0.5 + 0.08) * g_sun_col.rgb * 0.5;
 	col += a * fx_light(wp, n) * 1.4;
 	col += a * eye * (0.10 + eye_glow);
-	col = toon_fog(col, wp, CAMERA_POSITION_WORLD);
+	col = fog_only(col, wp, CAMERA_POSITION_WORLD);
 	ALBEDO = mix(col, flash_col.rgb, flash_col.a);
 }

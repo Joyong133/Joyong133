@@ -2,7 +2,7 @@ class_name Trees extends Node3D
 ## Near plants are instanced per kind and detail level, distant trees come from merged blocks that hide the ones drawn here.
 
 const CELL := 32.0
-const LOW := ["bush_", "mushroom", "reeds", "lotus"]
+const LOW := ["bush_", "mushroom", "reeds", "lotus", "low_"]
 var names: PackedStringArray
 var kind: PackedInt32Array
 var pos: PackedVector3Array
@@ -13,14 +13,17 @@ var buf: Array = []
 var cnt: PackedInt32Array
 var r0: PackedFloat32Array
 var r1: PackedFloat32Array
-var quality := 1.0
+var _big: Array[MeshInstance3D] = []         # the great tree, near and further away
+var quality := 1.0:
+	set(v):
+		quality = v
+		if _big.size() == 2: _big[0].visibility_range_end = 45.0 * v; _big[1].visibility_range_begin = 45.0 * v; _big[1].visibility_range_end = 150.0 * v
 var _queue: Array = []
 var _c := Vector3.ZERO
 var _f := Vector3.FORWARD
 var _far: ShaderMaterial
 var giant: Array = []
-# leaves of a tree at size 1: middle, half height, radius
-const CROWN := {bamboo = [7.9, 5.4, 3.0], ginkgo = [6.3, 5.4, 4.3], maple = [4.2, 3.1, 4.5], maple2 = [4.2, 3.1, 4.5], persimmon = [3.6, 1.8, 3.0], pine = [5.0, 3.3, 4.0], plum = [3.4, 2.3, 3.5], poplar = [5.6, 4.9, 2.8], willow = [3.2, 3.6, 3.6], zelk = [5.3, 3.4, 4.9]}
+var crown := {}              # leaves of a tree at size 1: middle, half height, radius
 const REACH := 6.0
 var _crown: Array = []       # per kind, null for low plants
 var _slots: Array = []       # trees that make room for the view: [index, radius now, seconds to stay, place]
@@ -28,8 +31,8 @@ var _look := 0.0
 var _cut := true
 
 func build(w: World) -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/inst.json"))
-	_far = w.mat_far; giant = d.giant
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(G.land.path("inst.json")))
+	_far = w.mat_far; giant = d.giant; crown = d.crown
 	for i in 4: _slots.append([-1, 0.0, 0.0, Vector3(0, -1000, 0)])
 	for n: String in d.names:
 		names.append(n)
@@ -43,18 +46,18 @@ func build(w: World) -> void:
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = m
 			mi.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 400, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi); row.append(m)
-		mm.append(row); _crown.append(CROWN.get(n.rsplit("_", true, 1)[0]))
+		mm.append(row); _crown.append(crown.get(n.rsplit("_", true, 1)[0]))
 	for e: Array in d.at:
 		var i := kind.size()
 		kind.append(int(e[0])); pos.append(Vector3(e[1], e[2], e[3])); scl.append(e[4])
 		var c := Vector2i(floori(e[1] / CELL), floori(e[3] / CELL))
 		if not cells.has(c): cells[c] = PackedInt32Array()
 		cells[c].append(i)
-	for q in 3:
+	for q in 2:
 		var mi := MeshInstance3D.new(); mi.mesh = w.plants["giant_0_%d" % q]
 		mi.position = Vector3(d.giant[0], d.giant[1], d.giant[2]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_begin = [0.0, 45.0, 150.0][q]; mi.visibility_range_end = [45.0, 150.0, 0.0][q]
-		add_child(mi)
+		add_child(mi); _big.append(mi)
+	quality = quality
 
 func follow(eye: Vector3, fwd: Vector3) -> void:
 	if _queue.is_empty():
@@ -87,7 +90,7 @@ func open_view(eye: Vector3, hero: Vector3, dt: float) -> void:
 					var p := pos[i]; var c: Array = _crown[kind[i]]; var s := scl[i]; var far := Vector2(p.x - m.x, p.z - m.z).length()
 					if far < c[2] * s + half and _through(p, c, s, eye, hero): hits.append([far, i, p])
 			var gp := Vector3(giant[0], giant[1], giant[2])
-			if _through(gp, [14.4, 8.8, 11.6], 1.0, eye, hero): hits.append([0.0, -2, gp])
+			if _through(gp, crown.giant, 1.0, eye, hero): hits.append([0.0, -2, gp])
 		hits.sort_custom(func(a, b): return a[0] < b[0])
 		for h: Array in hits.slice(0, 4):
 			var free := -1

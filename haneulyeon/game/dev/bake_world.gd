@@ -1,24 +1,25 @@
 extends SceneTree
-# dev only: godot --headless --path game --script res://dev/bake_world.gd -- <work dir>   raw arrays from tools/worldgen/bake.py -> engine resources
+# dev only: godot --headless --path game --script res://dev/bake_world.gd -- <work dir> <land>   raw arrays from tools/worldgen/bake.py -> engine resources in assets/lands/<land>; "props" instead of a land: the shared things in assets/world
 const N := 513
 const G := 1.25
 var dir := ""
+var to := ""
 
 func _init():
-	dir = OS.get_cmdline_user_args()[0]
+	dir = OS.get_cmdline_user_args()[0]; to = OS.get_cmdline_user_args()[1]
 	var t := Time.get_ticks_msec()
-	DirAccess.make_dir_recursive_absolute("res://assets/world")
-	if "props" in OS.get_cmdline_user_args(): _plants("props"); quit(); return
+	if to == "props": to = "res://assets/world/"; _plants("props"); quit(); return
+	to = "res://assets/lands/%s/" % to; DirAccess.make_dir_recursive_absolute(to)
 	_static()
 	print("static ", Time.get_ticks_msec() - t)
-	_plants("plants"); _plants("props")
+	_plants("plants")
 	print("plants ", Time.get_ticks_msec() - t)
 	_terrain()
 	print("terrain ", Time.get_ticks_msec() - t)
 	_heights()
 	_sun()
 	for f in ["markers", "inst"]:
-		DirAccess.copy_absolute(dir + "/" + f + ".json", ProjectSettings.globalize_path("res://assets/world/%s.json" % f))
+		DirAccess.copy_absolute(dir + "/" + f + ".json", ProjectSettings.globalize_path(to + f + ".json"))
 	quit()
 
 func _read(n: String) -> Array:
@@ -36,8 +37,6 @@ func _arrays(b: PackedByteArray, m: Dictionary) -> Array:
 	a[Mesh.ARRAY_COLOR] = _sl(b, m.c).to_color_array()
 	a[Mesh.ARRAY_INDEX] = _sl(b, m.f).to_int32_array()
 	return a
-
-const FAR := 172.0                     # block centre distance beyond which trees turn into plain clumps
 
 func _mesh(a: Array, lod: bool) -> ArrayMesh:
 	var im := ImporterMesh.new()
@@ -67,13 +66,12 @@ func _static():
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if m.has("tier") and int(m.tier) > 0:
 			mi.visibility_range_end = 135.0 if int(m.tier) == 1 else 62.0
-		if nm.begins_with("f_"): mi.visibility_range_end = FAR
-		if nm.begins_with("g_"): mi.visibility_range_begin = FAR
+		if nm.begins_with("f_"): mi.custom_aabb = mi.mesh.get_aabb().grow(float(m.hw))            # trees on the horizon: corners are opened by the shader
 		if m.has("xf"):
 			var x: Array = m.xf
 			mi.transform = Transform3D(Vector3(x[0],x[1],x[2]), Vector3(x[3],x[4],x[5]), Vector3(x[6],x[7],x[8]), Vector3(x[9],x[10],x[11]))
 		_add(root, mi, nm)
-	_save(root, "res://assets/world/static.scn"); _save(col, "res://assets/world/collision.scn")
+	_save(root, to + "static.scn"); _save(col, to + "collision.scn")
 
 func _plants(what: String):
 	var r := _read(what); var root := Node3D.new(); root.name = what.capitalize()
@@ -84,6 +82,8 @@ func _plants(what: String):
 		if String(m.name).ends_with("_c"): continue
 		var a := _arrays(r[0], m)
 		if card.has(m.name):               # stem and leaves in one piece: solid parts have 64 added to their texture layer
+			while a[Mesh.ARRAY_VERTEX].size() % 4 != 0:             # the shader tells the corners of a card by the number of the vertex
+				a[Mesh.ARRAY_VERTEX].append(Vector3.ZERO); a[Mesh.ARRAY_NORMAL].append(Vector3.UP); a[Mesh.ARRAY_TEX_UV].append(Vector2.ZERO); a[Mesh.ARRAY_TEX_UV2].append(Vector2.ZERO); a[Mesh.ARRAY_COLOR].append(Color.WHITE)
 			var b := _arrays(r[0], card[m.name]); var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]; var n0: int = a[Mesh.ARRAY_VERTEX].size(); var f: PackedInt32Array = b[Mesh.ARRAY_INDEX]
 			for i in u.size(): u[i].x += 64.0
 			for i in f.size(): f[i] += n0
@@ -91,7 +91,7 @@ func _plants(what: String):
 			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]: a[k].append_array(b[k])
 		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "cards" if card.has(m.name) else "solid", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); _add(root, mi, m.name)
-	_save(root, "res://assets/world/%s.scn" % what)
+	_save(root, to + what + ".scn")
 
 func _terrain():
 	var h := FileAccess.get_file_as_bytes(dir + "/h513.bin").to_float32_array()
@@ -131,23 +131,23 @@ func _terrain():
 		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = base
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], lods)
 		var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _add(root, mi, "T_%d_%d" % [cx, cz])
-	_save(root, "res://assets/world/terrain.scn")
+	_save(root, to + "terrain.scn")
 	var hs := h.duplicate()
 	for i in hs.size():
 		if rim[i] < 0.2: hs[i] = NAN
 	var shp := HeightMapShape3D.new(); shp.map_width = N; shp.map_depth = N; shp.map_data = hs
-	ResourceSaver.save(shp, "res://assets/world/ground_shape.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(shp, to + "ground_shape.res", ResourceSaver.FLAG_COMPRESS)
 
 func _heights():
 	var im := Image.create_from_data(1024, 1024, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes(dir + "/h1024.bin")); im.convert(Image.FORMAT_RH)
-	ResourceSaver.save(im, "res://assets/world/height.res", ResourceSaver.FLAG_COMPRESS)
-	ResourceSaver.save(Image.create_from_data(80, 80, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(dir + "/tiles.bin")), "res://assets/world/tiles.res")
+	ResourceSaver.save(im, to + "height.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(Image.create_from_data(80, 80, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(dir + "/tiles.bin")), to + "tiles.res")
 	im = Image.create_from_data(N, N, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes(dir + "/w513.bin"))
-	ResourceSaver.save(im, "res://assets/world/water.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(im, to + "water.res", ResourceSaver.FLAG_COMPRESS)
 
 func _sun():
-	var im := Image.load_from_file(ProjectSettings.globalize_path("res://assets/world/ground_light.png"))
+	var im := Image.load_from_file(ProjectSettings.globalize_path(to + "ground_light.png"))
 	im.convert(Image.FORMAT_RGB8); im.resize(512, 512, Image.INTERPOLATE_BILINEAR)
 	var d := im.get_data(); var o := PackedByteArray(); o.resize(512 * 512)
 	for i in o.size(): o[i] = d[i * 3]
-	print("sunmap ", ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, o), "res://assets/world/sunmap.res", ResourceSaver.FLAG_COMPRESS))
+	print("sunmap ", ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, o), to + "sunmap.res", ResourceSaver.FLAG_COMPRESS))

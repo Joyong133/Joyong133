@@ -1,15 +1,25 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
-// Island ground. col = painted colour; nrm = normal xz + rock mask; light = sun, occlusion, grass
+// Ground of a land. col = growth (grass, snow, sand); soil = left half bare earth, right half rock; nrm = normal xz + rock mask; light = sun, occlusion, bare earth.
+// Growth, earth and rock meet along crisp edges that follow the brush strokes of the detail layers.
 uniform sampler2D t_col : source_color, filter_linear_mipmap;
+uniform sampler2D t_soil : source_color, filter_linear;
 uniform sampler2D t_nrm : filter_linear_mipmap;
 uniform sampler2D t_light : filter_linear_mipmap;
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 layers = vec3(16.0, 17.0, 8.0);      // growth, earth, rock
+uniform float glint = 0.0;                        // snow and sand sparkle
 varying vec3 wp;
+varying vec3 soil;
+varying vec3 stone;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec2 uv = clamp(wp.xz / 640.0 + 0.5, 0.004, 0.996);
+	soil = textureLod(t_soil, vec2(uv.x * 0.5, uv.y), 0.0).rgb;
+	stone = textureLod(t_soil, vec2(uv.x * 0.5 + 0.5, uv.y), 0.0).rgb;
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 }
 
 void fragment() {
@@ -18,24 +28,40 @@ void fragment() {
 	vec3 li = texture(t_light, uv).rgb;
 	vec3 n; n.xz = nr.rg * 2.0 - 1.0; n.y = sqrt(max(1.0 - dot(n.xz, n.xz), 0.02));
 	n = normalize(n);
-	vec3 a = texture(t_col, uv).rgb;
 	float dist = length(CAMERA_POSITION_WORLD - wp);
 	float near = clamp(1.0 - dist / 90.0, 0.0, 1.0);
-	float rock = nr.b;
-	float g = texture(tex, vec3(wp.xz * 0.30, 16.0)).r;
-	float s = texture(tex, vec3(wp.xz * 0.36, 17.0)).r;
-	float d = mix(s, g, li.b) * 2.0;
-	a *= mix(1.0, d * 0.62 + 0.38, near * (1.0 - rock));
-	if (rock > 0.02) {
-		vec2 w = abs(n.xz); w /= max(w.x + w.y, 0.001);
-		vec3 r = texture(tex, vec3(wp.zy * vec2(0.23, -0.23), 8.0)).rgb * w.x + texture(tex, vec3(wp.xy * vec2(0.23, -0.23), 8.0)).rgb * w.y;
-		a = mix(a, a * r * 2.05, rock * 0.85);
+	vec3 a = texture(t_col, uv).rgb;
+	float g = texture(tex, vec3(wp.xz * 0.30, layers.x)).r;
+	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
+	a *= mix(1.0, g * 1.5 + 0.25, near) * (0.86 + broad * 0.28);
+	float w = mix(0.30, 0.07, near);
+	float bare = smoothstep(0.5 - w, 0.5 + w, li.b + (0.5 - g) * 0.85 * near);
+	if (bare > 0.004) {
+		float s = texture(tex, vec3(wp.xz * 0.27, layers.y)).r;
+		vec3 e = soil * mix(1.0, s * 1.7 + 0.15, near) * (0.90 + broad * 0.20);
+		e *= 1.0 - 0.22 * near * smoothstep(0.98, 0.55, bare);              // the turf stands a little higher than the way
+		a = mix(a, e, bare);
+	}
+	if (nr.b > 0.02) {
+		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
+		vec3 r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), layers.z)).rgb * k.y;
+		if (near > 0.35) {             // close by, the same chisel marks once more in small
+			vec3 q = texture(tex, vec3(wp.zy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.y;
+			r *= mix(vec3(1.0), 0.42 + q * 1.02, smoothstep(0.35, 0.85, near));
+		}
+		float h = dot(r, vec3(0.34)) - 0.50;
+		float rk = smoothstep(0.5 - w * 1.4, 0.5 + w * 1.4, nr.b + (h * 1.3 + (0.5 - g) * 0.5) * mix(0.35, 1.0, near));
+		a = mix(a, stone * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk);
 	}
 	float ndl = dot(n, g_sun_dir);
 	float lit = smoothstep(0.02, 0.30, ndl) * smoothstep(0.34, 0.66, li.r);
 	vec3 shade = g_shade_col.rgb * mix(0.82, 1.04, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.30 + 0.30 * n.y);
 	vec3 as = mix(a, a * a * 1.5, 0.30) * mix(vec3(0.62, 0.60, 0.76), vec3(1.0), li.g);
 	vec3 col = mix(as * shade, a * g_sun_col.rgb * mix(0.93, 1.07, smoothstep(0.2, 0.95, ndl)) * mix(0.86, 1.0, li.g), lit);
+	if (glint > 0.0) {
+		vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
+		col += g_sun_col.rgb * glint * near * lit * smoothstep(0.90, 0.99, fract(g * 7.0 + dot(v, vec3(3.1, 5.3, 2.7)))) * (1.0 - bare) * 0.5;
+	}
 	col += a * fx_light(wp, n) * 1.5;
 	ALBEDO = toon_fog(col, wp, CAMERA_POSITION_WORLD);
 }

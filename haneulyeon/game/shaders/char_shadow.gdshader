@@ -25,6 +25,6 @@ void vertex() {
 
 void fragment() {
 	if (hgt < -0.02) discard;
-	ALBEDO = toon_fog(tint.rgb, wp, CAMERA_POSITION_WORLD);
+	ALBEDO = fog_only(tint.rgb, wp, CAMERA_POSITION_WORLD);
 	ALPHA = strength * (1.0 - smoothstep(2.5, 6.0, hgt));
 }

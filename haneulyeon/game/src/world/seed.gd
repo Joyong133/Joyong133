@@ -18,5 +18,5 @@ func tick(dt: float) -> void:
 	if global_position.distance_to(G.hero.chest()) < 1.45: _take()
 func _take() -> void:
 	gone = true; G.st.seeds.append(id); Sfx.play("seed", global_position); Fx.motes(global_position, Color("ffe08a"), 5, 1.2, 0.14, 1.8, -0.2); Fx.light(global_position, Color("ffe08a"), 6.0, 0.6); G.rumble("both", 0.4, 0.15)
-	G.hud.feed("seed", "별씨 %d / %d" % [G.st.seeds.size(), Places.SEEDS], Color("ffe08a")); G.main.gain_exp(12); G.note.emit("seed", id); G.save()
+	G.hud.feed("seed", "별씨 %d / %d" % [G.st.seeds.size(), G.land.seeds], Color("ffe08a")); G.main.gain_exp(12); G.note.emit("seed", id); G.save()
 	var tw := create_tween(); tw.set_parallel(); tw.tween_property(self, "scale", Vector3.ONE * 0.05, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN); tw.tween_property(self, "global_position", G.hero.chest(), 0.35); await tw.finished; queue_free()

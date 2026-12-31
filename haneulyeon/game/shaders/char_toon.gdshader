@@ -66,7 +66,7 @@ void fragment() {
 	col += a * fx_light(wp, n) * 1.6;
 	col = mix(col, a * 1.35 + glow_col.rgb * 0.45, glow);
 	col += aura.rgb * aura.a * (smoothstep(0.35, 0.95, fr) * 0.9 + 0.12);
-	col = toon_fog(col, wp, CAMERA_POSITION_WORLD);
+	col = fog_only(col, wp, CAMERA_POSITION_WORLD);
 	col = mix(col, flash_col.rgb, flash_col.a);
 	ALBEDO = col;
 }
