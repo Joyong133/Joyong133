@@ -1,0 +1,173 @@
+{
+"name": "eunbyeol",
+"springs": [
+{
+"name": "pep0",
+"root": "pep0_0",
+"end": "pep0_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "pep1",
+"root": "pep1_0",
+"end": "pep1_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "pep2",
+"root": "pep2_0",
+"end": "pep2_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "pep3",
+"root": "pep3_0",
+"end": "pep3_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "pep4",
+"root": "pep4_0",
+"end": "pep4_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "pep5",
+"root": "pep5_0",
+"end": "pep5_2",
+"stiffness": 1.4,
+"drag": 0.5,
+"gravity": 0.4,
+"collide": "legs"
+},
+{
+"name": "goreum0",
+"root": "goreum0_0",
+"end": "goreum0_3",
+"stiffness": 0.55,
+"drag": 0.45,
+"gravity": 0.8
+},
+{
+"name": "goreum1",
+"root": "goreum1_0",
+"end": "goreum1_3",
+"stiffness": 0.55,
+"drag": 0.45,
+"gravity": 0.8
+},
+{
+"name": "tailL",
+"root": "tailL_0",
+"end": "tailL_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.7
+},
+{
+"name": "tailR",
+"root": "tailR_0",
+"end": "tailR_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.7
+},
+{
+"name": "pouch",
+"root": "pouch_0",
+"end": "pouch_3",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "nori",
+"root": "nori_0",
+"end": "nori_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "bob30",
+"root": "bob30_0",
+"end": "bob30_2",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.3
+},
+{
+"name": "bob75",
+"root": "bob75_0",
+"end": "bob75_2",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.3
+},
+{
+"name": "bob285",
+"root": "bob285_0",
+"end": "bob285_2",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.3
+},
+{
+"name": "bob330",
+"root": "bob330_0",
+"end": "bob330_2",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.3
+},
+{
+"name": "sideR",
+"root": "sideR_0",
+"end": "sideR_4",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.5
+},
+{
+"name": "sideL",
+"root": "sideL_0",
+"end": "sideL_4",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.5
+},
+{
+"name": "earR",
+"root": "earR_0",
+"end": "earR_5",
+"stiffness": 1.5,
+"drag": 0.35,
+"gravity": 0.35
+},
+{
+"name": "earL",
+"root": "earL_0",
+"end": "earL_5",
+"stiffness": 1.5,
+"drag": 0.35,
+"gravity": 0.35
+}
+]
+}

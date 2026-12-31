@@ -26,8 +26,7 @@ class Glb:
                 out = np.frombuffer(self.bin, dt, cnt * nc, off).reshape(cnt, nc).copy()
             else:
                 raw = np.frombuffer(self.bin, np.uint8, st * (cnt - 1) + dt.itemsize * nc, off)
-                idx = (np.arange(cnt)[:, None] * st + np.arange(dt.itemsize * nc)[None]).ravel()
-                out = raw[idx].tobytes()
+                out = raw[(np.arange(cnt)[:, None] * st + np.arange(dt.itemsize * nc)[None]).ravel()].tobytes()
                 out = np.frombuffer(out, dt).reshape(cnt, nc).copy()
         else:
             out = np.zeros((cnt, nc), dt)

@@ -1,0 +1,257 @@
+{
+"name": "mujin",
+"springs": [
+{
+"name": "slvL0",
+"root": "slvL0_0",
+"end": "slvL0_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "slvL1",
+"root": "slvL1_0",
+"end": "slvL1_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "slvL2",
+"root": "slvL2_0",
+"end": "slvL2_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "slvR0",
+"root": "slvR0_0",
+"end": "slvR0_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "slvR1",
+"root": "slvR1_0",
+"end": "slvR1_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "slvR2",
+"root": "slvR2_0",
+"end": "slvR2_2",
+"stiffness": 0.25,
+"drag": 0.5,
+"gravity": 1.2
+},
+{
+"name": "robe0",
+"root": "robe0_0",
+"end": "robe0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe1",
+"root": "robe1_0",
+"end": "robe1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe2",
+"root": "robe2_0",
+"end": "robe2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe3",
+"root": "robe3_0",
+"end": "robe3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe4",
+"root": "robe4_0",
+"end": "robe4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe5",
+"root": "robe5_0",
+"end": "robe5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe6",
+"root": "robe6_0",
+"end": "robe6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe7",
+"root": "robe7_0",
+"end": "robe7_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "dapFR0",
+"root": "dapFR0_0",
+"end": "dapFR0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapFR1",
+"root": "dapFR1_0",
+"end": "dapFR1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapFL0",
+"root": "dapFL0_0",
+"end": "dapFL0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapFL1",
+"root": "dapFL1_0",
+"end": "dapFL1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapB0",
+"root": "dapB0_0",
+"end": "dapB0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapB1",
+"root": "dapB1_0",
+"end": "dapB1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dapB2",
+"root": "dapB2_0",
+"end": "dapB2_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dae0",
+"root": "dae0_0",
+"end": "dae0_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.8,
+"collide": "legs"
+},
+{
+"name": "dae1",
+"root": "dae1_0",
+"end": "dae1_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.8,
+"collide": "legs"
+},
+{
+"name": "cord0",
+"root": "cord0_0",
+"end": "cord0_3",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.9,
+"collide": "legs"
+},
+{
+"name": "cord1",
+"root": "cord1_0",
+"end": "cord1_3",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.9,
+"collide": "legs"
+},
+{
+"name": "pony",
+"root": "pony_0",
+"end": "pony_4",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.6,
+"collide": "back"
+},
+{
+"name": "sideR",
+"root": "sideR_0",
+"end": "sideR_3",
+"stiffness": 0.9,
+"drag": 0.4,
+"gravity": 0.4
+},
+{
+"name": "sideL",
+"root": "sideL_0",
+"end": "sideL_3",
+"stiffness": 0.9,
+"drag": 0.4,
+"gravity": 0.4
+},
+{
+"name": "gatkkeun",
+"root": "gatkkeun_0",
+"end": "gatkkeun_3",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5
+}
+]
+}

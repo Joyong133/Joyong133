@@ -1,0 +1,84 @@
+{
+"name": "halmae",
+"springs": [
+{
+"name": "goreum0",
+"root": "goreum0_0",
+"end": "goreum0_2",
+"stiffness": 0.6,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "goreum1",
+"root": "goreum1_0",
+"end": "goreum1_2",
+"stiffness": 0.6,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "chima0",
+"root": "chima0_0",
+"end": "chima0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima1",
+"root": "chima1_0",
+"end": "chima1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima2",
+"root": "chima2_0",
+"end": "chima2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima3",
+"root": "chima3_0",
+"end": "chima3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima4",
+"root": "chima4_0",
+"end": "chima4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima5",
+"root": "chima5_0",
+"end": "chima5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima6",
+"root": "chima6_0",
+"end": "chima6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+}
+]
+}

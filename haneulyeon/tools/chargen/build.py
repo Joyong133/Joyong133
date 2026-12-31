@@ -148,6 +148,9 @@ class Char:
         body.uv = np.vstack([p.uv for p in parts])
         body.ao = np.concatenate([p.ao for p in parts])
         body.n = np.vstack([p.n for p in parts])
+        # thighs sit a little deeper on screen so skirts and coats never show them through
+        legs = rig.names.index('LeftUpperLeg'), rig.names.index('RightUpperLeg')
+        body.push = smooth(.05, .5, body.W[:, legs[0]] + body.W[:, legs[1]])
         self.write(f'{out}/{self.name}.glb', body, hair, face)
         json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
         tri = [len(body.f), len(hair.f) if hair is not None else 0, len(face['f'])]
@@ -182,7 +185,7 @@ class Char:
                 m['morphs'] = {k: (dv, np.zeros_like(dv)) for k, dv in morphs.items()}
             me = w.mesh(name, [w.primitive(m, w.material(name))], morphs.keys() if morphs else None)
             nodes.append(w.node(name=name, mesh=me, skin=0))
-        col = lambda m: np.stack([m.ao, m.outline, np.zeros(len(m.v)), np.ones(len(m.v))], 1)
+        col = lambda m: np.stack([m.ao, m.outline, getattr(m, 'push', np.zeros(len(m.v))), np.ones(len(m.v))], 1)
         put('Body', dict(v=body.v, n=body.n, uv=body.uv, f=body.f, W=body.W, c=col(body)))
         if hair is not None:
             put('Hair', dict(v=hair.v, n=hair.n, uv=hair.st, f=hair.f, W=hair.W, c=col(hair)))

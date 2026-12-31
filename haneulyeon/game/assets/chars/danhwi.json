@@ -1,0 +1,111 @@
+{
+"name": "danhwi",
+"springs": [
+{
+"name": "rope0",
+"root": "rope0_0",
+"end": "rope0_3",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.9,
+"collide": "legs"
+},
+{
+"name": "rope1",
+"root": "rope1_0",
+"end": "rope1_3",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.9,
+"collide": "legs"
+},
+{
+"name": "panFR0",
+"root": "panFR0_0",
+"end": "panFR0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panFR1",
+"root": "panFR1_0",
+"end": "panFR1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panFL0",
+"root": "panFL0_0",
+"end": "panFL0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panFL1",
+"root": "panFL1_0",
+"end": "panFL1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panBR0",
+"root": "panBR0_0",
+"end": "panBR0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panBR1",
+"root": "panBR1_0",
+"end": "panBR1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panBL0",
+"root": "panBL0_0",
+"end": "panBL0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "panBL1",
+"root": "panBL1_0",
+"end": "panBL1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs"
+},
+{
+"name": "dugeonL",
+"root": "dugeonL_0",
+"end": "dugeonL_4",
+"stiffness": 0.45,
+"drag": 0.3,
+"gravity": 0.55
+},
+{
+"name": "dugeonR",
+"root": "dugeonR_0",
+"end": "dugeonR_4",
+"stiffness": 0.45,
+"drag": 0.3,
+"gravity": 0.55
+}
+]
+}

@@ -13,6 +13,9 @@ varying vec3 wp;
 void vertex() {
 	wn = mat3(MODEL_MATRIX) * NORMAL;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.xyz *= 1.0 + COLOR.b * 0.045 / max(length(vp.xyz), 0.05);   // legs give way to skirts
+	POSITION = PROJECTION_MATRIX * vp;
 }
 
 void fragment() {

@@ -1,0 +1,218 @@
+{
+"name": "seolha",
+"springs": [
+{
+"name": "skirt0",
+"root": "skirt0_0",
+"end": "skirt0_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt1",
+"root": "skirt1_0",
+"end": "skirt1_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt2",
+"root": "skirt2_0",
+"end": "skirt2_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt3",
+"root": "skirt3_0",
+"end": "skirt3_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt4",
+"root": "skirt4_0",
+"end": "skirt4_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt5",
+"root": "skirt5_0",
+"end": "skirt5_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt6",
+"root": "skirt6_0",
+"end": "skirt6_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt7",
+"root": "skirt7_0",
+"end": "skirt7_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt8",
+"root": "skirt8_0",
+"end": "skirt8_4",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "aprL",
+"root": "aprL_0",
+"end": "aprL_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.8,
+"collide": "legs"
+},
+{
+"name": "aprR",
+"root": "aprR_0",
+"end": "aprR_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.8,
+"collide": "legs"
+},
+{
+"name": "nori",
+"root": "nori_0",
+"end": "nori_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "hb25",
+"root": "hb25_0",
+"end": "hb25_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb62",
+"root": "hb62_0",
+"end": "hb62_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb96",
+"root": "hb96_0",
+"end": "hb96_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb264",
+"root": "hb264_0",
+"end": "hb264_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb298",
+"root": "hb298_0",
+"end": "hb298_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb335",
+"root": "hb335_0",
+"end": "hb335_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "hb360",
+"root": "hb360_0",
+"end": "hb360_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "himeR",
+"root": "himeR_0",
+"end": "himeR_3",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.4
+},
+{
+"name": "himeL",
+"root": "himeL_0",
+"end": "himeL_3",
+"stiffness": 1.0,
+"drag": 0.45,
+"gravity": 0.4
+},
+{
+"name": "ayam",
+"root": "ayam_0",
+"end": "ayam_3",
+"stiffness": 0.4,
+"drag": 0.35,
+"gravity": 0.9
+},
+{
+"name": "drimL",
+"root": "drimL_0",
+"end": "drimL_4",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.7,
+"collide": "back"
+},
+{
+"name": "drimR",
+"root": "drimR_0",
+"end": "drimR_4",
+"stiffness": 0.5,
+"drag": 0.4,
+"gravity": 0.7,
+"collide": "back"
+}
+]
+}

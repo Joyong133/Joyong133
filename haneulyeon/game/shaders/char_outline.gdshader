@@ -14,7 +14,9 @@ void vertex() {
 	float k = clamp(d * 0.55, 0.35, 5.0);
 	VERTEX += NORMAL * width * k * COLOR.g;
 	wp = w;
-	if (COLOR.g < 0.02) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.xyz *= 1.0 + COLOR.b * 0.045 / max(length(vp.xyz), 0.05);
+	POSITION = PROJECTION_MATRIX * vp;
 }
 
 void fragment() {

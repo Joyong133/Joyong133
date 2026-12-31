@@ -11,6 +11,34 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.055, 0.09, 0.13, 1)
 boot_splash/show_image=false
 
+[animation]
+
+warnings/check_invalid_track_paths=false
+warnings/check_angle_interpolation_type_conflicting=false
+
+[importer_defaults]
+
+texture={
+"compress/high_quality": true,
+"compress/mode": 2,
+"mipmaps/generate": true,
+"detect_3d/compress_to": 0
+}
+scene={
+"animation/import": false,
+"meshes/create_shadow_meshes": false,
+"meshes/generate_lods": true,
+"meshes/ensure_tangents": false,
+"meshes/light_baking": 0
+}
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=72
+common/max_physics_steps_per_frame=4
+3d/default_gravity=16.0
+
 [display]
 
 window/size/viewport_width=1280
@@ -22,12 +50,15 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
+mesh_lod/lod_change/threshold_pixels=2.0
+lights_and_shadows/directional_shadow/size=256
+lights_and_shadows/positional_shadow/atlas_size=0
 
 [shader_globals]
 
 g_sun_dir={
 "type": "vec3",
-"value": Vector3(-0.45, 0.72, -0.53)
+"value": Vector3(-0.5, 0.7, 0.51)
 }
 g_sun_col={
 "type": "color",
@@ -35,7 +66,7 @@ g_sun_col={
 }
 g_shade_col={
 "type": "color",
-"value": Color(0.72, 0.72, 0.86, 1)
+"value": Color(0.76, 0.74, 0.86, 1)
 }
 g_amb_col={
 "type": "color",
@@ -68,4 +99,24 @@ g_fx_col={
 g_night={
 "type": "float",
 "value": 0.0
+}
+g_sky_mid={
+"type": "color",
+"value": Color(0.55, 0.80, 0.95, 1)
+}
+g_sky_top={
+"type": "color",
+"value": Color(0.17, 0.43, 0.84, 1)
+}
+g_cloud_a={
+"type": "color",
+"value": Color(1, 1, 0.985, 1)
+}
+g_cloud_b={
+"type": "color",
+"value": Color(0.66, 0.75, 0.92, 1)
+}
+g_hero={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0.9)
 }

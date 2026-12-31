@@ -1,0 +1,29 @@
+{
+"name": "bobusang",
+"springs": [
+{
+"name": "goreum0",
+"root": "goreum0_0",
+"end": "goreum0_2",
+"stiffness": 0.6,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "goreum1",
+"root": "goreum1_0",
+"end": "goreum1_2",
+"stiffness": 0.6,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "beard",
+"root": "beard_0",
+"end": "beard_2",
+"stiffness": 1.3,
+"drag": 0.5,
+"gravity": 0.4
+}
+]
+}

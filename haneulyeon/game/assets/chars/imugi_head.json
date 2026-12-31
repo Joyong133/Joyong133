@@ -1,0 +1,21 @@
+{
+"name": "imugi_head",
+"springs": [
+{
+"name": "whiskL",
+"root": "whiskL_0",
+"end": "whiskL_4",
+"stiffness": 0.4,
+"drag": 0.3,
+"gravity": 0.15
+},
+{
+"name": "whiskR",
+"root": "whiskR_0",
+"end": "whiskR_4",
+"stiffness": 0.4,
+"drag": 0.3,
+"gravity": 0.15
+}
+]
+}
