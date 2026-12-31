@@ -151,7 +151,7 @@ def camp(seed=0, n=2):
     return K
 
 
-def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57')):
+def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plate=0.):
     """floating rock with a grassy top. returns kit and a height function for the top"""
     v, f = ico(3 if R < 16 else 4)
     r = np.random.default_rng(seed)
@@ -160,7 +160,8 @@ def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57')):
     lob = 1 + .13 * np.sin(3 * th + o[0]) + .08 * np.sin(5 * th + o[1])
 
     def top(x, z):
-        return (noise(x * .11 + o[0], z * .11 + o[1], 5) * .055 + noise(x * .3 + o[1], z * .3, 6) * .012) * R + .02 * R
+        y = (noise(x * .11 + o[0], z * .11 + o[1], 5) * .055 + noise(x * .3 + o[1], z * .3, 6) * .012) * R + .02 * R
+        return y if not plate else lerp(.3, y * .5 + .3, smooth(plate, plate + 3, np.hypot(x, z)))
     rad = np.sqrt(np.maximum(1 - v[:, 1] ** 2, 0))
     p = np.zeros_like(v)
     up_ = v[:, 1] >= 0

@@ -1,0 +1,96 @@
+class_name Shot extends Node3D
+## Anything that flies: arrows, ink waves, fire balls from masks, thrown rocks.
+
+static var live: Array[Shot] = []
+var v := Vector3.ZERO
+var life := 2.0
+var power := 1.0
+var el := -1
+var foe := false              # thrown by an enemy
+var by: Node3D
+var how := ""
+var pierce := false
+var radius := 0.35
+var drop := 0.0
+var home := 0.0
+var _hit := {}
+var _trail := 0.0
+var _q := PhysicsRayQueryParameters3D.new()
+var boom := 0.0
+var dmg := 0.0
+
+static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
+	var s := Shot.new()
+	for k in o:
+		if k != "look": s.set(k, o[k])
+	s.v = vel; G.main.add_child(s); s.global_position = from
+	var c: Color = G.ELEM[s.el].col if s.el >= 0 else Color.WHITE
+	match o.get("look", ""):
+		"arrow":
+			var a := CharModel.weapon("arrow"); a.rotation.x = -PI / 2; s.add_child(a); s._glow(c, 0.30)
+		"wave":
+			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx_add.gdshader")
+			mt.set_shader_parameter("noise", Fx._noise); mt.set_shader_parameter("kind", 0); mt.set_shader_parameter("col", c); mt.set_shader_parameter("core", c.lerp(Color.WHITE, 0.7)); mt.set_shader_parameter("t", 0.62); mt.set_shader_parameter("gain", 1.8)
+			m.material_override = mt; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
+		"fire": s._glow(c, 0.55); s._glow(Color.WHITE, 0.25)
+		"rock":
+			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
+			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
+	s._aim(); live.append(s)
+	return s
+
+func _glow(c: Color, r: float) -> void:
+	var m := MeshInstance3D.new(); m.mesh = Fx._mesh.quad; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx_add.gdshader")
+	mt.set_shader_parameter("noise", Fx._noise); mt.set_shader_parameter("kind", 3); mt.set_shader_parameter("col", c); mt.set_shader_parameter("core", Color.WHITE); mt.set_shader_parameter("t", 0.15); m.material_override = mt; m.scale = Vector3.ONE * r; m.extra_cull_margin = 1.0; add_child(m)
+
+func _aim() -> void:
+	if v.length() > 0.1: basis = Basis.looking_at(v.normalized(), Vector3.UP if absf(v.normalized().y) < 0.98 else Vector3.RIGHT)
+
+func _ready() -> void:
+	_q.collision_mask = 1
+
+func tick(dt: float) -> void:
+	life -= dt
+	if life <= 0.0: end(); return
+	v.y -= drop * dt
+	if home > 0.0:
+		var t: Node3D = G.hero if foe else by.target if by is Hero else null
+		if t and is_instance_valid(t): v = v.lerp((t.global_position + Vector3(0, 1.0, 0) - global_position).normalized() * v.length(), 1.0 - exp(-home * dt))
+	var a := global_position; var b := a + v * dt
+	_q.from = a; _q.to = b
+	var h := get_world_3d().direct_space_state.intersect_ray(_q)
+	if not h.is_empty(): b = h.position
+	_touch(a, b)
+	if not is_inside_tree() or life <= 0.0: return
+	global_position = b; _aim()
+	if not h.is_empty(): Fx.hit(b, G.ELEM[el].col if el >= 0 else Color.WHITE); end(); return
+	_trail -= dt
+	if _trail <= 0.0: _trail = 0.05; Fx.motes(b, G.ELEM[el].col if el >= 0 else Color(0.8, 0.8, 0.8), 0, 0.35, 0.05, 0.25, 0.0)
+
+func _touch(a: Vector3, b: Vector3) -> void:
+	if foe:
+		var c := G.hero.global_position + Vector3(0, 0.9, 0); var p := Geometry3D.get_closest_point_to_segment(c, a, b); var d := c - p
+		if Vector2(d.x, d.z).length() < 0.38 + radius and absf(d.y) < 0.95 + radius: G.hero.damage(dmg, by if is_instance_valid(by) else self, how); end()
+		return
+	for e: Foe in G.foes:
+		if _hit.has(e) or not e.alive() or e.hidden: continue
+		var c := e.mid(); var p := Geometry3D.get_closest_point_to_segment(c, a, b); var d := c - p
+		if Vector2(d.x, d.z).length() < e.radius + radius and absf(d.y) < e.tall * 0.55 + radius:
+			_hit[e] = true; Hit.on(by, e, power, el, how, true, p)
+			if not pierce: end(); return
+	Breakable.sweep(b, 0.7, el)
+
+func end() -> void:
+	if boom > 0.0 and life > -1.0:
+		life = -2.0; Fx.blast(global_position, G.ELEM[el].col if el >= 0 else Color.WHITE, boom)
+		if foe:
+			if G.hero.global_position.distance_to(global_position) < boom: G.hero.damage(dmg, self, "heavy")
+		else: Hit.area(by, global_position, boom, power, el, "push")
+	life = -2.0; live.erase(self); queue_free()
+
+static func tick_all(dt: float) -> void:
+	for s in live.duplicate(): if is_instance_valid(s) and s.life > -1.0: s.tick(dt)
+
+static func clear() -> void:
+	for s in live: if is_instance_valid(s): s.queue_free()
+	live.clear()

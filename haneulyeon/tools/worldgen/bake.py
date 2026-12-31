@@ -61,12 +61,18 @@ def bake_plant(a):
     K = F.giant_ginkgo(q) if kind == 'giant' else plant(kind, v, q)
     s = K.soup()
     g = 60.
-    sc = Scene(np.vstack([s['v'], np.array([(-g, 0, -g), (g, 0, g), (g, 0, -g), (-g, 0, -g), (-g, 0, g), (g, 0, g)], float)]))
+    o_ = s['v'][s['l'] < 100]
+    sc = Scene(np.vstack([o_, np.array([(-g, 0, -g), (g, 0, g), (g, 0, -g), (-g, 0, -g), (-g, 0, g), (g, 0, g)], float)]))
     vis, ao = light(s['v'], s['n'], sc, 14, 2.2 if kind != 'giant' else 5., 5, bias=.06 if kind not in ('mushroom', 'lotus') else .02, spread=.07)
     leafy = s['w'] > .05
     vis = np.where(leafy, .18 + .82 * vis, vis)
     ao = np.where(leafy, .42 + .58 * ao, ao)
-    return a, s, finish(s, vis, ao)
+    k = s['l'] >= 100
+    sub = lambda m: ({x: y[m] for x, y in s.items()}, vis[m], ao[m])
+    c = finish(*sub(k)) if k.any() else None
+    if c is not None:
+        c['uv2'] = c['uv2'] - [100, 0]
+    return a, s, finish(*sub(~k)), c
 
 
 def shade_chunk(a):
@@ -202,13 +208,15 @@ if __name__ == '__main__':
     # plants
     jobs = [(k, v, q) for k, n in KINDS.items() for v in range(n) for q in (0, 1, 2) if not (q == 2 and (k.startswith('bush') or k in ('mushroom', 'reeds', 'lotus')))] + [('giant', 0, q) for q in (0, 1, 2)]
     with cx.Pool(4) as p:
-        res = {a: (s, d) for a, s, d in p.map(bake_plant, jobs, chunksize=4)}
+        res = {a: (s, d, c) for a, s, d, c in p.map(bake_plant, jobs, chunksize=4)}
     P = Pack()
-    for a, (s, d) in res.items():
+    for a, (s, d, c) in res.items():
         if a[2] < 2 or a[0] == 'giant':
             P.mesh(f'{a[0]}_{a[1]}_{a[2]}', d)
+            if c is not None:
+                P.mesh(f'{a[0]}_{a[1]}_{a[2]}_c', c)
     P.save('plants')
-    log('plants baked:', {k: [len(res[(k, 0, q)][1]['f']) for q in (0, 1, 2) if (k, 0, q) in res] for k in (*KINDS, 'giant')})
+    log('plants baked:', {k: [len(res[(k, 0, q)][1]['f']) + (len(res[(k, 0, q)][2]['f']) if res[(k, 0, q)][2] else 0) for q in (0, 1, 2) if (k, 0, q) in res] for k in (*KINDS, 'giant')})
     # static scenery: soups in world space
     parts = []
     for K, M_ in static:
@@ -227,7 +235,9 @@ if __name__ == '__main__':
     occ = [p['v'] for p in parts] + [s['v'] @ M_[:3, :3].T + M_[:3, 3] for k, (s, M_) in dy.items() if k not in ('wheel',)]
     for kind, v, x, y, z, sc in inst:
         q = 1
-        occ.append(res[(kind, v, q)][0]['v'] * sc + [x, y, z])
+        s_ = res[(kind, v, q)][0]
+        k_ = (s_['l'] < 100) | (np.arange(len(s_['l'])) // 3 % 4 == 0)          # one card triangle in four casts shade
+        occ.append(s_['v'][k_] * sc + [x, y, z])
     g_ = dyn['ginkgo'][1]
     occ.append(res[('giant', 0, 1)][0]['v'] + g_[:3, 3])
     G = 1.25

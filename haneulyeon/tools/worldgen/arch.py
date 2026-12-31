@@ -771,26 +771,81 @@ def watermill():
 
 
 def altar_ring(R=26.):
-    """sky altar floor: concentric stone rings, five element inlays, pillars"""
+    """sky altar: three stone terraces with railings, a swirl of three spirits, five dragon pillars and lanterns"""
     K = Kit()
     cols = ['#3f9a78', '#d8432f', '#f2c23c', '#f7f4ea', '#2f3f6b']
-    for i, (r0, r1, y, l, t) in enumerate(((0, 6, .62, GRANITE, '#ffffff'), (6, 14, .42, GRANITE, '#e9e2d4'), (14, R, .20, GRANITE, '#d9d2c4'))):
-        a = np.linspace(0, 2 * np.pi, 49)[:-1]
-        P = np.array([np.stack([np.sin(a) * q, np.full(48, y), np.cos(a) * q], 1) for q in np.linspace(r0, r1, 4)])
-        m = up(loft(P, True))
-        K.add(m, l, t, 20)
-        K.add(orient(loft(np.array([np.stack([np.sin(a) * r1, np.full(48, yy), np.cos(a) * r1], 1) for yy in (y, y - .5)]), True)), GRANITE, '#c9c2b4', 20)
+    N = 60
+    a = np.linspace(0, 2 * np.pi, N + 1)[:-1]
+    ring = lambda q, y: np.stack([np.sin(a) * q, np.full(N, y), np.cos(a) * q], 1)
+    for i, (r0, r1, y, t) in enumerate(((0, 6, .62, '#fffaf0'), (6, 14, .42, '#efe7d8'), (14, R, .20, '#e2dacb'))):
+        qs = np.unique(np.r_[np.linspace(r0, r1 - .5, 5), r0 + .3, r0 + .9, r1 - .8] if r0 else np.linspace(r0, r1 - .5, 5))
+        for k in range(len(qs) - 1):                         # courses of paving with alternating tone, laid around the centre
+            m = loft(np.array([ring(qs[k], y), ring(qs[k + 1], y)]), True)
+            n = int(max((qs[k] + qs[k + 1]) * np.pi / 2.2, 4))
+            K.add(up(m), GRANITE, hexc(t) * (1.02 if k % 2 else .96), 20, uv='st', scale=(n, (qs[k + 1] - qs[k]) / 1.2))
+        K.add(up(loft(np.array([ring(r1 - .5, y + .05), ring(r1, y + .05)]), True)), GRANITE, '#fbf4e6', 20, uv='st', scale=(r1 * 3, .45))      # rim stones
+        K.add(flip(orient(loft(np.array([ring(r1 - .5, y), ring(r1 - .5, y + .05)]), True))), GRANITE, '#c9c2b4', 20, coll=False)
+        K.add(orient(loft(np.array([ring(r1, y + .05), ring(r1, y - .5)]), True)), GRANITE, '#c9c2b4', 20, uv='st', scale=(r1 * 4, .45))
+    # three-spirit swirl
+    for i, c in enumerate(('#d8432f', '#2f55a8', '#f2c23c')):
+        th = np.linspace(0, 1, 26)
+        A_ = i / 3 * 2 * np.pi
+        ex = np.stack([np.sin(A_ + th * 2.3) * 4.3 * th ** .62, np.cos(A_ + th * 2.3) * 4.3 * th ** .62], 1)
+        inn = np.stack([np.sin(A_ + 2 * np.pi / 3 - .10 + th * 2.3) * 4.3 * th ** .62, np.cos(A_ + 2 * np.pi / 3 - .10 + th * 2.3) * 4.3 * th ** .62], 1)
+        u = np.linspace(0, 1, 9)
+        an0, an1 = A_ + th * 2.3, A_ + 2 * np.pi / 3 - .10 + th * 2.3
+        P = np.array([np.stack([np.sin(lerp(an0, an1, q)) * 4.3 * th ** .62, np.full(26, .637), np.cos(lerp(an0, an1, q)) * 4.3 * th ** .62], 1) for q in u])
+        K.add(up(sheet(P)), GRANITE, hexc(c) * 1.05, 0, coll=False, scale=2.)
+    K.add(up(loft(np.array([ring(4.5, .640), ring(4.85, .640)]), True)), WHITE, '#e9c46a', 0, glow=True, coll=False)
     for i, c in enumerate(cols):
-        a = i / 5 * 2 * np.pi
-        b = np.linspace(a - .52, a + .52, 9)
-        P = np.array([np.stack([np.sin(b) * q, np.full(9, .445), np.cos(b) * q], 1) for q in (10.6, 11.4)])
-        K.add(up(sheet(P)), WHITE, c, 0, glow=True, coll=False)
-        x, z = np.sin(a) * 21, np.cos(a) * 21
-        K.add(bx(2.4, .5, 2.4, x, .1, z, .08), GRANITE, '#f4efe4', 20)
-        K.add(cyl(.70, .60, 7.5, 12, x, .6, z), GRANITE, '#f4efe4', 40, uv='st', scale=(3, 6))
-        K.add(tube(np.array([(x + np.cos(q * 5) * .74, .8 + q * 6.8, z + np.sin(q * 5) * .74) for q in np.linspace(0, 1, 34)]), np.linspace(.17, .08, 34), 5, up=(0, 1, 0)), WHITE, c, 60, coll=False)
-        K.add(bx(1.9, .35, 1.9, x, 8.0, z, .08), GRANITE, '#f4efe4', 20)
-        K.add(sphere((x, 8.9, z), .55, 12, 8), WHITE, c, 60, glow=True, coll=False)
+        w = i / 5 * 2 * np.pi
+        for q0, q1, da, gl in ((10.4, 11.5, .50, True), (10.0, 10.12, .53, True), (11.8, 11.92, .53, True)):
+            b = np.linspace(w - da, w + da, 15)
+            P = np.array([np.stack([np.sin(b) * q, np.full(15, .437), np.cos(b) * q], 1) for q in (q0, q1)])
+            K.add(up(sheet(P)), WHITE, c, 0, glow=gl, coll=False)
+        x, z = np.sin(w) * 21.5, np.cos(w) * 21.5
+        rad = np.degrees(w)
+        for wd, y0, h in ((3.0, .20, .30), (2.5, .50, .35), (2.0, .85, .28)):
+            K.add(bx(wd, h, wd, 0, y0, 0, .07), GRANITE, '#f4efe4', 20, xf=T(x, 0, z, rad))
+        K.add(cyl(.72, .60, 7.4, 16, x, 1.1, z), GRANITE, '#efe7da', 40, uv='st', scale=(4, 6))
+        # dragon winding up the pillar
+        t = np.linspace(0, 1, 60)
+        sp = np.stack([x + np.cos(t * 17) * (.92 + .05 * np.sin(t * 60)), 1.4 + t * 6.4, z + np.sin(t * 17) * (.92 + .05 * np.sin(t * 60))], 1)
+        K.add(tube(sp, .23 * np.sin(np.pi * np.clip(t * .92 + .08, 0, 1)) ** .5 + .03, 8, up=(0, 1, 0)), GRANITE, lerp(hexc(c), hexc('#fff6e0'), .22), 60, coll=False, scale=.6)
+        for q in range(4, 58, 2):                            # back fins
+            d = sp[q] - [x, sp[q][1], z]
+            d = d / np.linalg.norm(d)
+            tg = nz(sp[q + 1] - sp[q])
+            K.add((np.array([sp[q] + d * .16, sp[q + 1] + d * .16, sp[q] + d * .50 - tg * .12 + [0, .05, 0]]), np.array([(0, 1, 2), (0, 2, 1)])), WHITE, '#f2c23c', 0, coll=False)
+        hd = sp[-1]
+        d = nz(hd - [x, hd[1], z])
+        K.add(sphere(hd + d * .15 + [0, .10, 0], .36, 10, 7, scale=(1.25, .8, 1)), GRANITE, lerp(hexc(c), hexc('#fff6e0'), .22), 60, coll=False)
+        for wd, y0, h in ((1.8, 8.3, .24), (2.3, 8.54, .26), (1.5, 8.80, .20)):
+            K.add(bx(wd, h, wd, 0, y0, 0, .06), GRANITE, '#f4efe4', 20, xf=T(x, 0, z, rad), coll=False)
+        K.add(lathe(np.array([(0, 8.98), (.42, 9.02), (.62, 9.2), (.50, 9.34), (0, 9.36)]), 12) if False else sphere((x, 9.62, z), .62, 16, 11), WHITE, c, 60, glow=True, coll=False)
+        for s_ in (-1, 1):                                   # stone lanterns beside each pillar
+            b = w + s_ * .155
+            K.merge(stone_lantern(), T(np.sin(b) * 21.8, .20, np.cos(b) * 21.8, np.degrees(b), 1.05))
+        for s_ in (-1, 1):                                   # element banners between the pillars
+            b = w + s_ * .34
+            K.add(cyl(.07, .05, 6.2, 7, np.sin(b) * 24.3, .2, np.cos(b) * 24.3), PILLAR, '#c98a5a', 50, uv='st', scale=(.4, 5))
+            P = np.array([[(.08 + k * .38, 6.1 - j_ * .42, .07 * np.sin(j_ * .8 + k * .7)) for k in range(3)] for j_ in range(10)])
+            mm = sheet(P)
+            for f_ in (mm, flip(mm)):
+                K.add(f_, CLOTH, c, 60, wind=np.broadcast_to(np.arange(3)[None] * .5, (10, 3)).ravel(), coll=False, uv='st', scale=(1, 4), xf=T(np.sin(b) * 24.3, 0, np.cos(b) * 24.3, np.degrees(b)))
+    # balustrade with five openings
+    M_ = 75
+    for i in range(M_):
+        w = (i + .5) / M_ * 2 * np.pi
+        if min(abs(((w - g / 5 * 2 * np.pi - np.pi / 5) + np.pi) % (2 * np.pi) - np.pi) for g in range(5)) < .075:
+            continue
+        x, z, rad = np.sin(w) * 25.4, np.cos(w) * 25.4, np.degrees(w)
+        L_ = 2 * np.pi * 25.4 / M_
+        K.add(bx(.26, 1.02, .26, -L_ / 2, .25, 0, .03), GRANITE, '#f6f0e4', 20, xf=T(x, 0, z, rad))
+        K.add(sphere((-L_ / 2, 1.42, 0), .15, 8, 6, scale=(1, 1.25, 1)), GRANITE, '#fbf6ea', 60, xf=T(x, 0, z, rad), coll=False)
+        K.add(bx(L_ - .24, .13, .15, 0, .98, 0, .03), GRANITE, '#f1eadc', 20, xf=T(x, 0, z, rad))
+        K.add(bx(L_ - .24, .34, .10, 0, .30, 0, .02), GRANITE, '#e2d9c8', 20, xf=T(x, 0, z, rad))
+        K.add(bx(.16, .36, .13, 0, .63, 0, .03), GRANITE, '#e9e1d1', 20, xf=T(x, 0, z, rad), coll=False)
     return K
 
 

@@ -5,6 +5,7 @@ render_mode unshaded, cull_back, shadows_disabled, alpha_to_coverage;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float dissolve = 0.0;
+uniform float sun = 1.0;            // 0 when the character stands in baked shade
 uniform float eye_glow = 0.0;
 varying vec3 wn;
 varying vec3 wp;
@@ -34,7 +35,7 @@ void fragment() {
 	float eye = step(0.95, COLOR.b);
 	float ndl = dot(n, g_sun_dir);
 	float l = ndl + 0.16;
-	float lit = mix(smoothstep(-0.05, 0.07, l), 0.75 + 0.25 * smoothstep(-0.5, 0.2, l), 1.0 - skin);
+	float lit = (mix(smoothstep(-0.05, 0.07, l), 0.75 + 0.25 * smoothstep(-0.5, 0.2, l), 1.0 - skin)) * sun;
 	float edge = smoothstep(-0.20, 0.02, l) * (1.0 - lit) * skin;
 	vec3 shade = g_shade_col.rgb * vec3(1.24, 1.0, 0.86);
 	vec3 a = t.rgb;

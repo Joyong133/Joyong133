@@ -1,0 +1,79 @@
+class_name Arts
+## Strikes, elemental skills and bursts of the five companions.
+
+static func strike(h: Hero, x: Array) -> void:
+	var el: int = h.info().el; var how: String = x[5] if x.size() > 5 else ""; var pw: float = x[1]
+	match x[2]:
+		"arc": Hit.arc(h, x[3] * (1.12 if h.buffs.has("flame") else 1.0), x[4], pw * (1.25 if h.buffs.has("flame") else 1.0), el, how)
+		"line": Hit.line(h, x[3], x[4], pw * (1.25 if h.buffs.has("flame") else 1.0), el, how)
+		"ring":
+			Hit.area(h, h.global_position + h.fwd() * 0.8, x[3], pw, el, how)
+			if how != "": var p := h.global_position + h.fwd() * 1.0; Fx.ring(p, G.ELEM[el].col, x[3]); Fx.dust(p, 1.6); Sfx.play("slam", p); G.rig.shake = 0.25; G.rumble("both", 0.6, 0.1)
+		"shot", "pierce":
+			var from := h.global_position + Vector3(0, 1.38, 0) + h.fwd() * 0.55
+			var d := aim(h, from).rotated(Vector3.UP, deg_to_rad(x[4]))
+			var big: bool = x[2] == "pierce"
+			Shot.fire(from, d * x[3], {look = "arrow", power = pw, el = el, by = h, pierce = big, life = 1.6, drop = 0.0 if h.target else 3.0, radius = 0.42 if big else 0.32, home = 0.0 if big or x[4] != 0 else 6.0})
+			Sfx.play("bow" if not big else "bow_big", from); Fx.motes(from, G.ELEM[el].col, 1, 0.3, 0.045, 0.6, 0.0); G.rumble("right", 0.4, 0.05)
+			if big: Fx.shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP) * Basis.from_scale(Vector3(1.4, 1.4, 14)), from), G.ELEM[el].col, 0.4, 1.0, 1.0, 1.6)
+		"wave":
+			var from := h.global_position + Vector3(0, 1.0, 0) + h.fwd() * 0.6; var d := aim(h, from).rotated(Vector3.UP, deg_to_rad(x[4]))
+			Shot.fire(from, d * 17.0, {look = "wave", power = pw, el = el, by = h, pierce = true, life = x[3] / 17.0, radius = 0.75 if x[3] < 18 else 1.2, how = how})
+
+static func aim(h: Hero, from: Vector3) -> Vector3:
+	if h.target and is_instance_valid(h.target): return (h.target.mid() - from).normalized()
+	return (h.fwd() + Vector3(0, 0.03, 0)).normalized()
+
+static func _go(h: Hero, m: Dictionary) -> void:
+	h.start(m); h._inv = maxf(h._inv, 0.25)
+
+static func skill(h: Hero) -> void:
+	var w := h.info(); var c: Color = G.ELEM[w.el].col; var o := h.global_position
+	h.cd[h.cur] = w.cd; h.model.express("angry"); Sfx.play("skill_" + G.ELEM[w.el].id, o); Fx.glint(h, c)
+	match h.cur:
+		"hani":
+			_go(h, {a = "sworddash", s = 1.35, from = 0.0, hit = [], end = 0.72, stop = 1.05, go = [0.02, 0.36, 15.0], fx = [[0.05, 10, 1, 1.5], [0.28, -14, -1, 1.6]], call = [0.30, func():
+				var p := h.global_position + h.fwd() * 1.6; Fx.whirl(p, c, 2.4, 3.2, 1.3); Fx.leaves(p + Vector3(0, 0.8, 0), Color("a6e07c"), 2.6, 3); Zone.make(h, p, 3.6, 1.2, 0.3, 0.55, w.el, "pull")]})
+			h._inv = 0.45
+		"danhwi":
+			_go(h, {a = "staff1", s = 1.6, hit = [], end = 1.5, stop = 2.1, go = [0.3, 1.0, 5.0], fx = [[0.45, 2, 1, 1.8], [0.80, -3, 1, 1.9]], armor = true, call = [0.60, func():
+				Hit.area(h, h.global_position, 4.2, 2.0, w.el, "push"); Fx.blast(h.global_position, c, 4.0); h.buffs.flame = [10.0, 1.0]; G.rig.shake = 0.3; G.rumble("both", 0.8, 0.15)]})
+		"seolha":
+			_go(h, {a = "cast_in", s = 0.9, hit = [], end = 0.50, stop = 0.62, go = [0, 0, 0], fx = [], call = [0.40, func():
+				Fx.ring(h.global_position, c, 4.0); Fx.splash(h.global_position, 1.6); Hit.area(h, h.global_position, 4.0, 1.3, w.el); Zone.make(h, h.global_position, 4.0, 8.0, 1.0, 0.35, w.el, "pond")]})
+		"eunbyeol":
+			_go(h, {a = "pound", s = 1.45, from = 0.30, hit = [], end = 1.45, stop = 2.0, go = [0.5, 0.9, 5.0], fx = [[0.82, 85, 1, 1.5]], armor = true, call = [0.93, func():
+				var p := h.global_position + h.fwd() * 0.9; Hit.area(h, p, 4.0, 2.1, w.el, "push"); Fx.blast(p, c, 3.8); h.give_shield(h.max_hp() * 0.42, 12.0); Sfx.play("slam", p); G.rig.shake = 0.35; G.rumble("both", 0.9, 0.15)]})
+		"mujin":
+			_go(h, {a = "cast", s = 0.75, hit = [], end = 0.5, stop = 0.58, go = [0, 0, 0], fx = [[0.1, 60, 1, 1.3]], call = [0.30, func():
+				var p: Vector3 = h.target.global_position if h.target else h.global_position + h.fwd() * 3.5
+				p.y = maxf(G.world.height(p.x, p.z), h.global_position.y - 2.0) if absf(G.world.height(p.x, p.z) - h.global_position.y) < 3.0 else h.global_position.y
+				Rock.raise(h, p, 10.0); Hit.area(h, p, 3.2, 1.9, w.el, "up")]})
+
+static func burst(h: Hero) -> void:
+	var w := h.info(); var c: Color = G.ELEM[w.el].col
+	h.energy[h.cur] = 0.0; h.bcd[h.cur] = w.bcd; h._inv = 1.6
+	Fx.swap(h.global_position, c); Fx.rune(h.global_position, c, 2.6, 1.6); Sfx.play("burst", h.global_position); Sfx.play("burst_" + G.ELEM[w.el].id, h.global_position); G.rumble("both", 0.5, 0.4); G.note.emit("burst", h.cur); G.main.slow(0.45, 0.30)
+	h.model.express("angry")
+	match h.cur:
+		"hani":
+			_go(h, {a = "swordx", s = 1.5, hit = [[0.23, 1.5, "arc", 4.0, 140], [0.70, 1.5, "arc", 4.0, 140], [1.23, 1.7, "arc", 4.2, 140]], end = 2.1, stop = 2.6, go = [0.1, 1.5, 3.0], fx = [[0.14, 20, 1, 2.2], [0.60, -24, -1, 2.3], [1.13, 8, 1, 2.4], [1.42, 70, 1, 2.6]], armor = true, call = [1.50, func():
+				var p := h.global_position + h.fwd() * 2.2; Fx.dragon(p, c); Fx.whirl(p, c, 4.0, 5.5, 3.2); Fx.leaves(p + Vector3(0, 1.2, 0), Color("a6e07c"), 4.0, 4); Hit.area(h, p, 5.0, 2.6, w.el, "up"); Zone.make(h, p, 5.0, 3.0, 0.4, 0.75, w.el, "pull")]})
+		"danhwi":
+			_go(h, {a = "leap", s = 1.25, hit = [], end = 1.7, stop = 2.2, go = [0.35, 1.05, 6.0], fx = [[0.95, 85, 1, 2.6]], armor = true, call = [1.10, func():
+				var p := h.global_position + h.fwd() * 1.3; Fx.blast(p, c, 6.5); Fx.blast(p, Color("ffd257"), 4.0); Hit.area(h, p, 6.5, 5.6, w.el, "up"); Zone.make(h, p, 5.0, 6.0, 0.8, 0.55, w.el, "fire"); Sfx.play("slam", p); G.rig.shake = 0.6; G.rumble("both", 1.0, 0.3)]})
+		"seolha":
+			_go(h, {a = "bow_rel", s = 0.9, hit = [], end = 0.8, stop = 1.0, go = [0, 0, 0], fx = [], armor = true, call = [0.10, func():
+				var p: Vector3 = h.target.global_position if h.target else h.global_position + h.fwd() * 7.0
+				Fx.shape(6, "beam", Transform3D(Basis.looking_at(Vector3(0.1, 1, 0).normalized(), Vector3.RIGHT) * Basis.from_scale(Vector3(3, 3, 22)), h.global_position + Vector3(0, 1.6, 0)), c, 0.7, 1.0, 1.0, 1.8); Zone.make(h, p, 5.5, 5.0, 0.35, 0.72, w.el, "rain"); Fx.rune(p, c, 5.5, 5.0)]})
+		"eunbyeol":
+			_go(h, {a = "pound", s = 0.9, from = 0.20, hit = [], end = 1.5, stop = 2.2, go = [0.4, 0.9, 6.0], fx = [[0.80, 85, 1, 3.0]], armor = true, call = [0.93, func():
+				var p := h.global_position + h.fwd() * 2.4; Fx.moon(p, c); Fx.blast(p, c, 7.0); Hit.area(h, p, 7.0, 6.0, w.el, "down"); Sfx.play("slam", p); G.rig.shake = 0.6; G.rumble("both", 1.0, 0.3); h.give_shield(h.max_hp() * 0.3, 8.0)]})
+			var g := Gear.mainhand(h.model); var tw := h.create_tween(); tw.tween_property(g, "scale", Vector3.ONE * 2.6, 0.5); tw.tween_interval(0.9); tw.tween_property(g, "scale", Vector3.ONE, 0.3)
+		"mujin":
+			_go(h, {a = "burst", s = 1.9, hit = [], end = 2.6, stop = 3.4, go = [0, 0, 0], fx = [[0.4, 40, 1, 2.4], [1.0, -40, -1, 2.6]], armor = true, call = [1.9, func():
+				var p: Vector3 = h.target.global_position if h.target else h.global_position + h.fwd() * 5.0
+				for i in 5:
+					var a := TAU * i / 5.0 + 0.3; var q := p + Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 2.7); q.y = maxf(G.world.height(q.x, q.z), p.y - 1.0); Rock.raise(h, q, 5.0, 1.7 if i == 0 else 1.1, false)
+				Fx.blast(p, c, 6.5); Hit.area(h, p, 6.5, 5.2, w.el, "up"); G.rig.shake = 0.6; G.rumble("both", 1.0, 0.3)
+				for e: Foe in Hit.near(p, 6.5): e.status("stone", 3.5)]})

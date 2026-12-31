@@ -70,6 +70,39 @@ def leaves(K, P, D, Nn, size, pal, shape, seed, wind=.5, shade=None, tip=.16, ro
     K.add((v.reshape(-1, 3), f), layer, c.reshape(-1, 3), 180, uv=uv, n=nn, wind=np.repeat(np.broadcast_to(np.asarray(wind, float), (n,)), k) * np.tile(.6 + .4 * q[:, 0], n), coll=False)
 
 
+CARD = dict(leaf=100, fan=101, star=102, needle=103, blossom=104, bamboo=105, willow=106)     # layers 100+: cut-out cards from cards.py
+
+
+def cards(K, P, Nn, size, pal, kind, seed, wind=.5, shade=None, tilt=.30, dome=.10, flat=None, aspect=1., spin=np.pi, cen=None):
+    """leaf clusters: quads that hug the crown, lit like one smooth ball. P centres, Nn outward directions"""
+    r = np.random.default_rng(seed)
+    n = len(P)
+    if n == 0:
+        return
+    m = nz(Nn + r.normal(size=(n, 3)) * tilt)
+    if flat is not None:
+        m = nz(m * [1, flat, 1])
+    up_ = nz(np.array([[0., 1., 0.]]) - m * m[:, 1:2] + [1e-4, 0, 0])
+    rt = np.cross(up_, m)
+    a = (r.random(n) - .5) * 2 * spin
+    c, s = np.cos(a)[:, None], np.sin(a)[:, None]
+    t, b = rt * c + up_ * s, up_ * c - rt * s
+    sz = (size * (.80 + .42 * r.random(n)))[:, None, None]
+    q = np.array([(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)])
+    v = P[:, None] + t[:, None] * q[None, :, :1] * sz + b[:, None] * q[None, :, 1:] * sz * aspect - m[:, None] * (dome * sz)
+    pl = np.array([hexc(p) for p in pal])
+    pl = lerp(pl, pl.mean(0), .45)
+    c = pl[r.integers(0, len(pal), n)] * (1 + (r.random((n, 1)) - .5) * .14)
+    if shade is not None:
+        c = c * np.asarray(shade)[:, None]
+    c = np.repeat(c / .74, 4, 0)
+    uv = np.where(r.random((n, 1, 1)) < .5, [[[1, 0]]], [[[0, 0]]]) + (q[None] + .5) * [1, -1] + [0, 1]
+    uv[..., 0] = np.where(uv[..., 0] > 1, 2 - uv[..., 0], uv[..., 0])
+    nn = nz(Nn[:, None] * 1.0 + (v - (np.asarray(cen) if cen is not None else P[:, None])) * (.12 if cen is not None else .45))
+    f = (np.array([[(0, 1, 2), (0, 2, 3)]]) + (np.arange(n) * 4)[:, None, None]).reshape(-1, 3)
+    K.add((v.reshape(-1, 3), f), CARD[kind], c, 180, uv=uv.reshape(-1, 2), n=nn.reshape(-1, 3), wind=np.repeat(np.broadcast_to(np.asarray(wind, float), (n,)), 4), coll=False, scale=1.)
+
+
 def area(shape):
     q, tri = SHAPES[shape]
     q = np.array(q, float)
@@ -77,7 +110,7 @@ def area(shape):
     return sum(x(q[b] - q[a], q[c] - q[a]) for a, b, c in tri)
 
 
-def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, wind=.5, top=.20, cs=0, up_=.25, csc=.80, cull=True, layer=WHITE):
+def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, wind=.5, top=.20, cs=0, up_=.25, csc=.80, cull=True, layer=WHITE, card=None, cd=1., flat=None):
     """blobs: (centre, radii). dark core plus a shell of leaf clumps with the given coverage"""
     r = np.random.default_rng(seed)
     C = np.array([b[0] for b in blobs], float)
@@ -85,7 +118,7 @@ def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, 
     lo, hi = C[:, 1].min() - 1, C[:, 1].max() + 1
     cen = np.asarray(centre if centre is not None else C.mean(0) - [0, 1.0, 0], float)
     iv, jf = ico(cs)
-    core = hexc(core) * .62 + hexc(pal[0]) * .38
+    core = hexc(core) * .62 + hexc(pal[0]) * .38 if card is None else hexc(core) * .30 + np.mean([hexc(p) for p in pal], 0) * .58
     la = area(shape) * size ** 2 * 1.02
 
     def inside(p, i, k):
@@ -107,6 +140,21 @@ def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, 
             K.add((v, jj), WHITE, cc, 180, uv=np.zeros((len(v), 2)), n=nn, wind=wind * .6, coll=False)
         else:
             K.add((v, jj), layer, cc * TEXK, 180, uv='box', n=nn, wind=wind * .6, coll=False)
+        if card is not None:
+            sz = float(np.mean(rad)) * size
+            n = max(int(cd * 4 * np.pi * np.mean(rad ** 2) / sz ** 2), 4)
+            k = np.arange(n) + .5
+            y = 1 - 2 * k / n
+            a = k * GA + r.random() * 6
+            d = np.stack([np.sqrt(np.maximum(1 - y * y, 0)) * np.cos(a), y, np.sqrt(np.maximum(1 - y * y, 0)) * np.sin(a)], 1)
+            d = nz(d + r.normal(size=d.shape) * .16)
+            P = c + d * rad * (.93 + .16 * r.random((n, 1)))
+            ok = ~inside(P + d * sz * .10, i, .84) if cull else np.ones(n, bool)
+            d, P = d[ok], P[ok]
+            nn = nz(nz(d / rad) * .55 + nz(P - cen) * .62)
+            sh = lerp(1 - top, 1 + top * .5, np.clip((P[:, 1] - lo) / (hi - lo) * .55 + (d[:, 1] * .5 + .5) * .45, 0, 1))
+            cards(K, P, nn, sz, pal, card, seed * 31 + i, wind, sh, flat=flat)
+            continue
         if cov <= 0:
             continue
         n = max(int(cov * 4 * np.pi * np.mean(rad) ** 2 * .9 / la), 3)
@@ -180,8 +228,8 @@ def tree(kind, seed=0, q=0):
             if q < 2:
                 s0 = S_[np.abs(S_[:, 1] - y + .55).argmin()]
                 trunk(K, spline([s0, lerp(s0, c, .55) + [0, -.05, 0], c - [0, .12, 0]], 3), .085, .035, 4, '#d08a62', flare=1.)
-        if q == 0:
-            foliage(K, bl, .80, .62, pal + ['#6aa862'], core, 'spray', seed, centre=(0, 2.5, 0), wind=.22, top=.24, cs=1, up_=.55, csc=.90, layer=LY)
+        if q < 2:
+            foliage(K, bl, (1.05, 1.45)[q], 0, pal + ['#6aa862'], core, seed=seed, centre=(0, 2.0, 0), wind=.22, top=.26, cs=1 - q, csc=(.78, .88)[q], layer=LY, card='needle', cd=(2.5, 2.1)[q])
         else:
             foliage(K, bl, (0, .92, 1.6)[q], (0, .34, .14)[q], pal, '#3b7a50', 'sprig', seed, centre=(0, 2.5, 0), wind=.2, cs=0, up_=.45, csc=.95, layer=LY)
         return K
@@ -211,7 +259,7 @@ def tree(kind, seed=0, q=0):
     elif kind == 'willow':
         bl = [(np.array([np.cos(a) * d, y + j(.2), np.sin(a) * d]), np.array([s, s * .62, s])) for a, d, y, s in [(i * GA, 2.0 * ((i + .6) / 13) ** .5, 5.3 - 1.0 * ((i + .6) / 13), 1.25 + j(.12)) for i in range((12, 8, 5)[q])]]
         w = [(0, -.3, 0), lean * .4 + [0, 1.5, 0], lean + [0, 3.0, 0], lean + [0, 5.0, 0]]
-        n = (64, 30, 12)[q]
+        n = (52, 26, 12)[q]
         for i in range(n):
             a, d = i * GA, 1.3 + 1.6 * r.random()
             y0, L = 5.2 - .28 * d ** 1.6 + j(.2), 2.0 + r.random() * 1.5
@@ -220,12 +268,26 @@ def tree(kind, seed=0, q=0):
             pp = np.stack([np.cos(a) * (d + .38 * np.sqrt(t)), y0 - t * L, np.sin(a) * (d + .38 * np.sqrt(t))], 1)
             nn = nz(np.array([np.cos(a), .35, np.sin(a)]))[None].repeat(m, 0)
             dd = nz(np.array([0, -1, 0]) + nn * .12 + r.normal(size=(m, 3)) * .22)
-            leaves(K, pp, dd, nn, (.42, .75, 1.7)[q], pal, 'thin' if q < 2 else 'leaf', seed * 77 + i, wind=.45 + t * .55, shade=lerp(1.0, .86, t))
+            if q == 2:
+                leaves(K, pp, dd, nn, 1.7, pal, 'leaf', seed * 77 + i, wind=.45 + t * .55, shade=lerp(1.0, .86, t))
+                continue
+            o = np.array([np.cos(a), 0, np.sin(a)])
+            tn_ = np.array([-np.sin(a), 0, np.cos(a)])
+            w_, L = (1.15, 1.7)[q], L * 1.15
+            g = np.array([-.5, .5])[None] * w_
+            yy_ = np.linspace(0, 1, 3)
+            v = np.array([[o * (d + .38 * np.sqrt(u)) + tn_ * g_ + [0, y0 - u * L, 0] for g_ in g[0]] for u in yy_]).reshape(-1, 3)
+            f_ = np.array([(0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4)])
+            K.add((v, f_), CARD['willow'], hexc(pal[i % 3]) / .74 * np.repeat(lerp(1.0, .84, yy_), 2)[:, None], 180, uv=np.array([(x_, u) for u in yy_ for x_ in (0, 1)]), n=np.repeat(nz(o + [0, .35, 0])[None], 6, 0), wind=np.repeat(.35 + yy_ * .65, 2), coll=False, scale=1.)
     trunk(K, spline(w, 4 if q == 0 else 2) if q < 2 else np.array(w)[[0, 2, 3]], r0, r0 * .30, seg, dict(poplar='#efe9dc', plum='#8f7466', maple='#b79a86', maple2='#b79a86', persimmon='#9b8474').get(kind, '#ffffff'))
     if q < 2:
         branches(K, np.array(w[2], float), bl, r0 * .5, 5 if q == 0 else 3, (9, 5)[q], '#d9c4b2')
     base = dict(ginkgo=.62, maple=.60, maple2=.60, zelk=.66, plum=.44, poplar=.50, persimmon=.54, willow=.62)[kind]
-    foliage(K, bl, base * (1, 1.55, 2.3)[q], (.62, .34, .13)[q], pal, core, shape, seed, wind=.5, cs=1 if q == 0 else 0, csc=(.86, .94, 1.0)[q], layer=LY)
+    if q < 2:
+        ck = dict(ginkgo='fan', maple='star', maple2='star', plum='blossom').get(kind, 'leaf')
+        foliage(K, bl, (1.02, 1.38)[q], 0, pal, core, seed=seed, wind=.5, cs=1 - q, csc=(.76, .86)[q], layer=LY, card=ck, cd=(2.7, 2.2)[q], top=.24)
+    else:
+        foliage(K, bl, base * 2.3, .13, pal, core, shape, seed, wind=.5, cs=0, csc=1.0, layer=LY)
     if kind == 'persimmon' and q < 2:
         for i in range(26 if q == 0 else 9):
             c, rd = bl[i % len(bl)]
@@ -268,7 +330,11 @@ def bamboo(seed=0, q=0):
             pp = p + out * (L * (.25 + .75 * s))[:, None] + r.normal(size=(nl, 3)) * .10
             dd = nz(out * .8 + np.array([0, -.45, 0]) + r.normal(size=(nl, 3)) * .45)
             nn = nz(np.array([x, 0, z]) * .15 + out * .8 + [0, .75, 0])[None].repeat(nl, 0)
-            leaves(K, pp, dd, nn, (.50, .82, 2.0)[q], ['#5fae5a', '#7cc064', '#4a9a58', '#a8cf6a'], 'thin' if q < 2 else 'leaf', seed * 57 + i * 20 + k, wind=.35 + .45 * u, shade=np.full(nl, lerp(.80, 1.12, u)))
+            if q == 2:
+                leaves(K, pp, dd, nn, 2.0, ['#5fae5a', '#7cc064', '#4a9a58', '#a8cf6a'], 'leaf', seed * 57 + i * 20 + k, wind=.35 + .45 * u, shade=np.full(nl, lerp(.80, 1.12, u)))
+                continue
+            nc = (2, 1)[q]
+            cards(K, p + out * L * np.array([[.55], [1.0]])[:nc] + r.normal(size=(nc, 3)) * .16, np.repeat(nz(np.array([x, 0, z]) * .15 + out + [0, .45, 0])[None], nc, 0), (1.15, 1.75)[q], ['#5fae5a', '#7cc064', '#4a9a58', '#a8cf6a'], 'bamboo', seed * 57 + i * 20 + k, wind=.35 + .45 * u, shade=np.full(nc, lerp(.80, 1.14, u)), tilt=.55, spin=.55, dome=.05)
     return K
 
 
@@ -277,7 +343,10 @@ def bush(kind='green', seed=0, q=0):
     r = np.random.default_rng(seed + 300)
     pal, core = dict(green=(['#6fb04a', '#8cc255', '#589c48'], '#2f6238'), azalea=(['#7fb04a', '#639c46'], '#39683a'), red=(['#d9562f', '#ec8138', '#b93f2a'], '#7d2c22'), blue=(['#5f9a6a', '#78ad72'], '#30594a'), dry=(['#cdbf74', '#e2d694', '#b5a55c'], '#8a7a40'))[kind]
     bl = [(np.array([np.cos(i * 2.4) * .45 * (i > 0), .42 - .10 * (i > 0), np.sin(i * 2.4) * .45 * (i > 0)]), np.array([1, .78, 1]) * (.62 + .10 * r.random())) for i in range((4, 3, 2)[q])]
-    foliage(K, bl, (.36, .52, .75)[q], (.75, .4, .4)[q], pal, core, 'sprig', seed, centre=(0, -.3, 0), wind=.28, cs=1 if q == 0 else 0, csc=.90, layer=LEAF)
+    foliage(K, bl, (1.25, 1.6)[min(q, 1)], 0, pal, core, seed=seed, centre=(0, -.3, 0), wind=.28, cs=1 - min(q, 1), csc=.80, layer=LEAF, card='leaf', cd=(2.6, 2.0)[min(q, 1)], top=.26)
+    if kind in ('azalea', 'blue') and q < 2:
+        foliage(K, [(b_[0] + [0, .10, 0], b_[1] * 1.06) for b_ in bl], (1.0, 1.4)[q], 0, ['#f28ab4', '#fbb8cf', '#e86a9e'] if kind == 'azalea' else ['#8aa9f0', '#b9cbfa', '#c9b0f2'], core, seed=seed + 9, centre=(0, -.3, 0), wind=.28, cs=0, csc=.01, layer=LEAF, card='blossom', cd=(.62, .5)[q], top=.1)
+        return K
     if kind in ('azalea', 'blue') and q < 2:
         c = ['#f28ab4', '#fbb8cf', '#e86a9e'] if kind == 'azalea' else ['#8aa9f0', '#b9cbfa', '#c9b0f2']
         n = (26, 8)[q]
@@ -314,7 +383,10 @@ def giant_ginkgo(q=0):
         c = bl[i][0]
         b = np.array([0, max(c[1] * .62, 5.), 0])
         trunk(K, spline([b, lerp(b, c, .5) + [0, -.5, 0], c], 5), .46 * (1 - i / N_ * .6), .12, (7, 4, 3)[q], flare=1.)
-    foliage(K, bl, (1.05, 1.7, 2.6)[q], (.62, .36, .16)[q], ['#f8d24a', '#f3bf36', '#fde283'], '#cf9226', 'fan', 7, centre=(0, 9, 0), wind=.35, cs=1 if q < 2 else 0, csc=.86 if q == 0 else .94, layer=FAN if q < 2 else WHITE)
+    if q < 2:
+        foliage(K, bl, (.82, 1.15)[q], 0, ['#f8d24a', '#f3bf36', '#fde283'], '#cf9226', seed=7, centre=(0, 9, 0), wind=.35, cs=1, csc=(.80, .88)[q], layer=FAN, card='fan', cd=(2.6, 2.1)[q], top=.24)
+    else:
+        foliage(K, bl, 2.6, .16, ['#f8d24a', '#f3bf36', '#fde283'], '#cf9226', 'fan', 7, centre=(0, 9, 0), wind=.35, cs=0, csc=.94, layer=WHITE)
     # sacred rope with paper strips
     a = np.linspace(0, 2 * np.pi, 25)
     if q < 2:
@@ -347,17 +419,29 @@ def reeds(seed=0, q=0):
 def lotus(seed=0, q=0):
     K = Kit()
     r = np.random.default_rng(seed + 60)
-    for i in range((9, 6, 4)[q]):
-        a, d = i * GA, .5 * (i + .4) ** .5
-        x, z, s = np.cos(a) * d * 1.3, np.sin(a) * d * 1.3, .42 + r.random() * .25
-        b = np.linspace(.18, 2 * np.pi - .18, (12, 8, 6)[q]) + r.random() * 6
-        v = np.vstack([[(x, .03, z)], np.stack([x + np.cos(b) * s, np.full(len(b), .045 + .02 * (i % 3)), z + np.sin(b) * s], 1)])
-        f = np.array([(0, k + 2, k + 1) for k in range(len(b) - 1)])
-        K.add((v, f), WHITE, ['#5fae6a', '#7bbf70', '#4d9c66'][i % 3], 0, coll=False, shade=np.r_[.78, np.ones(len(b))])
+    for i in range((17, 11, 4)[q]):
+        a, d = i * GA, .36 * (i + .4) ** .5
+        s = .20 + r.random() * .17
+        x, z, y = np.cos(a) * d * 1.35, np.sin(a) * d * 1.35, .02 + .014 * (i % 3)
+        m = (18, 11, 6)[q]
+        b = np.linspace(.16, 2 * np.pi - .16, m) + r.random() * 6
+        c = np.where(np.arange(m) % 2 == 0, 1.13, .90)
+        base = hexc(['#5fae6a', '#7bbf70', '#4d9c66', '#8cc56a'][i % 4])
+        R_ = lambda k, dy: np.stack([x + np.cos(b) * s * k, np.full(m, y + dy), z + np.sin(b) * s * k], 1)
+        v = np.vstack([[(x, y - .004, z)], R_(.62, .0), R_(.97, .012), R_(1.03, .034)])
+        col = np.vstack([base[None] * 1.25, base * (c * .98)[:, None], base * (c * 1.04)[:, None], lerp(base, hexc('#c8d890'), .55)[None].repeat(m, 0)])
+        f = [(0, k + 2, k + 1) for k in range(m - 1)]
+        for g in (0, 1):
+            o = 1 + g * m
+            f += [t for k in range(m - 1) for t in ((o + k, o + k + 1, o + k + 1 + m), (o + k, o + k + 1 + m, o + k + m))]
+        f = np.array(f)
+        n_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, 1] < 0
+        f[n_] = f[n_][:, ::-1]
+        K.add((v, f), WHITE, col, 180, uv=np.zeros((len(v), 2)), n=np.tile([0., 1., 0.], (len(v), 1)), coll=False)
     if q < 2:
         for i in range(3 if q == 0 else 2):
             a = i * 2.1 + r.random()
-            p = np.array([np.cos(a) * .8, .42 + .12 * i, np.sin(a) * .8])
+            p = np.array([np.cos(a) * .8, .30 + .09 * i, np.sin(a) * .8])
             K.add(tube(np.array([p * [1, -.3, 1], p]), .015, 3, up=(0, 0, 1)), WHITE, '#6fae62', 60, coll=False, wind=.1)
             for ring, (nn_, el, s) in enumerate(((8, .35, .24), (7, .85, .21), (5, 1.25, .16))):
                 b = np.arange(nn_) / nn_ * 2 * np.pi + ring * .4

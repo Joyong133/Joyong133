@@ -32,7 +32,7 @@ func build(w: World) -> void:
 		for q in 2:
 			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = w.plants[n + "_%d" % q]
 			m.instance_count = 260 if q else 90; m.visible_instance_count = 0
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = w.mat_world
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = m
 			mi.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 400, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi); row.append(m)
 		mm.append(row)
@@ -43,7 +43,7 @@ func build(w: World) -> void:
 		if not cells.has(c): cells[c] = PackedInt32Array()
 		cells[c].append(i)
 	for q in 3:
-		var mi := MeshInstance3D.new(); mi.mesh = w.plants["giant_0_%d" % q]; mi.material_override = w.mat_world
+		var mi := MeshInstance3D.new(); mi.mesh = w.plants["giant_0_%d" % q]
 		mi.position = Vector3(d.giant[0], d.giant[1], d.giant[2]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_begin = [0.0, 45.0, 150.0][q]; mi.visibility_range_end = [45.0, 150.0, 0.0][q]
 		add_child(mi)

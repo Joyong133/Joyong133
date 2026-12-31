@@ -15,6 +15,7 @@ func _init():
 	_terrain()
 	print("terrain ", Time.get_ticks_msec() - t)
 	_heights()
+	_sun()
 	for f in ["markers", "inst"]:
 		DirAccess.copy_absolute(dir + "/" + f + ".json", ProjectSettings.globalize_path("res://assets/world/%s.json" % f))
 	quit()
@@ -71,8 +72,14 @@ func _static():
 
 func _plants():
 	var r := _read("plants"); var root := Node3D.new(); root.name = "Plants"
+	var card := {}
 	for m in r[1]:
-		var mi := MeshInstance3D.new(); mi.mesh = _mesh(_arrays(r[0], m), false); _add(root, mi, m.name)
+		if String(m.name).ends_with("_c"): card[String(m.name).trim_suffix("_c")] = m
+	for m in r[1]:
+		if String(m.name).ends_with("_c"): continue
+		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], m), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		if card.has(m.name): im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], card[m.name]), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); _add(root, mi, m.name)
 	_save(root, "res://assets/world/plants.scn")
 
 func _terrain():
@@ -126,3 +133,10 @@ func _heights():
 	ResourceSaver.save(Image.create_from_data(80, 80, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(dir + "/tiles.bin")), "res://assets/world/tiles.res")
 	im = Image.create_from_data(N, N, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes(dir + "/w513.bin"))
 	ResourceSaver.save(im, "res://assets/world/water.res", ResourceSaver.FLAG_COMPRESS)
+
+func _sun():
+	var im := Image.load_from_file(ProjectSettings.globalize_path("res://assets/world/ground_light.png"))
+	im.convert(Image.FORMAT_RGB8); im.resize(512, 512, Image.INTERPOLATE_BILINEAR)
+	var d := im.get_data(); var o := PackedByteArray(); o.resize(512 * 512)
+	for i in o.size(): o[i] = d[i * 3]
+	print("sunmap ", ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, o), "res://assets/world/sunmap.res", ResourceSaver.FLAG_COMPRESS))

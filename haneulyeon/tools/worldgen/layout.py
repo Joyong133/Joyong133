@@ -231,7 +231,7 @@ def build(W):
         isl.append((x, y, z, R_, k, top))
         mk['spot'][f'islet{i}'] = [x, y + top(np.array([0.]), np.array([0.]))[0], z]
     AL = (110, 165, -250)
-    K, top = E.islet(31., .95, 40, grass=('#8fb59a', '#c9d6a0'))
+    K, top = E.islet(34., .95, 40, grass=('#8fb59a', '#c9d6a0'), plate=27.)
     S.append((K, T(AL[0], AL[1] - 1.2, AL[2])))
     dyn['altar'] = (A.altar_ring(26.), T(*AL))
     mk['spot']['altar'] = [AL[0], AL[1] + .62, AL[2]]

@@ -11,8 +11,18 @@ for a in sys.argv[2:]:
     K = eval(e, env)
     s = K.soup()
     keep = s['c'][:, 0] >= 0
+    keep &= s['l'] < 100
     sc = Scene(np.vstack([s['v'][keep], np.array([(-60, 0, -60), (60, 0, 60), (60, 0, -60), (-60, 0, -60), (-60, 0, 60), (60, 0, 60)], float)]))
     vis, ao = light(s['v'], s['n'], sc)
-    out[n] = finish(s, vis, ao)
-    print(n, 'tris', len(out[n]['f']), 'verts', len(out[n]['v']), round(time.time() - t, 1), 's')
+    leafy = s['w'] > .05
+    vis, ao = np.where(leafy, .18 + .82 * vis, vis), np.where(leafy, .42 + .58 * ao, ao)
+    k = s['l'] >= 100
+    out[n] = finish({a: b[~k] for a, b in s.items()}, vis[~k], ao[~k])
+    m = 0
+    if k.any():
+        c = finish({a: b[k] for a, b in s.items()}, vis[k], ao[k])
+        c['uv2'] = c['uv2'] - [100, 0]
+        out[n + '_c'] = c
+        m = len(c['f'])
+    print(n, 'tris', len(out[n]['f']), '+ cards', m, round(time.time() - t, 1), 's')
 save(sys.argv[1], out)

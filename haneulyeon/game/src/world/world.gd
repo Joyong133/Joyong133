@@ -9,11 +9,13 @@ const DIR := "res://assets/world/"
 var hs: PackedFloat32Array
 var ws: PackedFloat32Array
 var marks: Dictionary
+var sun: PackedByteArray              # baked sunlight on the ground, 512 x 512
 var mat_world: ShaderMaterial
 var mat_far: ShaderMaterial
 var mat_ground: ShaderMaterial
 var mat_water: ShaderMaterial
 var mat_fall: ShaderMaterial
+var mat_leaf: ShaderMaterial
 var tex: TextureLayered
 var noise: Texture2D
 var wheel: Node3D
@@ -31,6 +33,7 @@ func build() -> void:
 	var shp: HeightMapShape3D = load(DIR + "ground_shape.res")
 	hs = shp.map_data
 	ws = (load(DIR + "water.res") as Image).get_data().to_float32_array()
+	sun = (load(DIR + "sunmap.res") as Image).get_data()
 	marks = JSON.parse_string(FileAccess.get_file_as_string(DIR + "markers.json"))
 	tex = load(DIR + "world_tex.png"); noise = load(DIR + "noise.png")
 	var th := ImageTexture.create_from_image(load(DIR + "height.res"))
@@ -55,7 +58,11 @@ func build() -> void:
 		if nm == "d_mochi": mochi = m
 	add_child(load(DIR + "collision.scn").instantiate())
 	var pl: Node3D = load(DIR + "plants.scn").instantiate()
-	for m: MeshInstance3D in pl.get_children(): plants[String(m.name)] = m.mesh
+	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png")})
+	for m: MeshInstance3D in pl.get_children():
+		m.mesh.surface_set_material(0, mat_world)
+		if m.mesh.get_surface_count() > 1: m.mesh.surface_set_material(1, mat_leaf)
+		plants[String(m.name)] = m.mesh
 	pl.free()
 	trees = Trees.new(); add_child(trees); trees.build(self)
 	grass = Grass.new(); add_child(grass); grass.build(self, th, tmask, tcol)
@@ -108,6 +115,10 @@ func water(x: float, z: float) -> float:
 	## water surface level, -99 where there is none
 	var i := int(roundf((x + HALF) / G)); var k := int(roundf((z + HALF) / G))
 	return ws[k * N + i] if i >= 0 and k >= 0 and i < N and k < N else -99.0
+
+func lit(x: float, z: float) -> bool:
+	var i := clampi(int((x + HALF) * 0.8), 0, 511); var k := clampi(int((z + HALF) * 0.8), 0, 511)
+	return sun[k * 512 + i] > 110
 
 # ---------------------------------------------------------------- time of day
 # hour: sun, shade, ambient, fog, fog towards sun, sky low, sky top, cloud lit, cloud shade, night

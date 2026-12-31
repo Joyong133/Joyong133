@@ -8,6 +8,7 @@ uniform vec4 shallow : source_color = vec4(0.36, 0.80, 0.78, 1.0);
 uniform vec4 deep : source_color = vec4(0.07, 0.34, 0.58, 1.0);
 global uniform vec4 g_sky_mid : source_color;
 global uniform vec4 g_sky_top : source_color;
+global uniform vec4 g_hero;
 varying vec3 wp;
 varying vec2 fl;
 
@@ -46,6 +47,10 @@ void fragment() {
 	col += vec3(0.5) * glint * light;
 	float edge = 1.0 - clamp(d / 0.55, 0.0, 1.0);
 	float fm = smoothstep(0.50, 0.56, n2.b * 0.55 + edge * 0.62 + 0.10 * sin(d * 16.0 - t * 1.4)) * step(0.001, edge);
+	// ring of foam around whoever wades or swims
+	float hd = length(wp.xz - g_hero.xz); float up = step(abs(wp.y - g_hero.y - 0.7), 0.75);
+	float wob = n2.r * 0.35 + 0.05 * sin(atan(wp.x - g_hero.x, wp.z - g_hero.z) * 5.0 + t * 2.0);
+	fm = max(fm, up * (smoothstep(0.10, 0.02, abs(hd - 0.52 - wob * 0.5)) + 0.65 * smoothstep(0.07, 0.01, abs(hd - 0.95 - 0.12 * sin(t * 1.7) - wob * 0.6)) * smoothstep(0.35, 0.6, n1.b + 0.15)));
 	float strm = length(fl);
 	fm = max(fm, smoothstep(0.66, 0.74, n1.b * 0.6 + n2.b * 0.5) * clamp(strm - 0.4, 0.0, 1.0) * 0.8);
 	col = mix(col, vec3(0.96, 1.0, 1.0) * mix(1.0, 0.45, g_night), fm * 0.9);

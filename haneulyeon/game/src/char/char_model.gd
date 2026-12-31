@@ -5,7 +5,7 @@ extends Node3D
 const DIR := "res://assets/chars/"
 static var _json := {}
 static var _lib: AnimationLibrary
-static var _weapons: Node3D
+static var _props := {}
 
 var nm := ""
 var skel: Skeleton3D
@@ -177,10 +177,14 @@ func attach(bone: String) -> BoneAttachment3D:
 	var a := BoneAttachment3D.new(); a.bone_name = bone; skel.add_child(a); return a
 
 static func weapon(n: String) -> MeshInstance3D:
-	if _weapons == null: _weapons = load("res://assets/chars/weapons.glb").instantiate()
-	var src: MeshInstance3D = _weapons.find_child(n, true, false)
-	var m := MeshInstance3D.new(); m.mesh = src.mesh; m.name = n
-	m.material_override = mat_for(load("res://assets/chars/weapons.png"), false, true)
+	## a prop from weapons.glb, or one with its own file (club, talmask, antlers, pearl)
+	var own := ResourceLoader.exists(DIR + n + ".glb"); var tex := DIR + (n if own else "weapons") + ".png"
+	if not _props.has(n):
+		var root: Node3D = load(DIR + (n if own else "weapons") + ".glb").instantiate()
+		for x: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): _props[String(x.name)] = x.mesh
+		root.free()
+	var m := MeshInstance3D.new(); m.mesh = _props[n]; m.name = n
+	m.material_override = mat_for(load(tex), false, true)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 

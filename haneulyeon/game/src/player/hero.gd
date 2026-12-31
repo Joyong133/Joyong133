@@ -1,0 +1,585 @@
+class_name Hero extends CharacterBody3D
+## The character the player moves: walking, climbing, gliding, swimming and fighting. Five companions share this body.
+
+enum {GROUND, AIR, GLIDE, CLIMB, SWIM, DASH, ATTACK, HURT, DEAD, MANTLE, BUSY}
+const NAMES := ["ground", "air", "glide", "climb", "swim", "dash", "attack", "hurt", "dead", "mantle", "busy"]
+const WALK := 1.9
+const RUN := 4.7
+const SPRINT := 7.4
+const GRAV := 16.0
+
+signal swapped(n: String)
+signal hurt_by(d: float)
+
+var state := AIR
+var team: Array[String] = []
+var cur := ""
+var models := {}
+var model: CharModel
+var hp := {}
+var energy := {}
+var cd := {}
+var bcd := {}
+var stam := 100.0
+var stam_max := 100.0
+var shield := 0.0
+var shield_t := 0.0
+var face := 0.0                   # heading of the body, yaw
+var safe_pos := Vector3.ZERO
+var ground_n := Vector3.UP
+var target: Node3D                # locked or assisted enemy
+var locked := false
+var item: Item                    # thing in reach
+var wind := 0.0                   # strength of the updraft here
+var _t := 0.0                     # time in the current state
+var _air := 0.0
+var _top := 0.0
+var _rest := 0.0
+var _hold := 0.0                  # attack button held
+var _buf := ""
+var _buf_t := 0.0
+var _mv := {}
+var _mt := 0.0
+var _hits := 0
+var _fxs := 0
+var _step := 0
+var _step_t := 0.0
+var _cn := Vector3.ZERO           # wall normal while climbing
+var _push := 0.0
+var _m0 := Vector3.ZERO
+var _m1 := Vector3.ZERO
+var _inv := 0.0                   # invulnerable
+var _armed := 0.0
+var _swap := 0.0
+var _regen := 0.0
+var _dashes := 0.0
+var _foot := 0.0
+var _aim := false
+var kite: MeshInstance3D
+var _q := PhysicsRayQueryParameters3D.new()
+var _tail: Array = []
+var buffs := {}                   # name -> [seconds, value]
+var _slope := 0.0
+var _lift := 0.0                  # raises the model to the surface while it swims flat
+
+func _ready() -> void:
+	collision_layer = 2; collision_mask = 1 | 16
+	var cs := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.30; c.height = 1.62; cs.shape = c; cs.position.y = 0.81; add_child(cs)
+	floor_max_angle = deg_to_rad(52); floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 4
+	_q.collision_mask = 1; _q.exclude = [get_rid()]
+	kite = CharModel.weapon("kite"); kite.visible = false; add_child(kite)
+
+func set_team(l: Array) -> void:
+	for n: String in l:
+		if n in team: continue
+		team.append(n); hp[n] = max_hp(n); energy[n] = 0.0; cd[n] = 0.0; bcd[n] = 0.0
+	if cur == "": swap(team[0], true)
+
+func max_hp(n := cur) -> float: return Roster.hp(n, G.st.lvl)
+func info() -> Dictionary: return Roster.WHO[cur]
+func alive() -> bool: return state != DEAD
+
+func _model(n: String) -> CharModel:
+	if not models.has(n):
+		var m := CharModel.make(n); m.scale = Vector3.ONE * Roster.WHO[n].scale; m.visible = false; add_child(m); models[n] = m
+		Gear.dress(m, n)
+	return models[n]
+
+func swap(n: String, quiet := false) -> bool:
+	if n == cur or not n in team or (not quiet and (_swap > 0.0 or state in [DEAD, HURT, MANTLE, BUSY])): return false
+	if hp[n] <= 0.0: return false
+	var old := model
+	model = _model(n); cur = n; model.visible = true; model.process_mode = Node.PROCESS_MODE_INHERIT
+	if old: old.visible = false; old.process_mode = Node.PROCESS_MODE_DISABLED
+	if state in [ATTACK, DASH]: _state(GROUND if is_on_floor() else AIR)
+	_step = 0; _buf = ""; _swap = 0.8; _aim = false; _pose()
+	model.play("idle_fight" if state == GROUND else "air", 0.0)
+	Gear.draw(model, _armed > 0.0)
+	if not quiet:
+		Fx.swap(global_position, G.ELEM[info().el].col); Sfx.play("swap", global_position); model.flash(G.ELEM[info().el].col)
+	swapped.emit(n)
+	return true
+
+func teleport(p: Vector3, y: float) -> void:
+	global_position = p + Vector3(0, 0.05, 0); velocity = Vector3.ZERO; face = y; safe_pos = p; _state(GROUND); kite.visible = false; _top = p.y; _pose(); reset_physics_interpolation()
+
+func fwd() -> Vector3: return Vector3(-sin(face), 0, -cos(face))
+func chest() -> Vector3: return global_position + Vector3(0, 1.15, 0)
+func _pose() -> void: if model: model.rotation = Vector3(0, face, 0)
+
+func _state(s: int) -> void:
+	if s != state: _t = 0.0
+	if state == GLIDE and s != GLIDE: kite.visible = false
+	if s in [GROUND, SWIM, CLIMB, GLIDE]: _top = global_position.y
+	state = s
+
+func _wish() -> Vector3:
+	var f := G.rig.flat(); var r := Vector3(-f.z, 0, f.x)
+	return (f * G.ctl.move.y + r * G.ctl.move.x).limit_length(1.0)
+
+func _turn(d: Vector3, k: float, dt: float) -> void:
+	if d.length_squared() > 0.001: face = lerp_angle(face, atan2(-d.x, -d.z), 1.0 - exp(-k * dt))
+
+func ray(a: Vector3, b: Vector3) -> Dictionary:
+	_q.from = a; _q.to = b
+	return get_world_3d().direct_space_state.intersect_ray(_q)
+
+func spend(x: float) -> bool:
+	if stam <= 0.0: return false
+	stam = maxf(stam - x, 0.0); _rest = 1.0
+	return true
+
+# ------------------------------------------------------------------ frame
+func tick(dt: float) -> void:
+	_t += dt; _inv -= dt; _swap -= dt; _step_t -= dt; _rest -= dt; _dashes = maxf(_dashes - dt, 0.0)
+	if _buf_t > 0.0:
+		_buf_t -= dt
+		if _buf_t <= 0.0: _buf = ""
+	for n in team: cd[n] = maxf(cd[n] - dt, 0.0); bcd[n] = maxf(bcd[n] - dt, 0.0)
+	for k in buffs.keys():
+		buffs[k][0] -= dt
+		if buffs[k][0] <= 0.0: buffs.erase(k)
+	if shield_t > 0.0:
+		shield_t -= dt
+		if shield_t <= 0.0: shield = 0.0; Fx.shield(self, false)
+	if _rest <= 0.0 and state in [GROUND, ATTACK, DASH, BUSY] and stam < stam_max: stam = minf(stam + 34.0 * dt, stam_max)
+	if _armed > 0.0:
+		_armed -= dt
+		if _armed <= 0.0: Gear.draw(model, false)
+	_find_target(); _find_item()
+	var c := G.ctl
+	if state != DEAD and not G.paused: _buttons(c, dt)
+	match state:
+		GROUND: _ground(dt)
+		AIR: _airborne(dt)
+		GLIDE: _glide(dt)
+		CLIMB: _climb(dt)
+		SWIM: _swim(dt)
+		DASH: _dash(dt)
+		ATTACK: _attack(dt)
+		HURT: _hurt(dt)
+		DEAD: velocity = Vector3(0, velocity.y - GRAV * dt, 0); move_and_slide()
+		MANTLE: _mantle(dt)
+		BUSY:
+			velocity = Vector3(0, -2.0 if is_on_floor() else velocity.y - GRAV * dt, 0); move_and_slide()
+	if global_position.y < -40.0: _fell()
+	if is_on_floor() and state == GROUND and _t > 0.4 and G.world.height(global_position.x, global_position.z) > -900.0: safe_pos = global_position
+	_pose(); _tilt(dt); _shadow(); Gear.tick(self, dt)
+
+func _buttons(c: Ctl, dt: float) -> void:
+	if c.on("atk"): _hold += dt
+	if c.hit("atk"): _hold = 0.0; _want("atk")
+	if c.hit("skill"): _want("skill")
+	if c.hit("burst"): _want("burst")
+	if c.hit("dash"): _want("dash")
+	if c.hit("lock"): locked = not locked if target else false; G.note.emit("lock", locked)
+	if c.hit("food"): eat()
+	for i in 5:
+		if c.hit("p%d" % i): swap(Roster.ORDER[i])
+	if c.hit("act") and item and state in [GROUND, SWIM]: c.eat("act"); item.use(self)
+	if state in [GROUND, AIR, GLIDE, SWIM] or (state == ATTACK and _can_chain()) or (state == DASH and _t > 0.24): _act()
+
+func _want(k: String) -> void:
+	_buf = k; _buf_t = 0.34
+
+func _act() -> void:
+	var b := _buf
+	if b == "": return
+	if b == "dash":
+		if state in [GROUND, ATTACK, AIR] and _dashes < 0.9 and (state != AIR or _air < 0.9): _buf = ""; _start_dash()
+		return
+	if state == GLIDE and b != "atk": return
+	if state == SWIM: return
+	if b == "atk":
+		if state == AIR or state == GLIDE:
+			if global_position.y - _floor_y() > 1.7: _buf = ""; _plunge()
+			return
+		_buf = ""; _combo()
+	elif b == "skill" and cd[cur] <= 0.0 and state != AIR: _buf = ""; Arts.skill(self)
+	elif b == "burst" and energy[cur] >= info().cost and bcd[cur] <= 0.0 and state != AIR: _buf = ""; Arts.burst(self)
+
+func _floor_y() -> float:
+	var h := ray(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 40, 0))
+	return h.position.y if not h.is_empty() else -1000.0
+
+# ------------------------------------------------------------------ on foot
+func _ground(dt: float) -> void:
+	var w := _wish(); var L := w.length(); var c := G.ctl
+	var top := WALK if L < 0.5 else RUN
+	if L > 0.55 and c.on("dash") and _t > 0.05 and stam > 0.0: top = SPRINT; spend(14.0 * dt)
+	if G.world.water(global_position.x, global_position.z) > global_position.y + 0.35: top *= 0.62
+	if buffs.has("swift"): top *= 1.15
+	if L > 0.15:
+		_turn(w, 11.0, dt)
+		var v := w.normalized() * top
+		velocity.x = G.damp(velocity.x, v.x, 9.0, dt); velocity.z = G.damp(velocity.z, v.z, 9.0, dt)
+	else:
+		velocity.x = G.damp(velocity.x, 0, 12.0, dt); velocity.z = G.damp(velocity.z, 0, 12.0, dt)
+	velocity.y = -2.0 if is_on_floor() else velocity.y - GRAV * dt
+	_walk(dt)
+	var sp := Vector2(velocity.x, velocity.z).length()
+	if sp < 0.25: model.play("idle_fight" if _armed > 1.2 else ("idle_b" if _t > 9.0 and fmod(_t, 14.0) > 9.0 else "idle"), 0.22)
+	elif sp < 2.5: model.play("walk", 0.18, sp / 1.45)
+	elif sp < 5.8: model.play("run", 0.15, sp / 4.3)
+	else: model.play("sprint", 0.15, sp / 6.8)
+	_steps(sp, dt)
+	if c.hit("jump"): _jump(); return
+	if is_on_floor(): _air = 0.0
+	else:
+		_air += dt
+		if _air > 0.12: _state(AIR); _top = global_position.y; model.play("fall", 0.25); return
+	_try_climb(w, dt); _try_swim()
+
+func _walk(dt: float) -> void:
+	## slide along the ground and step over low edges
+	var hv := Vector3(velocity.x, 0, velocity.z); var was := global_position
+	move_and_slide()
+	if hv.length() < 0.6 or not is_on_wall(): return
+	var n := get_wall_normal()
+	if n.dot(hv.normalized()) > -0.35: return
+	var m := hv * dt + hv.normalized() * 0.10; var xf := global_transform
+	if test_move(xf, Vector3(0, 0.46, 0)): return
+	xf.origin.y += 0.46
+	if test_move(xf, m): return
+	xf.origin += m
+	var hit := KinematicCollision3D.new()
+	if test_move(xf, Vector3(0, -0.5, 0), hit) and hit.get_normal().y > 0.7:
+		var up := 0.46 + hit.get_travel().y
+		if up > 0.03 and up < 0.5: global_position = was + m + Vector3(0, up + 0.01, 0)
+
+func _steps(sp: float, dt: float) -> void:
+	if sp < 0.6: return
+	_foot += sp * dt
+	if _foot > (0.78 if sp < 2.5 else 1.45):
+		_foot = 0.0
+		var wl := G.world.water(global_position.x, global_position.z)
+		if wl > global_position.y: Fx.splash(Vector3(global_position.x, wl, global_position.z), 0.4); Sfx.play("splash_s", global_position, -8.0)
+		else:
+			Sfx.play("step", global_position, -14.0 if sp < 2.5 else -9.0)
+			if sp > 6.0: Fx.dust(global_position, 0.5)
+
+func _jump(k := 1.0) -> void:
+	velocity.y = 7.3 * k; _state(AIR); _air = 0.2; _top = global_position.y; model.play("jump", 0.08, 1.0, 0.0, true); Sfx.play("jump", global_position, -6.0)
+	if global_position.y > -900: Fx.dust(global_position, 0.6)
+
+func _airborne(dt: float) -> void:
+	_air += dt
+	var w := _wish()
+	velocity.y = maxf(velocity.y - GRAV * dt, -26.0)
+	var k := 2.6 * dt; velocity.x = lerpf(velocity.x, w.x * RUN, k if w.length() > 0.1 else k * 0.3); velocity.z = lerpf(velocity.z, w.z * RUN, k if w.length() > 0.1 else k * 0.3)
+	if _mv.get("plunge", false):
+		velocity = Vector3(0, -24.0, 0)
+	else: _turn(w, 5.0, dt)
+	move_and_slide()
+	_top = maxf(_top, global_position.y)
+	if is_on_floor(): _land(); return
+	if _mv.get("plunge", false): return
+	if _t > 0.42 and velocity.y < 1.0: model.play("fall" if _t > 0.8 else "air", 0.25)
+	if G.ctl.hit("jump") and _air > 0.25 and global_position.y - _floor_y() > 1.6 and stam > 2.0: _open_kite(); return
+	_try_climb(w, dt); _try_swim()
+
+func _land() -> void:
+	var drop := _top - global_position.y
+	if _mv.get("plunge", false):
+		_mv = {}; _state(ATTACK); _mt = 0.0; _hits = 9; _fxs = 9
+		_mv = {a = "land", s = 1.0, hit = [], end = 0.25, stop = 0.5, go = [0, 0, 0], fx = []}
+		var r := clampf(2.4 + drop * 0.12, 2.6, 5.0)
+		Hit.area(self, global_position, r, 1.2 + minf(drop, 20.0) * 0.07, info().el, "down"); Fx.ring(global_position, G.ELEM[info().el].col, r); Fx.dust(global_position, 1.6)
+		Sfx.play("slam", global_position); G.rig.shake = 0.3; G.rumble("both", 0.7, 0.15); model.play("land", 0.05); return
+	_state(GROUND)
+	if drop > 13.0:
+		damage((drop - 13.0) * 0.055 * max_hp(), null, "fall")
+	if drop > 3.0: model.play("land", 0.06); Fx.dust(global_position, 1.0); Sfx.play("land", global_position, -4.0)
+	else: Sfx.play("step", global_position, -5.0)
+
+func _plunge() -> void:
+	arm(); _mv = {plunge = true}; _state(AIR); kite.visible = false; model.play("pound", 0.08, 1.0, 0.55, true); model.ap.speed_scale = 0.25; velocity = Vector3(0, 3.0, 0); Sfx.play("whoosh", global_position)
+
+func _start_dash() -> void:
+	if not spend(13.0): return
+	var w := _wish()
+	if w.length() > 0.15: face = atan2(-w.x, -w.z)
+	_dashes += 0.45; _inv = 0.32; _state(DASH); model.play("dash", 0.05, 1.5, 0.0, true); Sfx.play("dash", global_position, -3.0); Fx.dash(self, G.ELEM[info().el].col)
+	_step = 0; _aim = false
+
+func _dash(dt: float) -> void:
+	var k := clampf(1.0 - _t / 0.36, 0.0, 1.0); var f := fwd()
+	velocity.x = f.x * (4.0 + 12.0 * k); velocity.z = f.z * (4.0 + 12.0 * k)
+	velocity.y = -2.0 if is_on_floor() else maxf(velocity.y - GRAV * 0.5 * dt, -3.0)
+	_walk(dt)
+	if G.ctl.hit("jump") and is_on_floor(): _jump(); return
+	if _t > 0.34: _state(GROUND if is_on_floor() else AIR); _air = 0.0
+	_try_swim()
+
+# ------------------------------------------------------------------ kite
+func _open_kite() -> void:
+	_state(GLIDE); kite.visible = true; _mv = {}; velocity.y = maxf(velocity.y, -1.0); model.play("glide", 0.2); Sfx.play("kite", global_position); Fx.dash(self, Color(1, 1, 1))
+
+func _glide(dt: float) -> void:
+	var w := _wish()
+	_turn(w, 2.6, dt)
+	var f := fwd(); var sp := 8.6 if w.length() > 0.2 else 4.6
+	var want := f * sp
+	velocity.x = G.damp(velocity.x, want.x, 1.9, dt); velocity.z = G.damp(velocity.z, want.z, 1.9, dt)
+	var vy := -1.35 + wind
+	velocity.y = G.damp(velocity.y, vy, 2.6 if wind > 0.0 else 4.0, dt)
+	if wind <= 0.0: stam = maxf(stam - 2.4 * dt, 0.0); _rest = 0.6
+	else: stam = minf(stam + 22.0 * dt, stam_max)
+	move_and_slide()
+	var d := w.signed_angle_to(f, Vector3.UP) if w.length() > 0.2 else 0.0
+	_slope = G.damp(_slope, clampf(d, -0.8, 0.8), 3.0, dt)
+	_top = global_position.y
+	if is_on_floor(): _state(GROUND); model.play("land", 0.1); return
+	if stam <= 0.0 or G.ctl.hit("jump") and _t > 0.3: _state(AIR); _air = 0.3; model.play("fall", 0.2); return
+	if _t > 0.4: _try_climb(w, dt)
+	_try_swim()
+
+# ------------------------------------------------------------------ climbing
+func _try_climb(w: Vector3, dt: float) -> void:
+	if w.length() < 0.3 or stam < 4.0: _push = 0.0; return
+	var d := w.normalized(); var o := global_position
+	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 0.72)
+	if h.is_empty() or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
+	var h2 := ray(o + Vector3(0, 1.75, 0), o + Vector3(0, 1.75, 0) + d * 1.0)
+	if h2.is_empty():          # low wall: vault it
+		if state == GROUND and _ledge(d, 1.95): return
+	_push += dt
+	if _push > (0.16 if state == GROUND else 0.03) and not h2.is_empty() and h2.normal.y < 0.62:
+		_push = 0.0; _cn = h.normal; _state(CLIMB); velocity = Vector3.ZERO; Gear.draw(model, false); _armed = 0.0; model.play("climb", 0.2); Sfx.play("grab", o, -4.0)
+
+func _climb(dt: float) -> void:
+	var c := G.ctl; var m := c.move; var o := global_position
+	if stam <= 0.0 or c.hit("dash"): _state(AIR); _air = 0.5; velocity = _cn * 2.0; model.play("fall", 0.2); return
+	var into := -Vector3(_cn.x, 0, _cn.z).normalized()
+	if into.length() < 0.5: _state(AIR); return
+	var h := ray(o + Vector3(0, 0.95, 0) - into * 0.25, o + Vector3(0, 0.95, 0) + into * 1.1)
+	if h.is_empty(): h = ray(o + Vector3(0, 0.95, 0) - into * 0.25, o + Vector3(0, 0.55, 0) + into * 1.3)
+	if h.is_empty():
+		if _ledge(into, 2.2): return
+		_state(AIR); _air = 0.5; return
+	_cn = _cn.lerp(h.normal, 1.0 - exp(-10.0 * dt)).normalized()
+	var rt := Vector3.UP.cross(_cn).normalized(); var upv := _cn.cross(rt).normalized()
+	var v := (rt * m.x + upv * m.y) * 2.0
+	if c.hit("jump") and stam > 10.0: spend(16.0); _m0 = Vector3(0, 0.35, 0); Sfx.play("jump", o, -8.0)
+	if _m0.y > 0.0 and _t > 0.1: _m0.y -= dt; v = upv * 5.0 + rt * m.x * 3.0
+	if v.length() > 0.2: spend(7.5 * dt); _rest = 0.8
+	var gap: float = (h.position - (o + Vector3(0, 0.95, 0))).dot(-_cn) - 0.36
+	velocity = v - _cn * clampf(gap * 9.0, -3.0, 3.0)
+	move_and_slide()
+	face = lerp_angle(face, atan2(_cn.x, _cn.z), 1.0 - exp(-12.0 * dt))
+	model.play("climb", 0.2, clampf(v.length() * 0.62, 0.0, 2.2) * (1.0 if m.y >= -0.1 else -1.0))
+	if m.y > 0.1 or _m0.y > 0.0:
+		var a := global_position + Vector3(0, 1.72, 0)
+		if ray(a - into * 0.2, a + into * 1.0).is_empty() and _ledge(into, 2.3): return
+	if _cn.y > 0.66: _state(GROUND); return
+	if m.y < -0.1 and not ray(o + Vector3(0, 0.3, 0), o - Vector3(0, 0.12, 0)).is_empty(): _state(GROUND); face += PI if false else 0.0
+
+func _ledge(d: Vector3, reach: float) -> bool:
+	## find standing room above the edge in front and pull up onto it
+	var o := global_position
+	for f: float in [0.55, 0.85, 1.15]:
+		var a := o + d * f + Vector3(0, reach + 0.25, 0)
+		var h := ray(a, a - Vector3(0, reach, 0))
+		if h.is_empty() or h.normal.y < 0.72: continue
+		var top: Vector3 = h.position
+		if top.y - o.y < 0.35 or not ray(o + Vector3(0, 1.4, 0), Vector3(o.x, top.y + 0.6, o.z)).is_empty(): continue
+		if not ray(top + Vector3(0, 0.15, 0), top + Vector3(0, 1.55, 0)).is_empty(): continue
+		_m0 = o; _m1 = top + Vector3(0, 0.03, 0); _state(MANTLE); face = atan2(-d.x, -d.z); velocity = Vector3.ZERO
+		model.play("mantle" if top.y - o.y > 1.1 else "jump", 0.1, 1.5, 0.0, true); return true
+	return false
+
+func _mantle(_dt: float) -> void:
+	var L := 0.62 if _m1.y - _m0.y > 1.1 else 0.36; var k := clampf(_t / L, 0.0, 1.0)
+	var up := smoothstep(0.0, 0.72, k); var fw := smoothstep(0.45, 1.0, k)
+	global_position = Vector3(lerpf(_m0.x, _m1.x, fw), lerpf(_m0.y, _m1.y, up), lerpf(_m0.z, _m1.z, fw))
+	if k >= 1.0: velocity = Vector3.ZERO; _m0 = Vector3.ZERO; _state(GROUND); model.play("idle", 0.2)
+
+# ------------------------------------------------------------------ water
+func _try_swim() -> void:
+	var l := G.world.water(global_position.x, global_position.z)
+	if l > -90.0 and l - global_position.y > 1.18 and l - global_position.y < 6.0:
+		if state in [AIR, GLIDE]: Fx.splash(Vector3(global_position.x, l, global_position.z), 1.5); Sfx.play("splash", global_position)
+		_mv = {}; _state(SWIM); _armed = 0.0; Gear.draw(model, false); velocity.y *= 0.2; _m0 = Vector3.ZERO
+
+func _swim(dt: float) -> void:
+	var l := G.world.water(global_position.x, global_position.z); var w := _wish()
+	if l < -90.0: _state(AIR); return
+	var fast := G.ctl.on("dash") and stam > 0.0
+	_turn(w, 5.0, dt)
+	var v := fwd() * (w.length() * (4.2 if fast else 2.7))
+	velocity.x = G.damp(velocity.x, v.x, 4.0, dt); velocity.z = G.damp(velocity.z, v.z, 4.0, dt)
+	velocity.y = clampf((l - 1.26 + sin(_t * 1.8) * 0.04 - global_position.y) * 5.0, -3.0, 3.0)
+	if w.length() > 0.2: spend((11.0 if fast else 3.0) * dt)
+	else: stam = minf(stam + 5.0 * dt, stam_max)
+	move_and_slide()
+	model.play("swim" if w.length() > 0.2 else "swim_idle", 0.3, 1.5 if fast else 1.0)
+	_lift = G.damp(_lift, 0.46 if w.length() > 0.2 else 0.0, 4.0, dt)
+	_foot += velocity.length() * dt
+	if _foot > 1.5: _foot = 0.0; Fx.ripple(Vector3(global_position.x, l + 0.02, global_position.z)); Sfx.play("splash_s", global_position, -12.0)
+	var d := w.normalized() if w.length() > 0.2 else fwd()
+	if G.ctl.hit("jump") or w.length() > 0.2:
+		if not ray(chest(), chest() + d * 0.8).is_empty() and _ledge(d, 2.4): return
+	if is_on_floor() and l - global_position.y < 1.12: _state(GROUND)
+	if stam <= 0.0:
+		damage(max_hp() * 0.12, null, "fall"); stam = 40.0; teleport(safe_pos, face); Fx.splash(global_position, 1.0)
+
+func _fell() -> void:
+	damage(max_hp() * 0.1, null, "fall")
+	if state != DEAD: teleport(safe_pos, face); G.rig.snap_to(global_position, G.rig.yaw); G.note.emit("fell", null)
+
+# ------------------------------------------------------------------ fighting
+func arm(sec := 5.0) -> void:
+	if _armed <= 0.0: Gear.draw(model, true)
+	_armed = sec
+
+func _find_target() -> void:
+	if locked and is_instance_valid(target) and target.alive() and target.global_position.distance_to(global_position) < 24.0: return
+	locked = false
+	var best: Node3D = null; var bs := 1e9; var f := G.rig.flat(); var r := 15.0 if cur in ["seolha", "mujin"] else 8.0
+	for e: Foe in G.foes:
+		if not e.alive() or e.hidden: continue
+		var d := e.global_position - global_position; var L := d.length()
+		if L > r or absf(d.y) > 5.0: continue
+		var s := L * (1.6 - 0.6 * f.dot(d / maxf(L, 0.01))) * (0.75 if e == target else 1.0)
+		if s < bs: bs = s; best = e
+	target = best
+
+func _find_item() -> void:
+	var b: Item = null; var bd := 1e9
+	for i: Item in Item.all:
+		if not i.ready_for(self): continue
+		var d := i.global_position.distance_to(global_position)
+		if d < i.reach and d < bd: bd = d; b = i
+	item = b
+
+func _can_chain() -> bool:
+	if _mv.is_empty(): return true
+	if _buf == "dash": return _mt > 0.12 or _hits > 0
+	return _mt * _mv.s >= _mv.end - _mv.get("from", 0.0)
+
+func _combo() -> void:
+	var l: Array = info().combo
+	if _step_t <= 0.0: _step = 0
+	var i := _step % l.size(); _step += 1
+	start(l[i])
+
+func start(m: Dictionary) -> void:
+	arm()
+	_mv = m; _mt = 0.0; _hits = 0; _fxs = 0
+	if target and is_instance_valid(target):
+		var d := target.global_position - global_position; d.y = 0
+		if d.length() < 16.0: face = atan2(-d.x, -d.z)
+	else:
+		var w := _wish()
+		if w.length() > 0.2: face = atan2(-w.x, -w.z)
+	_state(ATTACK); _t = 0.0
+	model.play(m.a, 0.07, m.s, m.get("from", 0.0), true)
+
+func _attack(dt: float) -> void:
+	var k0: float = _mv.get("from", 0.0) + _mt * _mv.s; _mt += dt; var k: float = _mv.get("from", 0.0) + _mt * _mv.s
+	var f := fwd(); var g: Array = _mv.go; var sp := 0.0
+	if k > g[0] and k0 < g[1]:
+		sp = g[2]
+		if target and is_instance_valid(target):
+			var d := target.global_position - global_position; d.y = 0
+			if d.length() < 1.15 + target.radius: sp = 0.0
+	velocity.x = G.damp(velocity.x, f.x * sp, 18.0, dt); velocity.z = G.damp(velocity.z, f.z * sp, 18.0, dt)
+	velocity.y = -2.0 if is_on_floor() else velocity.y - GRAV * dt
+	_walk(dt)
+	while _fxs < _mv.fx.size() and k >= _mv.fx[_fxs][0]:
+		var x: Array = _mv.fx[_fxs]; _fxs += 1
+		Fx.slash(self, x[1], x[2], x[3], G.ELEM[info().el].col); Sfx.play("swing" if x[3] < 1.3 else "swing_big", global_position)
+	while _hits < _mv.hit.size() and k >= _mv.hit[_hits][0]:
+		var h: Array = _mv.hit[_hits]; _hits += 1; Arts.strike(self, h)
+	if _mv.has("call") and k >= _mv.call[0] and not _mv.get("called", false):
+		_mv = _mv.duplicate(); _mv.called = true; _mv.call[1].call()
+	# holding the button after the first swing gathers a charged blow
+	if G.ctl.on("atk") and _hold > 0.42 and _can_chain() and not _mv.get("charge", false) and _mv.get("a", "") != "burst" and stam > 12.0:
+		_hold = 0.0; spend(18.0)
+		var m: Dictionary = info().charge.duplicate(); m.charge = true; start(m); Fx.glint(self, G.ELEM[info().el].col); return
+	if k >= _mv.stop: _step_t = 0.35; _mv = {}; _state(GROUND); _air = 0.0
+	elif _can_chain():
+		_step_t = 0.45
+		if G.ctl.hit("jump") and is_on_floor(): _mv = {}; _jump(); return
+		if _wish().length() > 0.3 and _buf == "" and _mt * _mv.s > _mv.end + 0.08 - _mv.get("from", 0.0) and not G.ctl.on("atk"): _mv = {}; _state(GROUND); _air = 0.0
+	_try_swim()
+
+func atk() -> float:
+	var a := Roster.atk(cur, G.st.lvl)
+	if buffs.has("power"): a *= 1.0 + buffs.power[1]
+	return a
+
+func gain(e: float) -> void:
+	for n in team: energy[n] = minf(energy[n] + e * (1.0 if n == cur else 0.6), Roster.WHO[n].cost)
+
+func heal(x: float, all := false) -> void:
+	for n in (team if all else [cur]):
+		if hp[n] > 0.0: hp[n] = minf(hp[n] + x, max_hp(n))
+
+func eat() -> void:
+	if G.st.food <= 0 or not alive() or hp[cur] >= max_hp(): return
+	G.st.food -= 1; heal(max_hp() * 0.45, true); Fx.heal(self); Sfx.play("eat", global_position); G.note.emit("food", G.st.food)
+
+func give_shield(x: float, sec: float) -> void:
+	shield = maxf(shield, x); shield_t = maxf(shield_t, sec); Fx.shield(self, true)
+
+func damage(d: float, from: Node3D, how := "") -> void:
+	if state == DEAD or (_inv > 0.0 and how != "fall") or G.paused:
+		if state == DASH and how != "fall" and _inv > 0.0 and from: _dodge()
+		return
+	if state == BUSY and how != "fall": return
+	if shield > 0.0:
+		var a := minf(shield, d); shield -= a; d -= a
+		if shield <= 0.0: shield_t = 0.0; Fx.shield(self, false); Sfx.play("break", global_position)
+		if d <= 0.5: Sfx.play("guard", global_position); return
+	hp[cur] = maxf(hp[cur] - d, 0.0); hurt_by.emit(d); model.flash(Color(1, 0.35, 0.3)); G.rumble("both", 0.6, 0.12); G.rig.shake = maxf(G.rig.shake, 0.2)
+	Fx.number(chest() + Vector3(0, 0.6, 0), d, Color("ff6a5a"), 0.8)
+	Sfx.play("hurt", global_position)
+	if hp[cur] <= 0.0: _down(); return
+	if how in ["", "heavy"] and state in [GROUND, ATTACK, DASH, AIR]:
+		if state == ATTACK and how == "" and _mv.get("armor", false): return
+		_state(HURT); _inv = 0.7; _mv = {}
+		if from:
+			var v := global_position - from.global_position; v.y = 0; v = v.normalized(); face = atan2(v.x, v.z); velocity = v * (9.0 if how == "heavy" else 3.5) + Vector3(0, 3.0 if how == "heavy" else 0.0, 0)
+		model.play("knock" if how == "heavy" else "hit", 0.05, 1.4, 0.0, true); _m1.x = 0.95 if how == "heavy" else 0.32
+	elif state in [CLIMB, GLIDE] and d > 1.0: _state(AIR); _air = 0.5; kite.visible = false
+
+func _dodge() -> void:
+	if buffs.has("dodge"): return
+	buffs.dodge = [1.6, 0.0]; Fx.glint(self, Color.WHITE); Sfx.play("dodge", global_position); gain(6.0); G.main.slow(0.35, 0.45)
+
+func _hurt(dt: float) -> void:
+	velocity.x = G.damp(velocity.x, 0, 4.0, dt); velocity.z = G.damp(velocity.z, 0, 4.0, dt)
+	velocity.y = velocity.y - GRAV * dt
+	move_and_slide()
+	if _t > _m1.x and is_on_floor(): _m0 = Vector3.ZERO; _state(GROUND); _air = 0.0
+
+func _down() -> void:
+	model.play("die_a", 0.1); model.express("sorrow"); _state(DEAD); Sfx.play("down", global_position); velocity = Vector3.ZERO
+	await get_tree().create_timer(1.5).timeout
+	for n in team:
+		if hp[n] > 0.0:
+			_state(GROUND); swap(n, true); _inv = 1.5; Fx.swap(global_position, G.ELEM[info().el].col); return
+	G.main.defeated()
+
+func revive_all() -> void:
+	for n in team: hp[n] = max_hp(n)
+	shield = 0.0; stam = stam_max
+	if state == DEAD: _state(GROUND)
+	model.express(""); model.play("idle", 0.0)
+
+# ------------------------------------------------------------------ looks
+func _tilt(dt: float) -> void:
+	if state == GLIDE:
+		model.rotation = Vector3(-0.22 - velocity.y * 0.012, face, _slope * 0.55)
+		var l := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("LeftHand")); var r := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("RightHand"))
+		kite.global_transform = Transform3D(Basis(Vector3.UP, face) * Basis(Vector3.RIGHT, -0.10 + 0.03 * sin(_t * 3.0)) * Basis(Vector3.BACK, _slope * 0.5), (l.origin + r.origin) * 0.5)
+	else: _slope = 0.0
+	if state != SWIM: _lift = 0.0
+	model.position.y = _lift
+	if state == CLIMB: model.rotation = Vector3(clampf(-_cn.y * 0.9, -0.6, 0.3), face, 0)
+
+func _shadow() -> void:
+	var o := global_position; var h := ray(o + Vector3(0, 0.6, 0), o - Vector3(0, 14, 0))
+	if h.is_empty() or state == SWIM: model.set_shadow(o - Vector3(0, 50, 0), Vector3.UP, 0.0); return
+	model.set_shadow(h.position + h.normal * 0.02, h.normal, 0.5 * clampf(1.0 - (o.y - h.position.y) / 10.0, 0.0, 1.0) * (1.0 if G.world.lit(o.x, o.z) else 0.35))

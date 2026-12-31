@@ -5,7 +5,10 @@ render_mode unshaded, cull_back, shadows_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 glow_col : source_color = vec4(1.0, 0.8, 0.4, 1.0);
 uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);      // recolours skin texels, a = amount
+uniform vec4 aura : source_color = vec4(0.0);                       // element clinging to the body
 uniform float dissolve = 0.0;
+uniform float sun = 1.0;            // 0 when the character stands in baked shade
 uniform vec4 rim_tint : source_color = vec4(1.0);
 varying vec3 wn;
 varying vec3 wp;
@@ -33,13 +36,14 @@ void fragment() {
 	float glow = smoothstep(0.68, 0.73, t.a) * smoothstep(0.84, 0.78, t.a);
 	float ndl = dot(n, g_sun_dir);
 	float l = ndl + (ao - 1.0) * 0.85 + 0.12;
-	float lit = smoothstep(-0.055, 0.075, l);
+	float lit = (smoothstep(-0.055, 0.075, l)) * sun;
 	float half_lit = smoothstep(-0.75, 0.55, l);
 	// warm terminator on skin and cloth
 	float edge = smoothstep(-0.20, 0.02, l) * (1.0 - lit);
 	vec3 shade = g_shade_col.rgb * mix(0.86, 1.05, half_lit);
 	shade = mix(shade, shade * vec3(1.24, 1.0, 0.84), skin);
 	vec3 a = t.rgb;
+	a = mix(a, dye.rgb * (0.35 + 1.25 * dot(a, vec3(0.45, 0.42, 0.13))), dye.a * skin);
 	vec3 col = a * mix(shade + g_amb_col.rgb * mix(0.3, 0.6, ao), g_sun_col.rgb, lit);
 	col += a * a * edge * vec3(0.30, 0.07, 0.05) * (0.35 + skin) * g_sun_col.rgb;
 	// metal: two hard reflection bands
@@ -55,6 +59,7 @@ void fragment() {
 	col += rim * (a * 0.55 + 0.10) * g_sun_col.rgb * rim_tint.rgb * 0.62;
 	col += a * fx_light(wp, n) * 1.6;
 	col = mix(col, a * 1.35 + glow_col.rgb * 0.45, glow);
+	col += aura.rgb * aura.a * (smoothstep(0.35, 0.95, fr) * 0.9 + 0.12);
 	col = toon_fog(col, wp, CAMERA_POSITION_WORLD);
 	col = mix(col, flash_col.rgb, flash_col.a);
 	ALBEDO = col;

@@ -89,25 +89,27 @@ func _tuft(blades: int, segs: int, h: float, wd: float, spread: float) -> ArrayM
 			v.append(o + l * 0.8 + Vector3(0, hh, 0)); u.append(Vector2(0.5, 1)); f.append_array([b, b + 1, b + 2])
 	return _mesh(v, u, PackedColorArray(), f)
 
-func _plume(n: int) -> ArrayMesh:
+func _plume(n: int) -> ArrayMesh:                       # silver grass: thin stems, feathery heads bowing one way
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var f := PackedInt32Array()
 	var g := RandomNumberGenerator.new(); g.seed = n
 	for i in n:
-		var a := i * TAU / n + g.randf(); var d := Vector3(cos(a), 0, sin(a)); var o := d * g.randf_range(0.05, 0.34); var s := Vector3(-d.z, 0, d.x)
-		var h := g.randf_range(1.05, 1.5); var lean := d * g.randf_range(0.12, 0.34); var b := v.size()
+		var a := i * TAU / n + g.randf(); var d := Vector3(cos(a), 0, sin(a)); var o := d * g.randf_range(0.05, 0.36); var s := Vector3(-d.z, 0, d.x)
+		var h := g.randf_range(1.00, 1.45); var lean := d * g.randf_range(0.10, 0.30); var b := v.size()
 		var top := o + lean + Vector3(0, h, 0)
-		for q in [[o - s * 0.014, 0.0, "8d8f52"], [o + s * 0.014, 0.0, "8d8f52"], [top, 0.72, "c9bd86"]]:
+		for q in [[o - s * 0.010, 0.0, "8d8f52"], [o + s * 0.010, 0.0, "8d8f52"], [top, 0.72, "c2b47c"]]:
 			v.append(q[0]); u.append(Vector2(0, q[1])); c.append(Color(String(q[2])))
 		f.append_array([b, b + 1, b + 2])
-		for k in 4:            # drooping silver strands, all blown to one side
-			b = v.size(); var y := 0.02 - k * 0.055; var w2 := d.rotated(Vector3.UP, (k - 1.5) * 0.42)
-			var root := top + Vector3(0, y, 0) - lean * (k * 0.05); var end := root + w2 * (0.13 + 0.045 * k) + Vector3(0, 0.30 - k * 0.085, 0); var n2 := w2.cross(Vector3.UP) * 0.021 + Vector3(0, 0.010, 0)
-			for q in [[root, 0.74, "d8c99a"], [root.lerp(end, 0.55) - n2, 0.88, "efe5cc"], [root.lerp(end, 0.55) + n2, 0.88, "f7efdd"], [end, 1.0, "fffaf2"]]:
+		var side := lean.normalized()
+		for k in 9:            # fine strands along the upper stem
+			b = v.size(); var y := -0.024 * k; var w2 := side.rotated(Vector3.UP, (k % 3 - 1) * 0.85 + g.randf_range(-0.2, 0.2))
+			var root := top + Vector3(0, y, 0) - lean * (k * 0.022); var len := 0.15 + 0.012 * k
+			var end := root + w2 * (len * 0.62) + Vector3(0, 0.20 - k * 0.030, 0); var mid := root.lerp(end, 0.5) + Vector3(0, 0.030, 0); var n2 := w2.cross(Vector3.UP) * 0.0065 + Vector3(0, 0.0045, 0)
+			for q in [[root, 0.74, "c9b98e"], [mid - n2, 0.86, "ddd2bb"], [mid + n2, 0.86, "ebe3d2"], [end, 1.0, "f3eee4"]]:
 				v.append(q[0]); u.append(Vector2(0, q[1])); c.append(Color(String(q[2])))
 			f.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
 		if i % 2 == 0:       # leaf blade
 			b = v.size(); var l := d.rotated(Vector3.UP, 0.9)
-			for q in [[o - l.cross(Vector3.UP) * 0.03, 0.0], [o + l.cross(Vector3.UP) * 0.03, 0.0], [o + l * 0.42 + Vector3(0, 0.62, 0), 0.5]]: v.append(q[0]); u.append(Vector2(0, q[1])); c.append(Color("b9b873"))
+			for q in [[o - l.cross(Vector3.UP) * 0.02, 0.0], [o + l.cross(Vector3.UP) * 0.02, 0.0], [o + l * 0.42 + Vector3(0, 0.62, 0), 0.5]]: v.append(q[0]); u.append(Vector2(0, q[1])); c.append(Color("a9ab66"))
 			f.append_array([b, b + 1, b + 2])
 	return _mesh(v, u, c, f)
 

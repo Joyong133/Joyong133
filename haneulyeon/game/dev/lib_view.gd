@@ -10,10 +10,14 @@ func _ready():
 		var im := strip.get_region(Rect2i(0, i * strip.get_width(), strip.get_width(), strip.get_width())); im.convert(Image.FORMAT_RGB8); im.generate_mipmaps(); ims.append(im)
 	var ta := Texture2DArray.new(); ta.create_from_images(ims)
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/world.gdshader"); m.set_shader_parameter("tex", ta)
+	var cs := Image.load_from_file(a[1].get_base_dir() + "/leaf_cards.png"); var cl: Array[Image] = []
+	for i in int(cs.get_height() / cs.get_width()): var im := cs.get_region(Rect2i(0, i * cs.get_width(), cs.get_width(), cs.get_width())); im.generate_mipmaps(); cl.append(im)
+	var tc := Texture2DArray.new(); tc.create_from_images(cl); var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/leaves.gdshader"); lm.set_shader_parameter("cards", tc)
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(a[0], s)
 	var n: Node3D = d.generate_scene(s); add_child(n)
 	var i := 0
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).ends_with("_c"): mi.material_override = lm; mi.position.x = (i - 1) * float(a[3]); continue
 		mi.material_override = m; mi.position.x = i * float(a[3]); i += 1
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(400, 400); g.mesh = pm
 	var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(0.55, 0.70, 0.36); g.material_override = gm; add_child(g)
