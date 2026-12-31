@@ -104,6 +104,7 @@ func swap(n: String, quiet := false) -> bool:
 	return true
 
 func teleport(p: Vector3, y: float) -> void:
+	if _under(p): p.y = G.world.water(p.x, p.z) - 1.26          # afloat, never on the bed of the lake
 	global_position = p + Vector3(0, 0.05, 0); velocity = Vector3.ZERO; face = y; safe_pos = p; _state(GROUND); kite.visible = false; _top = p.y; _pose(); reset_physics_interpolation()
 
 func first_person(yes: bool) -> void:
@@ -413,9 +414,14 @@ func _mantle(_dt: float) -> void:
 	if k >= 1.0: velocity = Vector3.ZERO; _m0 = Vector3.ZERO; _state(GROUND); model.play("idle", 0.2)
 
 # ------------------------------------------------------------------ water
+func _under(p: Vector3) -> bool:
+	## neck deep in water; past the rim, where the falls drop, only close to the surface
+	var d := G.world.water(p.x, p.z) - p.y
+	return d > 1.18 and d < (12.0 if G.world.height(p.x, p.z) > -900.0 else 6.0)
+
 func _try_swim() -> void:
-	var l := G.world.water(global_position.x, global_position.z)
-	if l > -90.0 and l - global_position.y > 1.18 and l - global_position.y < 6.0:
+	if _under(global_position):
+		var l := G.world.water(global_position.x, global_position.z)
 		if state in [AIR, GLIDE]: Fx.splash(Vector3(global_position.x, l, global_position.z), 1.5); Sfx.play("splash", global_position)
 		_mv = {}; _state(SWIM); _armed = 0.0; Gear.draw(model, false); velocity.y *= 0.2; _m0 = Vector3.ZERO
 

@@ -29,7 +29,7 @@ void vertex() {
 	wp = w;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 	there = 1.0;
-	if (layer < 63.5 || (layer > 81.5 && layer < 85.5)) {        // cards, and the dense heart of a crown (LEAF, FAN, STAR, NEEDLE in kit.py)
+	if (layer < 63.5 || (layer > 81.5 && layer < 85.5) || (layer < 64.5 && COLOR.r > COLOR.g * 1.6)) {        // cards, the dense heart of a crown (LEAF, FAN, STAR, NEEDLE in kit.py) and fruit
 		vec3 o = MODEL_MATRIX[3].xyz;
 		float r = max(max(g_open0.w * step(distance(o, g_open0.xyz), 0.2), g_open1.w * step(distance(o, g_open1.xyz), 0.2)), max(g_open2.w * step(distance(o, g_open2.xyz), 0.2), g_open3.w * step(distance(o, g_open3.xyz), 0.2)));
 		there = smoothstep(0.40, 1.10, distance(w, g_eye));

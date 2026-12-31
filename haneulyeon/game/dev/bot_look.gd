@@ -2,7 +2,7 @@ extends "res://dev/bot.gd"
 # pictures of every companion in play: who=hani,mujin   run, strike, skill, burst
 const AT := {
 	hani = [Vector3(2, 0, 30), Vector3(2, 0, 0), 9.5], mujin = [Vector3(-52, 0, 70), Vector3(-60, 0, 52), 8.5], danhwi = [Vector3(-6, 0, 205), Vector3(-20, 0, 180), 16.6],
-	seolha = [Vector3(22, 0, -186), Vector3(26, 0, -205), 18.0], eunbyeol = [Vector3(-206, 0, 20), Vector3(-226, 0, 14), 17.2]}
+	seolha = [Vector3(99, 0, -219), Vector3(80, 0, -233), 17.2], eunbyeol = [Vector3(-206, 0, 20), Vector3(-226, 0, 14), 17.2]}
 func run() -> void:
 	var who := "hani,mujin,danhwi,seolha,eunbyeol"
 	for a in OS.get_cmdline_user_args():
