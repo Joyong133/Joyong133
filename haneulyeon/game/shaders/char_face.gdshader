@@ -5,6 +5,7 @@ render_mode unshaded, cull_back, shadows_disabled, alpha_to_coverage;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float dissolve = 0.0;
+uniform float ghost = 0.0;           // see-through when the camera is pressed against the back
 uniform float sun = 1.0;            // 0 when the character stands in baked shade
 uniform float eye_glow = 0.0;
 varying vec3 wn;
@@ -25,6 +26,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_tex, 0));
+	if (ghost > 0.0 && screen_door(FRAGCOORD.xy) < ghost) discard;
 	if (dissolve > 0.0) {
 		float d = fract(sin(dot(floor(wp * 42.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 		if (d < dissolve) discard;

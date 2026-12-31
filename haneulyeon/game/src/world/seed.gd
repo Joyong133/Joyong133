@@ -9,10 +9,10 @@ var gone := false
 func _enter_tree() -> void: all.append(self)
 func _exit_tree() -> void: all.erase(self)
 func setup(i: int, p: Vector3) -> void:
-	id = i; position = p; m = Props.make("star"); add_child(m); m.scale = Vector3.ONE * 1.35; halo = Fx.glow(1.5, Color("ffd86a")); add_child(halo)
+	id = i; position = p; m = Props.make("star"); add_child(m); m.scale = Vector3.ONE * 1.35; m.visibility_range_end = 45.0; halo = Fx.glow(1.5, Color("ffd86a")); add_child(halo)
 func tick(dt: float) -> void:
 	if gone: return
-	var d := global_position.distance_to(G.rig.head()); visible = d < 130.0
+	var d := global_position.distance_to(G.rig.head()); visible = d < 115.0
 	if not visible: return
 	t += dt; m.rotation.y = t * 1.3; m.position.y = sin(t * 1.7) * 0.14; halo.position.y = m.position.y
 	if global_position.distance_to(G.hero.chest()) < 1.45: _take()

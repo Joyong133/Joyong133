@@ -378,12 +378,14 @@ func _climb(dt: float) -> void:
 		var a := global_position + Vector3(0, 1.72, 0)
 		if ray(a - into * 0.2, a + into * 1.0).is_empty() and _ledge(into, 2.3): return
 	if _cn.y > 0.66: _state(GROUND); return
-	if m.y < -0.1 and not ray(o + Vector3(0, 0.3, 0), o - Vector3(0, 0.12, 0)).is_empty(): _state(GROUND); face += PI if false else 0.0
+	if m.y < -0.1:
+		if not ray(o + Vector3(0, 0.3, 0), o - Vector3(0, 0.12, 0)).is_empty(): _state(GROUND)
+		else: _try_swim()
 
-func _ledge(d: Vector3, reach: float) -> bool:
+func _ledge(d: Vector3, reach: float, steps: Array = [0.55, 0.85, 1.15]) -> bool:
 	## find standing room above the edge in front and pull up onto it
 	var o := global_position
-	for f: float in [0.55, 0.85, 1.15]:
+	for f: float in steps:
 		var a := o + d * f + Vector3(0, reach + 0.25, 0)
 		var h := ray(a, a - Vector3(0, reach, 0))
 		if h.is_empty() or h.normal.y < 0.72: continue
@@ -395,7 +397,7 @@ func _ledge(d: Vector3, reach: float) -> bool:
 	return false
 
 func _mantle(_dt: float) -> void:
-	var L := 0.62 if _m1.y - _m0.y > 1.1 else 0.36; var k := clampf(_t / L, 0.0, 1.0)
+	var L := (0.62 if _m1.y - _m0.y > 1.1 else 0.36) + maxf(Vector2(_m1.x - _m0.x, _m1.z - _m0.z).length() - 1.15, 0.0) * 0.4; var k := clampf(_t / L, 0.0, 1.0)
 	var up := smoothstep(0.0, 0.72, k); var fw := smoothstep(0.45, 1.0, k)
 	global_position = Vector3(lerpf(_m0.x, _m1.x, fw), lerpf(_m0.y, _m1.y, up), lerpf(_m0.z, _m1.z, fw))
 	if k >= 1.0: velocity = Vector3.ZERO; _m0 = Vector3.ZERO; _state(GROUND); model.play("idle", 0.2)
@@ -424,7 +426,10 @@ func _swim(dt: float) -> void:
 	if _foot > 1.5: _foot = 0.0; Fx.ripple(Vector3(global_position.x, l + 0.02, global_position.z)); Sfx.play("splash_s", global_position, -12.0)
 	var d := w.normalized() if w.length() > 0.2 else fwd()
 	if G.ctl.hit("jump") or w.length() > 0.2:
-		if not ray(chest(), chest() + d * 0.8).is_empty() and _ledge(d, 2.4): return
+		if not ray(chest(), chest() + d * 0.9).is_empty():
+			if _ledge(d, 2.4, [0.55, 0.85, 1.15, 1.5, 1.9, 2.2]): return       # banks are steep: pull out over a longer reach
+			_try_climb(w, dt)
+			if state == CLIMB: return
 	if is_on_floor() and l - global_position.y < 1.12: _state(GROUND)
 	if stam <= 0.0:
 		damage(max_hp() * 0.12, null, "fall"); stam = 40.0; teleport(safe_pos, face); Fx.splash(global_position, 1.0)

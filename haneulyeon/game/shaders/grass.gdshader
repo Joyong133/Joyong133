@@ -19,7 +19,7 @@ void vertex() {
 	vec4 m = textureLod(t_mask, uv, 0.0);
 	float dens = kind < 0.5 ? m.r * (1.0 - 0.72 * m.g) : (kind < 1.5 ? m.r * m.g : m.b);
 	float dist = distance(o.xz, CAMERA_POSITION_WORLD.xz);
-	float keep = step(INSTANCE_CUSTOM.x, dens * 1.04 - 0.02) * smoothstep(reach, reach * 0.82, dist);
+	float keep = step(INSTANCE_CUSTOM.x, dens * 1.04 - 0.02) * smoothstep(reach, reach * 0.82, dist) * (inner > 0.0 ? smoothstep(inner * 0.72, inner, dist) : 1.0);
 	vec3 v = mat3(MODEL_MATRIX) * VERTEX * keep * mix(0.72, 1.0, dens);
 	float t = UV.y;
 	float g = g_time * 1.6 + dot(o.xz, vec2(0.16, 0.11));

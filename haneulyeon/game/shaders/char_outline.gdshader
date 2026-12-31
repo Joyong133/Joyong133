@@ -4,6 +4,7 @@ render_mode unshaded, cull_front, shadows_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float width = 0.0016;
 uniform float dissolve = 0.0;
+uniform float ghost = 0.0;           // see-through when the camera is pressed against the back
 uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 varying vec3 wp;
 
@@ -20,6 +21,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (ghost > 0.0 && screen_door(FRAGCOORD.xy) < ghost) discard;
 	if (dissolve > 0.0) {
 		float d = fract(sin(dot(floor(wp * 42.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 		if (d < dissolve) discard;

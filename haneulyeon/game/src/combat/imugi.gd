@@ -47,7 +47,7 @@ var facing := Vector3.FORWARD
 var done := Callable()
 
 func setup() -> void:
-	boss = true; info = {ko = "이무기", hp = 7400.0, atk = 104.0, r = 1.4, tall = 1.9, scale = SC, exp = 900, coin = 500, poise = 26.0}
+	boss = true; info = {ko = "이무기", hp = 10400.0, atk = 138.0, r = 1.4, tall = 1.9, scale = SC, exp = 900, coin = 500, poise = 26.0}
 	c = home; radius = info.r; tall = info.tall; hp_max = info.hp * (1.0 + 0.22 * (lvl - 1)); hp = hp_max; poise = info.poise; el = 4
 	collision_layer = 0; collision_mask = 0
 	var hr: Node3D = load("res://assets/chars/imugi_head.glb").instantiate(); head = Node3D.new(); head.top_level = true; add_child(head); head.add_child(hr); hs = hr.find_children("*", "Skeleton3D", true, false)[0]
@@ -55,7 +55,7 @@ func setup() -> void:
 	var br: Node3D = load("res://assets/chars/imugi_body.glb").instantiate(); var hold := Node3D.new(); hold.top_level = true; add_child(hold); hold.add_child(br); bs = br.find_children("*", "Skeleton3D", true, false)[0]
 	bmat = CharModel.mat_for(load("res://assets/chars/imugi_body_body.png")); for m: MeshInstance3D in br.find_children("*", "MeshInstance3D", true, false): m.material_override = bmat; m.custom_aabb = AABB(Vector3(-400, -400, -400), Vector3(800, 800, 800))
 	antler = CharModel.weapon("antlers"); hr.add_child(antler); antler.visible = false
-	pearl = CharModel.weapon("pearl"); head.add_child(pearl); pearl.position = Vector3(0, -0.42, -0.85); pearl.visible = false
+	pearl = CharModel.weapon("pearl"); head.add_child(pearl); pearl.position = Vector3(0, -0.42, -0.85); pearl.visible = false; pearl.material_override = Ui.mat("pearl", {}, 0); pearl.add_child(Fx.glow(1.5, Color("ffd98a"), 0.55))
 	beam = MeshInstance3D.new(); beam.mesh = Fx._mesh.beam; var m := ShaderMaterial.new(); m.shader = load("res://shaders/breath.gdshader"); m.set_shader_parameter("noise", Fx._noise); beam.material_override = m; beam.top_level = true; beam.visible = false; beam.extra_cull_margin = 40.0; add_child(beam)
 	for i in 5:
 		var p := Part.new(); p.boss_ = self; p.radius = 0.85; p.tall = 1.5; p.info = info; p.el = 4; G.main.add_child(p); G.foes.append(p); parts.append(p); p.set_meta("i", 3 + i * 5)
@@ -80,7 +80,7 @@ func tick(dt: float) -> void:
 			if t > 6.2: _go2(ROAM)
 		ROAM:
 			ang += dt * turn * (0.62 + 0.10 * stage); var r := 13.0 + 4.0 * sin(clk * 0.7); want = c + Vector3(cos(ang) * r, 2.4 + 1.5 * sin(clk * 1.3), sin(ang) * r); sp = 10.0 + stage
-			if t > (3.4 - 0.6 * stage) and h.alive(): _next(h)
+			if t > (2.7 - 0.6 * stage) and h.alive(): _next(h)
 		REAR:                                            # rears up: the bite is coming
 			var d := pos - hp_; d.y = 0; want = hp_ + d.normalized() * 7.5 + Vector3(0, 4.4, 0); sp = 9.0; agile = 5.0; jaw = 0.85; _face_to(h.chest(), dt)
 			if not _did and t > 0.35: _did = true; Fx.shape(3, "quad", Transform3D(Basis(), pos + facing * 1.2), Color("ff6a4a"), 0.6, 0.6, 2.2, 1.5); Sfx.play("glint", pos); Sfx.play("hiss", pos)

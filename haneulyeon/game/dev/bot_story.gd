@@ -3,6 +3,7 @@ extends "res://dev/bot.gd"
 var _seen := {}
 var stop := []
 var lim := 60.0
+var every := 3                   # a picture after so many lines
 var tracks := []                 # side quests to do one after another
 func prepare() -> void:
 	## test state: from=main:7,south:2  party=hani,mujin  lvl=4  lit=centre,south  flags=regions,ember3
@@ -16,6 +17,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("sec="): lim = float(a.trim_prefix("sec="))
 		if a.begins_with("stop="): stop = Array(a.trim_prefix("stop=").split(":"))
+		if a.begins_with("every="): every = int(a.trim_prefix("every="))
 		if a.begins_with("track="): tracks = Array(a.trim_prefix("track=").split(","))
 	G.main.talk.auto = true; var h := G.hero; var t := 0.0; var n := 0; var last := ""; var tr := 0.0; var pics := 0; var held := 0.0
 	while t < lim:
@@ -33,7 +35,7 @@ func run() -> void:
 			var key: String = G.main.talk._full
 			if not _seen.has(key):
 				_seen[key] = 1; print("       %s: %s" % [G.main.talk.nm.text, key.replace("\n", " ")])
-				if out != "" and pics < 14 and _seen.size() % 3 == 1: pics += 1; await shot("t%02d" % pics)
+				if out != "" and pics < 14 and _seen.size() % every == 1: pics += 1; await shot("t%02d" % pics)
 		if G.paused or G.main.talk.open or not h.alive(): mv = Vector2.ZERO; btn.clear(); await frame(); continue
 		_act(dt, cur); await frame()
 	var l := []
@@ -49,6 +51,8 @@ func _act(dt: float, cur: QuestLine) -> void:
 		if f.alive() and not f.hidden and f.state != Foe.IDLE and f.global_position.distance_to(h.global_position) < bd: bd = f.global_position.distance_to(h.global_position); e = f
 	for f: Foe in G.foes:
 		if f is Imugi and f.alive(): _serpent(f, dt); return
+	if e and h.state == Hero.SWIM and cur and cur.at != Vector3.INF:        # nobody fights in the water: out first
+		var o := cur.at - h.global_position; o.y = 0; look_to(o, dt); mv = toward(o); btn["jump"] = fmod(clock, 0.6) < 0.1; return
 	if e:
 		var d := e.global_position - h.global_position; look_to(d if e.kind != "shade" else d.rotated(Vector3.UP, 0.9), dt); var danger := false
 		for f: Foe in G.foes: danger = danger or (f.state in [Foe.WIND, Foe.BLOW, Foe.CHARGE] and f.global_position.distance_to(h.global_position) < 4.5 and f.t > 0.1)

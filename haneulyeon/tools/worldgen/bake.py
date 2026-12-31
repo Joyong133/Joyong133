@@ -51,6 +51,10 @@ def bake_plant(a):
     c = finish(*sub(k)) if k.any() else None
     if c is not None:
         c['uv2'] = c['uv2'] - [100, 0]
+    if kind == 'bamboo' and q == 2:                              # canes with full crowns: a few flat leaves would look bare from afar
+        lo, cane = coarse(finish(*sub(~s['k'] & ~k)), kind, 6), finish(*sub(s['k'] & ~k))
+        lo['f'] = lo['f'] + len(cane['v'])
+        return a, s, {x: np.concatenate([cane[x], lo[x]]) for x in cane}, c
     return a, s, finish(*sub(~k)), c
 
 
@@ -96,6 +100,51 @@ def terrain_rows(a):
         occ += w
     B[ok] = 1 - occ / len(D)
     return i0, A_.reshape(i1 - i0, M_), B.reshape(i1 - i0, M_)
+
+
+def coarse(s, kind, k=0):
+    """a tree reduced to a few smooth clumps and a three-sided stem, for more than a hundred metres away"""
+    from scipy.cluster.vq import kmeans2
+    from scipy.spatial import cKDTree
+    bark = s['uv2'][:, 0] > .4 if kind != 'bamboo' else np.zeros(len(s['v']), bool)
+    v, n, c = s['v'][~bark], s['n'][~bark], s['c'][~bark]
+    k = k or dict(pine=4, bamboo=2, poplar=2, plum=2, persimmon=2).get(kind, 3)
+    w = v * ([1, 1.6, 1] if kind in ('pine', 'poplar') else [1, .25, 1] if kind == 'bamboo' else [1, 1, 1])
+    if kind.startswith('bush'):
+        k = 1
+    _, lab = kmeans2(w, k, seed=3, minit='++')
+    iv, jf = F.ico(0)
+    tr = cKDTree(np.c_[v, n * 1.2])
+    E = []
+    for i in range(k):
+        q = v[lab == i]
+        if len(q) >= 4:
+            lo, hi = np.percentile(q, 4, 0), np.percentile(q, 96, 0)
+            E.append(((lo + hi) / 2, np.maximum((hi - lo) / 2 * 1.12, .25)))
+    out = dict(v=[], n=[], c=[], uv2=[], f=[])
+    o = 0
+    for i, (m, r) in enumerate(E):
+        p = m + iv * r
+        nn = nz(nz(iv / r) * .7 + nz(p - v.mean(0) + [0, .8, 0]) * .5)
+        hid = np.zeros(len(p), bool)
+        for j, (m2, r2) in enumerate(E):
+            if j != i:
+                hid |= (((p - m2) / (r2 * .92)) ** 2).sum(1) < 1
+        f = jf[~hid[jf].all(1)]
+        _, near = tr.query(np.c_[p, nn * 1.2], 6)
+        out['v'].append(p); out['n'].append(nn); out['c'].append(c[near].mean(1)); out['uv2'].append(np.tile([[0, .15]], (len(p), 1))); out['f'].append(f + o)
+        o += len(p)
+    if bark.any() and not kind.startswith('bush'):
+        b, bc = s['v'][bark], s['c'][bark]
+        y0, y1 = b[:, 1].min(), v[:, 1].mean()
+        a = np.arange(3) * 2.0944
+        rr = np.abs(b[b[:, 1] < y0 + .8] - b[b[:, 1] < y0 + .8].mean(0))[:, [0, 2]].max() * .62
+        top = b[np.abs(b[:, 1] - y1).argmin()] * [1, 0, 1]
+        p = np.vstack([np.c_[np.cos(a) * rr, np.full(3, y0), np.sin(a) * rr], np.c_[np.cos(a) * rr * .6 + top[0], np.full(3, y1), np.sin(a) * rr * .6 + top[2]]])
+        f = np.array([t for i in range(3) for t in ((i, i + 3, (i + 1) % 3), ((i + 1) % 3, i + 3, (i + 1) % 3 + 3))])
+        out['v'].append(p); out['n'].append(nz(np.c_[np.cos(np.r_[a, a]), np.full(6, .2), np.sin(np.r_[a, a])])); out['c'].append(np.tile(bc.mean(0), (6, 1))); out['uv2'].append(np.tile([[1, 0]], (6, 1))); out['f'].append(f + o)
+    out = {a: np.concatenate(b) for a, b in out.items()}
+    return dict(out, uv=np.zeros((len(out['v']), 2)))
 
 
 def WL(x, z):
@@ -196,6 +245,27 @@ if __name__ == '__main__':
                 P.mesh(f'{a[0]}_{a[1]}_{a[2]}_c', c)
     P.save('plants')
     log('plants baked:', {k: [len(res[(k, 0, q)][1]['f']) + (len(res[(k, 0, q)][2]['f']) if res[(k, 0, q)][2] else 0) for q in (0, 1, 2) if (k, 0, q) in res] for k in (*KINDS, 'giant')})
+    # distant trees take over the mean colour and sunlight of the detailed ones, so that nothing jumps when they swap
+    sheet = np.asarray(Image.open(f'{WORK}/leaf_cards.png').convert('RGBA'), float) / 255.
+    sheet = sheet.reshape(-1, 512, 512, 4) if sheet.shape[1] == 512 else sheet.reshape(-1, sheet.shape[1], sheet.shape[1], 4)
+    mean_ = [(q[..., :3] * q[..., 3:] ** 2).sum((0, 1)) / (q[..., 3] ** 2).sum() for q in sheet]
+    for (k, v, q), (s, d, c) in list(res.items()):
+        if q != 2 or (k, v, 1) not in res or res[(k, v, 1)][2] is None:
+            continue
+        near, leaf = res[(k, v, 1)][2], d['uv2'][:, 0] < .4 if k != 'bamboo' else d['uv2'][:, 1] > .3
+        tri = lambda m: np.linalg.norm(np.cross(m['v'][m['f'][:, 1]] - m['v'][m['f'][:, 0]], m['v'][m['f'][:, 2]] - m['v'][m['f'][:, 0]]), axis=1)
+        out = near['n'][near['f'][:, 0]]                        # only what faces outwards is seen
+        w = tri(near) * np.clip((out * nz(near['v'][near['f'][:, 0]] - near['v'].mean(0))).sum(1), .05, 1)
+        L_ = near['uv2'][near['f'][:, 0], 0].astype(int)
+        A_ = near['c'][near['f']].mean(1)
+        want = np.r_[((A_[:, :3] * np.array(mean_)[L_]) * w[:, None]).sum(0) / w.sum(), (A_[:, 3] * w).sum() / w.sum()]
+        lf = leaf[d['f'][:, 0]]
+        w2, B_ = tri(d)[lf], d['c'][d['f'][lf]].mean(1)
+        got = (B_ * w2[:, None]).sum(0) / w2.sum()
+        lum = d['c'][leaf][:, :3] @ [.4, .5, .1]
+        d['c'][leaf] = np.clip(np.c_[want[:3] * (1 + .5 * (lum / (got[:3] @ [.4, .5, .1]) - 1))[:, None], d['c'][leaf][:, 3] * np.clip(want[3] / got[3], .5, 1.6)], 0, 1)
+        if v == 0:
+            log('far tint', k, (want / got).round(2))
     # static scenery: soups in world space
     parts = []
     for K, M_ in static:
@@ -262,15 +332,23 @@ if __name__ == '__main__':
         s = res[(kind, v, 2)][1]
         far.setdefault((int((x + 384) // 128), int((z + 384) // 128)), []).append((s, x, y, z, sc))
         fk.setdefault((int((x + 384) // 128), int((z + 384) // 128)), []).append(kind)
+    low = {}
     for (i, j), l in far.items():
-        d = dict(v=np.concatenate([s['v'] * k + [x, y, z] for s, x, y, z, k in l]), n=np.concatenate([s['n'] for s, *_ in l]), uv=np.concatenate([np.tile([[x, z]], (len(s['v']), 1)) for s, x, y, z, k in l]), uv2=np.concatenate([s['uv2'] for s, *_ in l]).copy(),
-                 c=np.concatenate([s['c'] for s, *_ in l]).copy())
-        bark = d['uv2'][:, 0] > .4
-        d['c'][bark, :3] *= [.46, .36, .30]
-        d['uv2'][:, 0] = np.concatenate([np.full(len(s['v']), 6.2 if kd == 'bamboo' else 8.0) for (s, *_), kd in zip(l, fk[(i, j)])])
-        o = np.cumsum([0] + [len(s['v']) for s, *_ in l])
-        d['f'] = np.concatenate([s['f'] + o[q] for q, (s, *_) in enumerate(l)])
-        P.mesh(f'f_{i}_{j}', d)
+        kd_ = fk[(i, j)]
+        lo_ = []
+        for (s, x, y, z, k), kd in zip(l, kd_):
+            if id(s) not in low:
+                low[id(s)] = coarse(s, kd)
+            lo_.append((low[id(s)], x, y, z, k))
+        for pre, L_ in (('f', l), ('g', lo_)):
+            d = dict(v=np.concatenate([s['v'] * k + [x, y, z] for s, x, y, z, k in L_]), n=np.concatenate([s['n'] for s, *_ in L_]), uv=np.concatenate([np.tile([[x, z]], (len(s['v']), 1)) for s, x, y, z, k in L_]), uv2=np.concatenate([s['uv2'] for s, *_ in L_]).copy(),
+                     c=np.concatenate([s['c'] for s, *_ in L_]).copy())
+            bark = d['uv2'][:, 0] > .4
+            d['c'][bark, :3] *= [.46, .36, .30]
+            d['uv2'][:, 0] = np.concatenate([np.full(len(s['v']), 6.2 if kd == 'bamboo' else 8.0) for (s, *_), kd in zip(L_, kd_)])
+            o = np.cumsum([0] + [len(s['v']) for s, *_ in L_])
+            d['f'] = np.concatenate([s['f'] + o[q] for q, (s, *_) in enumerate(L_)])
+            P.mesh(f'{pre}_{i}_{j}', d)
     for name, d in water(W):
         P.mesh(name, d)
     # collision
@@ -299,7 +377,7 @@ if __name__ == '__main__':
         P.m.append(dict(name=f'k{g:04d}', col=P.arr(v.reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3), 'f4'), nf=len(v) // 3))
     P.save('static')
     ns = {t: sum(m['nf'] for m in P.m if m.get('tier') == t) for t in (0, 1, 2)}
-    log('static tris by tier', ns, 'far', sum(m['nf'] for m in P.m if m['name'][0] == 'f'), 'collision', len(c) // 3)
+    log('static tris by tier', ns, 'far', sum(m['nf'] for m in P.m if m['name'][0] == 'f'), 'coarse', sum(m['nf'] for m in P.m if m['name'][0] == 'g'), 'collision', len(c) // 3)
     # terrain light map
     M_ = 1024 if FAST else 2048
     rows = np.linspace(0, M_, 33).astype(int)

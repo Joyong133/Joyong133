@@ -2,7 +2,7 @@ class_name Race extends Item
 ## Kite race: rings hang in the air, pass them all before the time runs out.
 const LIST := [
 	{id = "hill", ko = "은행나무 언덕 길", from = [-48.5, 38.0], way = [[-30, 24], [-8, 12], [14, 2], [34, -8]], sec = 26.0, drop = 1.0, lift = 9.0, coin = 60},
-	{id = "north", ko = "마고봉 내리바람", from = [-131.0, -170.0], way = [[-112, -146], [-84, -134], [-52, -140], [-22, -158], [8, -180]], sec = 40.0, drop = 1.0, lift = 5.0, coin = 120},
+	{id = "north", ko = "마고봉 내리바람", from = [-131.0, -170.0], way = [[-112, -146], [-84, -134], [-52, -140], [-22, -158], [8, -180]], sec = 55.0, drop = 1.0, lift = 5.0, coin = 120},
 	{id = "west", ko = "은억새 물결", from = [-214.0, 24.0], way = [[-190, 40], [-164, 40], [-140, 24], [-118, 6], [-94, 2]], sec = 38.0, drop = 1.0, lift = 9.0, coin = 90}]
 var d: Dictionary
 var rings: Array[Vector3] = []

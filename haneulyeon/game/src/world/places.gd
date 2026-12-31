@@ -73,5 +73,5 @@ func tick(dt: float) -> void:
 	for r in races: r.tick(dt)
 	for p in picks: p.tick(dt)
 	var e := G.hero.global_position
-	for p in picks: p.visible = p.global_position.distance_squared_to(e) < 3600.0
-	for c in chests: c.visible = c.global_position.distance_squared_to(e) < 10000.0
+	for p in picks: p.visible = p.global_position.distance_squared_to(e) < 2100.0
+	for c in chests: c.visible = c.global_position.distance_squared_to(e) < 3900.0

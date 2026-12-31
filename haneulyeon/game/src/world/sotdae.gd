@@ -10,8 +10,8 @@ var beam: MeshInstance3D
 func setup(k: String, p: Vector3) -> void:
 	key = k; el = INFO[k][2]; position = p; reach = 3.0; tall = 1.7; mark = "sotdae"; lit = k in G.st.lit; var c: Color = G.ELEM[el].col
 	for i in 3:
-		var a := i * TAU / 3.0 + 0.6; var q := Vector3(cos(a), 0, sin(a)) * 1.85; q.y = G.world.height(p.x + q.x, p.z + q.z) - p.y; var b := Props.make("brazier"); add_child(b); b.position = q; b.scale = Vector3.ONE * 1.1
-		var f := Flame.new(1.15, c, lit); add_child(f); f.position = q + Vector3(0, 0.60, 0); fires.append(f)
+		var a := i * TAU / 3.0 + 0.6; var q := Vector3(cos(a), 0, sin(a)) * 1.85; q.y = G.world.height(p.x + q.x, p.z + q.z) - p.y; var b := Props.make("brazier"); add_child(b); b.position = q; b.scale = Vector3.ONE * 1.1; b.visibility_range_end = 80.0
+		var f := Flame.new(1.15, c, lit); add_child(f); f.position = q + Vector3(0, 0.60, 0); f.visibility_range_end = 80.0; fires.append(f)
 	beam = MeshInstance3D.new(); beam.mesh = Flame._q; var m := ShaderMaterial.new(); m.shader = load("res://shaders/pillar.gdshader"); m.set_shader_parameter("col", c); m.set_shader_parameter("k", 1.0 if lit else 0.0); beam.material_override = m; beam.extra_cull_margin = 120.0; beam.position.y = 5.5; beam.visible = lit; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
 	_name()
 

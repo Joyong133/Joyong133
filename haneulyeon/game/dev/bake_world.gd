@@ -37,6 +37,8 @@ func _arrays(b: PackedByteArray, m: Dictionary) -> Array:
 	a[Mesh.ARRAY_INDEX] = _sl(b, m.f).to_int32_array()
 	return a
 
+const FAR := 172.0                     # block centre distance beyond which trees turn into plain clumps
+
 func _mesh(a: Array, lod: bool) -> ArrayMesh:
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
@@ -64,7 +66,9 @@ func _static():
 		var mi := MeshInstance3D.new(); mi.mesh = _mesh(_arrays(b, m), nm[0] == "c" or nm[0] == "d")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if m.has("tier") and int(m.tier) > 0:
-			mi.visibility_range_end = 150.0 if int(m.tier) == 1 else 72.0
+			mi.visibility_range_end = 135.0 if int(m.tier) == 1 else 62.0
+		if nm.begins_with("f_"): mi.visibility_range_end = FAR
+		if nm.begins_with("g_"): mi.visibility_range_begin = FAR
 		if m.has("xf"):
 			var x: Array = m.xf
 			mi.transform = Transform3D(Vector3(x[0],x[1],x[2]), Vector3(x[3],x[4],x[5]), Vector3(x[6],x[7],x[8]), Vector3(x[9],x[10],x[11]))
@@ -78,8 +82,14 @@ func _plants(what: String):
 		if String(m.name).ends_with("_c"): card[String(m.name).trim_suffix("_c")] = m
 	for m in r[1]:
 		if String(m.name).ends_with("_c"): continue
-		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], m), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-		if card.has(m.name): im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], card[m.name]), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		var a := _arrays(r[0], m)
+		if card.has(m.name):               # stem and leaves in one piece: solid parts have 64 added to their texture layer
+			var b := _arrays(r[0], card[m.name]); var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]; var n0: int = a[Mesh.ARRAY_VERTEX].size(); var f: PackedInt32Array = b[Mesh.ARRAY_INDEX]
+			for i in u.size(): u[i].x += 64.0
+			for i in f.size(): f[i] += n0
+			a[Mesh.ARRAY_TEX_UV2] = u; b[Mesh.ARRAY_INDEX] = f
+			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]: a[k].append_array(b[k])
+		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "cards" if card.has(m.name) else "solid", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); _add(root, mi, m.name)
 	_save(root, "res://assets/world/%s.scn" % what)
 

@@ -51,7 +51,7 @@ func build() -> void:
 	var s: Node3D = load(DIR + "static.scn").instantiate(); add_child(s)
 	for m: MeshInstance3D in s.get_children():
 		var nm := String(m.name)
-		if nm.begins_with("f_"): m.material_override = mat_far; m.extra_cull_margin = 0.5
+		if nm.begins_with("f_") or nm.begins_with("g_"): m.material_override = mat_far; m.extra_cull_margin = 0.5
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
 		elif nm.begins_with("w_"): m.material_override = mat_water
 		else: m.material_override = mat_world
@@ -59,10 +59,9 @@ func build() -> void:
 		if nm == "d_mochi": mochi = m
 	add_child(load(DIR + "collision.scn").instantiate())
 	var pl: Node3D = load(DIR + "plants.scn").instantiate()
-	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png")})
+	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png"), tex = tex})
 	for m: MeshInstance3D in pl.get_children():
-		m.mesh.surface_set_material(0, mat_world)
-		if m.mesh.get_surface_count() > 1: m.mesh.surface_set_material(1, mat_leaf)
+		m.mesh.surface_set_material(0, mat_leaf if m.mesh.surface_get_name(0) == "cards" else mat_world)
 		plants[String(m.name)] = m.mesh
 	pl.free()
 	trees = Trees.new(); add_child(trees); trees.build(self)

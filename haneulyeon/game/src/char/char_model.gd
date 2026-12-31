@@ -55,7 +55,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 		if not ResourceLoader.exists(tp): tp = DIR + "%s_body.png" % n
 		var m := mat_for(load(tp), is_face, shadow and not is_face)
 		mi.material_override = m
-		mi.extra_cull_margin = 1.2
+		mi.extra_cull_margin = 1.2; mi.lod_bias = 0.28       # half the triangles at the usual distance behind the hero, everything in a close-up
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		c.mats.append(m); c._chain.append([m, m.next_pass, m.next_pass.next_pass])
@@ -200,7 +200,7 @@ static func weapon(n: String) -> MeshInstance3D:
 		root.free()
 	var m := MeshInstance3D.new(); m.mesh = _props[n]; m.name = n
 	m.material_override = mat_for(load(tex), false, true)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.lod_bias = 0.28
 	return m
 
 # grip frames: weapon +Y along the thumb side, edge (-Z) along the knuckles

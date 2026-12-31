@@ -38,7 +38,10 @@ func meet(k: String) -> Npc:
 func scene(k: String, words: Array, others := []) -> void:
 	## a whole conversation with one person
 	while _busy: await frame()
-	_busy = true; var n: Npc = Npc.by[k]; var l := others.filter(func(x): return x in G.hero.team); await G.main.talk.stage(n, l); await G.main.talk.say(words); await G.main.talk.close(); _busy = false
+	_busy = true; var n: Npc = Npc.by[k]; var l := others.duplicate()
+	for w: Array in words: if w[0] != k and w[0] != "hani" and not w[0] in l: l.append(w[0])
+	l = l.filter(func(x): return Roster.WHO.has(x) and (x in G.hero.team or Npc.by.has(x)))
+	await G.main.talk.stage(n, l, true, "hani"); await G.main.talk.say(words); await G.main.talk.close(); _busy = false
 
 func lit(k: String) -> void:
 	while not k in G.st.lit: await sec(0.15)
@@ -47,11 +50,16 @@ func join(n: String) -> void:
 	if n in G.st.party: G.hero.set_team(G.st.party); return
 	G.st.party.append(n); G.main.places.dismiss(n); G.hero.set_team(G.st.party); var i: Dictionary = Roster.WHO[n]; Sfx.jingle("join"); G.hud.toast("%s 합류" % i.ko, "%s  ·  %s의 기운" % [i.title, G.ELEM[i.el].name], G.ELEM[i.el].id, 4.0); G.save()
 
-func fight(band: Array, p: Vector3, r := 3.0, lvl := 0) -> void:
-	## a fight of the story: comes back if the hero walks away
+func band_up(band: Array, p: Vector3, r := 3.0, lvl := 0) -> Array:
 	var L := maxi(lvl, G.st.lvl); var l := []
+	for i in band.size(): var a := i * TAU / band.size() + 0.4; var o := p + Vector3(cos(a), 0, sin(a)) * (r if band.size() > 1 else 0.0); o.y = Props.top(o.x, o.z, p.y + 5.0); l.append(Foe.spawn(band[i][0], band[i][1], L, o, a)); Fx.swap(o, G.ELEM[band[i][1]].col)
+	return l
+
+func fight(band: Array, p: Vector3, r := 3.0, lvl := 0, there := []) -> void:
+	## a fight of the story: comes back if the hero walks away
+	var l := there
 	while true:
-		for i in band.size(): var a := i * TAU / band.size() + 0.4; var o := p + Vector3(cos(a), 0, sin(a)) * (r if band.size() > 1 else 0.0); o.y = Props.top(o.x, o.z, p.y + 5.0); l.append(Foe.spawn(band[i][0], band[i][1], L, o, a)); Fx.swap(o, G.ELEM[band[i][1]].col)
+		if l.is_empty(): l = band_up(band, p, r, lvl)
 		while l.any(func(f): return is_instance_valid(f) and f.alive()):
 			if G.hero.global_position.distance_to(p) > 90.0: break
 			await sec(0.15)
@@ -72,7 +80,7 @@ func bar(k: String) -> String:
 
 # ------------------------------------------------------------------ 1장, 2장, 7장, 8장
 func main(l: QuestLine) -> void:
-	var pl: Places = G.main.places
+	var pl: Places = G.main.places; var thieves := []; const GOB := [["goblin", 4], ["goblin", 2], ["goblin", 1]]
 	if l.i <= 1 and not has("mujin"): pl.person("mujin", P("mujin"), deg_to_rad(125.0 + 180.0))
 	if l.i == 0:
 		l.ko = "1장  멈춘 바람"; l.to("은행나무 아래에서 눈을 뜬다"); await _wake(); l.next()
@@ -90,13 +98,14 @@ func main(l: QuestLine) -> void:
 	if l.i == 2:
 		l.ko = "1장  멈춘 바람"; var c := at(2, 8); l.to("연을 타고 마을 마당으로 내려가자", c)
 		G.hud.hint([["jump", "벼랑 끝에서 뛰어내린 뒤, 공중에서 한 번 더 누르면 연이 펴집니다."], ["move", "연을 탄 채 방향을 바꿉니다. 노란 기력이 다하면 천천히 가라앉습니다."]], "", 26.0)
+		await reach(c, 60.0, 90.0); G.main.calm = 600.0; thieves = band_up(GOB, at(2, 3), 3.0, 1)
 		await reach(c, 24.0, 16.0); G.hud.hint_done(); await calm()
 		await scene("sori", [["sori", "언니! 하늬 언니! 도깨비들이 마당에서 떡을 다 훔쳐 먹고 있어!", "sorrow"], ["hani", "도깨비가 대낮에 마을까지? 소리야, 뒤로 물러서 있어.", "angry"], ["sori", "응! 언니, 다 혼내 줘!", "angry"]])
 		l.next()
 	if l.i == 3:
 		l.ko = "1장  멈춘 바람"; l.to("마당의 도깨비 셋을 물리치자", at(2, 4)); G.main.calm = 0.0
 		G.hud.hint([["atk", "이어서 누르면 연속 베기. 길게 누르면 모아 베기."], ["dash", "적이 번쩍일 때 몸을 피하면 잠깐 시간이 느려집니다."], ["skill", "하늬의 바람매듭. 적을 한데 끌어모읍니다."]], "", 34.0)
-		await fight([["goblin", 4], ["goblin", 2], ["goblin", 1]], at(2, 3), 3.0, 1); G.hud.hint_done(); await sec(1.2); l.next()
+		await fight(GOB, at(2, 3), 3.0, 1, thieves); G.hud.hint_done(); await sec(1.2); l.next()
 	if l.i == 4:
 		l.ko = "1장  멈춘 바람"; l.to("은행나무 할매와 이야기하자", P("halmae")); pl.person("mujin", Vector3(-7.6, 20, -14.6), PI)
 		await meet("halmae"); await scene("halmae", [
@@ -214,8 +223,8 @@ func _ending() -> void:
 	b.pos = a + Vector3(0, 2.2, -3.2); b.vel = Vector3.ZERO; b.facing = Vector3(0, 0, 1); b.trail.clear(); if h.cur != "hani": h.swap("hani", true)
 	var hp := a + Vector3(0, 0, 2.2); h.teleport(hp, 0.0); h.model.play("idle", 0.0); h._shadow(); tk.cast = {hani = h.model}; var i := 0
 	for n in G.st.party:
-		if n != "hani": tk.add(n, hp + Vector3([-1.2, 1.2, -2.3, 2.3][i], 0, [0.7, 0.7, 1.4, 1.4][i]), a + Vector3(0, 0, -3)); i += 1
-	tk.eye = a + Vector3(4.6, 1.75, 4.4); tk.mid = a + Vector3(0.0, 1.55, 0.2); G.rig.stand(tk.eye, tk.mid); G.main.scene_foe = b
+		if n != "hani": tk.add(n, hp + Vector3([-1.02, -2.65, -1.04, -2.52][i], 0, [0.23, 0.63, 1.06, 1.61][i]), a + Vector3(0, 0, -3)); i += 1
+	tk.eye = a + Vector3(4.9, 1.75, 3.4); tk.mid = a + Vector3(-0.4, 1.60, 0.3); G.rig.stand(tk.eye, tk.mid); G.main.scene_foe = b
 	for k in 30: b.tick(0.03)
 	await G.rig.fade(0.0, 0.8)
 	await tk.say([

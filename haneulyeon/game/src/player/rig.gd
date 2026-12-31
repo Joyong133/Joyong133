@@ -21,6 +21,7 @@ var _rayq := PhysicsRayQueryParameters3D.new()
 var _fade: MeshInstance3D
 var _fk := 0.0
 var _ft: Tween
+var _ghost := 0.0
 
 func _ready() -> void:
 	cam = XRCamera3D.new(); cam.near = 0.06; cam.far = 3000.0; cam.fov = 68.0; add_child(cam); cam.current = true
@@ -92,12 +93,17 @@ func follow(hero: Hero, dt: float) -> void:
 	_p.x = t.x; _p.z = t.z                       # sideways the rig is locked to the hero: no swimming horizon
 	_p.y = G.damp(_p.y, t.y, k if absf(_p.y - t.y) < 1.2 else 22.0, dt)
 	_place(_p, dt, false)
+	var gh := snappedf(clampf((1.75 - _dist) / 0.9, 0.0, 0.72), 0.06)
+	if gh != _ghost or hero.model.get_meta("ghost", 0.0) != gh: _ghost = gh; hero.model.set_meta("ghost", gh); hero.model.param("ghost", gh)
 	var v := (position - _last).length() / maxf(dt, 0.001); _last = position
 	var want := 0.0
 	if G.opt.vignette and G.vr: want = clampf((v - 3.2) / 7.0, 0.0, 0.75)
 	if absf(G.ctl.turn) > 0.3 and G.opt.turn == "smooth" and G.vr: want = maxf(want, 0.5)
 	_vk = G.damp(_vk, want, 6.0, dt); _vig.visible = _vk > 0.02
 	if _vig.visible: _vig.material_override.set_shader_parameter("k", _vk)
+
+func _at(p: Vector3) -> PhysicsPointQueryParameters3D:
+	var q := PhysicsPointQueryParameters3D.new(); q.position = p; q.collision_mask = 1; return q
 
 func _place(p: Vector3, dt: float, now: bool) -> void:
 	var b := Basis(Vector3.UP, yaw)
@@ -114,7 +120,12 @@ func _place(p: Vector3, dt: float, now: bool) -> void:
 	var L := arm.length(); var want := L
 	_rayq.from = from; _rayq.to = from + arm * ((L + 0.35) / L)
 	var h := get_world_3d().direct_space_state.intersect_ray(_rayq) if is_inside_tree() else {}
-	if not h.is_empty(): want = maxf(from.distance_to(h.position) - 0.35, 0.7)
+	if not h.is_empty():
+		var thin := true                         # posts and stems are left alone: free lines on both sides
+		for s: float in [-0.42, 0.42]:
+			_rayq.from = from + b.x * s; _rayq.to = from + b.x * s + arm * ((L + 0.35) / L); thin = thin and get_world_3d().direct_space_state.intersect_ray(_rayq).is_empty()
+		if thin: _rayq.from = from; thin = get_world_3d().direct_space_state.intersect_point(_at(from + arm)).is_empty()
+		if not thin: want = maxf(from.distance_to(h.position) - 0.35, 0.7)
 	_dist = want if now else G.damp(_dist, want, 16.0 if want < _dist else 3.0, dt)
 	var e := from + arm * (_dist / L)
 	if G.world:

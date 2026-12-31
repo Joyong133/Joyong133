@@ -2,6 +2,8 @@ class_name Talk extends Node3D
 ## Conversations: the viewer stands beside the speakers, a panel under their faces carries the words.
 
 const W := 1.30
+const BACK: Array[float] = [0.72, 1.56, 1.75, 3.00]        # where companions stand behind the hero
+const ASIDE: Array[float] = [0.55, 1.25, 0.50, 1.45]
 var open := false
 var cast := {}                   # name -> CharModel or Npc on stage
 var box: Node3D
@@ -24,6 +26,7 @@ var _rows: Array = []
 var _stick := false
 var _extra: Array[Node] = []     # actors brought in for this scene only
 var _yaw := 0.0
+var _back := ""                  # who was leading before the scene
 var auto := false                # tests: skip through
 signal _go
 
@@ -36,12 +39,14 @@ func _ready() -> void:
 	opts = Node3D.new(); box.add_child(opts)
 
 # ------------------------------------------------------------------ stage
-func stage(who: Npc, others: Array = [], fade := true) -> void:
+func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	## opens a scene around one villager: hero in front, companions beside, viewer to the side of them
 	open = true; G.paused = true; G.ctl.clear()
 	if fade: await G.rig.fade(1.0, 0.22)
 	var h := G.hero; var o := who.global_position; h.velocity = Vector3.ZERO; h.kite.visible = false
 	if h.state != Hero.GROUND: h._state(Hero.GROUND)
+	_back = ""
+	if lead != "" and h.cur != lead: _back = h.cur; h.hp[lead] = maxf(h.hp[lead], 1.0); h.swap(lead, true)       # who speaks for the party
 	var best := _spot(o, h.global_position); var hp: Vector3 = best[0]; eye = best[1]; var to := o - hp; to.y = 0
 	h.global_position = hp; h.face = atan2(-to.x, -to.z); h._pose(); h.safe_pos = hp; Gear.draw(h.model, false); h._armed = 0.0; h._shadow()
 	who.held = true; who.want = atan2(to.x, to.z); who.face = who.want; who.m.rotation.y = who.face; who.m.play("idle", 0.0); who.m.process_mode = Node.PROCESS_MODE_INHERIT; who.m.visible = true; who.m.lod(0)
@@ -51,10 +56,13 @@ func stage(who: Npc, others: Array = [], fade := true) -> void:
 	var i := 0
 	for n: String in others:
 		if n == h.cur or cast.has(n): continue
-		var a := _actor(n); var p := hp - along * (0.55 + 0.42 * i) - side * (0.85 + 0.25 * i); p.y = Props.top(p.x, p.z, hp.y + 1.2)
+		var p: Vector3 = hp - along * BACK[mini(i, 3)] - side * ASIDE[mini(i, 3)]; p.y = Props.top(p.x, p.z, hp.y + 1.2)
 		if absf(p.y - hp.y) > 0.6: p.y = hp.y
-		a.global_position = p; var f := o - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); i += 1
-	if cast.size() > 2: mid -= along * 0.25
+		var f := o - p; var r := atan2(-f.x, -f.z); i += 1
+		if Npc.by.has(n) and not n in h.team:            # not travelling with us yet: the villager comes over
+			var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
+		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
+	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else 0.62)
 	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _yaw = G.rig.yaw; _place(); _look(who.key)
 	if fade: await G.rig.fade(0.0, 0.25)
 
@@ -98,7 +106,9 @@ func close(fade := true) -> void:
 	_extra.clear()
 	for n: String in cast:
 		if Npc.by.has(n): var q: Npc = Npc.by[n]; q.held = false; q._t = 3.0; q.m.express(""); q.m.play(q.idle, 0.3)
-	cast.clear(); var h := G.hero; h.model.express(""); if h.model.look: h.model.look.on = false
+	cast.clear(); var h := G.hero
+	if _back != "" and _back in h.team: h.swap(_back, true)
+	_back = ""; h.model.express(""); if h.model.look: h.model.look.on = false
 	h.model.play("idle", 0.0); open = false; G.paused = false; G.ctl.clear(); G.rig.release(h.face); G.main.calm = maxf(G.main.calm, 1.0)
 	if fade: await G.rig.fade(0.0, 0.25)
 

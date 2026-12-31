@@ -8,6 +8,7 @@ uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);      // recolours skin texels, a = amount
 uniform vec4 aura : source_color = vec4(0.0);                       // element clinging to the body
 uniform float dissolve = 0.0;
+uniform float ghost = 0.0;           // see-through when the camera is pressed against the back
 uniform float sun = 1.0;            // 0 when the character stands in baked shade
 uniform vec4 rim_tint : source_color = vec4(1.0);
 varying vec3 wn;
@@ -23,6 +24,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);
+	if (ghost > 0.0 && screen_door(FRAGCOORD.xy) < ghost) discard;
 	if (dissolve > 0.0) {
 		float d = fract(sin(dot(floor(wp * 42.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 		if (d < dissolve) discard;

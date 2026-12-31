@@ -27,3 +27,9 @@ vec3 fx_light(vec3 wp, vec3 n) {
 	float a = clamp(1.0 - r / max(g_fx_light.w, 0.001), 0.0, 1.0);
 	return g_fx_col.rgb * a * a * (0.45 + 0.55 * max(dot(n, d / max(r, 0.001)), 0.0));
 }
+
+float screen_door(vec2 p) {                 // ordered 4x4 pattern, 0..1
+	int i = (int(p.x) & 3) + (int(p.y) & 3) * 4;
+	int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return (float(m[i]) + 0.5) / 16.0;
+}

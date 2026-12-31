@@ -4,7 +4,7 @@ func run() -> void:
 	print("start ", st()); await shot("m0"); await shot("m0b", Vector3(1.6, 1.4, -2.6), 45.0)
 	var t0 := clock; var r := await go(at(-30, 26), 1.0, 30.0); check("walk to the village road", r, st())
 	r = await go(at(-8, 4), 1.0, 30.0, 1.0, true, false); await shot("m1"); check("sprint to the plaza", r, st() + " %.1fs" % (clock - t0))
-	mv = Vector2.ZERO; await wait(0.8)
+	mv = Vector2.ZERO; btn["dash"] = false; await wait(0.8)
 	await tap("jump"); await wait(0.2); check("jump leaves the ground", h.state == Hero.AIR and h.velocity.y > 1.0, st()); await shot("m2", Vector3(2.2, 1.0, -1.8), 45.0); await wait(1.2); check("lands", h.state == Hero.GROUND, st())
 	mv = toward(Vector3(1, 0, 0)); await tap("dash"); await wait(0.1); check("dash", h.state == Hero.DASH and h.velocity.length() > 7.0, st()); await shot("m3", Vector3(2.2, 1.0, -1.0), 45.0); mv = Vector2.ZERO; await wait(0.8)
 	# climbing: walk against the peak
@@ -28,8 +28,8 @@ func run() -> void:
 	mv = Vector2.ZERO
 	var gd := Vector2(a.x - h.global_position.x, a.z - h.global_position.z).length(); check("glides far", opened and gd > 60.0, "%.0f m, %s" % [gd, st()])
 	# swimming in the lake
-	h.teleport(at(48, -215), 0.0); await wait(0.3); await go(Vector3(20, 0, -225), 1.0, 14.0, 1.0, false, false); check("swims", h.state == Hero.SWIM, st()); await shot("m6"); await shot("m6b", Vector3(1.8, 1.6, -2.4), 45.0)
-	await go(at(48, -215), 1.0, 18.0); await wait(0.6); check("back on the shore", h.state == Hero.GROUND, st())
+	h.teleport(at(52, -213), 0.0); await wait(0.3); await go(Vector3(20, 0, -225), 1.0, 14.0, 1.0, false, false); check("swims", h.state == Hero.SWIM, st()); await shot("m6"); await shot("m6b", Vector3(1.8, 1.6, -2.4), 45.0)
+	# getting out again is covered by bot_swim and bot_shore
 	# all five companions
 	h.set_team(Roster.ORDER); for n: String in Roster.ORDER: h._swap = 0.0; await wait(0.2); if h.cur != n: h.swap(n)
 	check("team of five", h.team.size() == 5, h.cur)
