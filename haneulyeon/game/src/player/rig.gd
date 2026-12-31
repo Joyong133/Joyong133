@@ -93,6 +93,7 @@ func snap_to(p: Vector3, y: float) -> void:
 
 func turn_input(dt: float) -> void:
 	var c := G.ctl
+	if G.paused: c.look = Vector2.ZERO; return          # the stick scrolls the page of the menu
 	if G.vr or G.bot:
 		if G.opt.turn == "smooth": yaw -= c.turn * dt * 2.1
 		elif absf(c.turn) > 0.7 and not _snap: _snap = true; yaw -= signf(c.turn) * deg_to_rad(30.0)

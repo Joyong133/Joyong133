@@ -103,7 +103,8 @@ func _process(dt0: float) -> void:
 		_slow_t -= rt
 		if _slow_t <= 0.0 and not (wheel and wheel.open): Engine.time_scale = 1.0
 	if world == null or not world.built: return
-	if G.bot: if bot and bot.is_inside_tree(): bot.drive(dt)
+	if G.bot:
+		if bot and bot.is_inside_tree(): bot.drive(dt)
 	elif G.vr: G.ctl.poll_xr(rig.left, rig.right)
 	else: G.ctl.poll_desktop()
 	G.ctl.flush()
@@ -125,7 +126,7 @@ func _process(dt0: float) -> void:
 	else:
 		for n in places.npcs: n.tick(dt)
 		if scene_foe and is_instance_valid(scene_foe): scene_foe.tick(dt)
-	if not rig.free: rig.follow(hero, dt)
+	if not rig.free: rig.follow(hero, dt); menu.hang()
 	world.tick(dt if not G.paused else 0.0, rig.head(), rig.fwd(), hero.global_position)
 	G.hud.tick(rt); _music(rt)
 

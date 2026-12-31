@@ -14,6 +14,7 @@ var _a := 0.0
 var _press := false
 var _redraw := 0.0
 var _scroll := 0.0
+var _rel := Transform3D()          # where the page hangs, seen from the rig
 var bot_point := Vector2(-1, -1)     # tests press here
 var bot_press := false
 
@@ -27,6 +28,11 @@ func setup(p: Vector2i, w: float, clear := true) -> void:
 func place(dist := 1.7, drop := 0.06) -> void:
 	var c := G.rig.cam; var f := G.rig.flat(); global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), c.global_position + f * dist - Vector3(0, drop, 0))
 	if not G.vr: var b := c.global_basis.orthonormalized(); global_transform = Transform3D(b, c.global_position - b.z * dist)
+	_rel = G.rig.global_transform.affine_inverse() * global_transform
+
+func hang() -> void:
+	## the page keeps its place in the room around the viewer when a setting moves the view through the world
+	if visible: global_transform = G.rig.global_transform * _rel
 
 func open(yes: bool) -> void:
 	on = yes
