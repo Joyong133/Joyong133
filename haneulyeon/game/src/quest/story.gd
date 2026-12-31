@@ -369,7 +369,7 @@ func east(l: QuestLine) -> void:
 # ------------------------------------------------------------------ 마을의 부탁
 func sori(l: QuestLine) -> void:
 	while l.i == 0 and not (q.line("main").i >= 5): await sec(1.0)
-	if l.i == 0: Npc.by["sori"].mark = "side"; await meet("sori"); await scene("sori", [["sori", "언니, 언니! 바람이 멎을 때 내 연이 세 개나 날아가 버렸어…", "sorrow"], ["hani", "어디로 떨어졌는지 봤어?", ""], ["sori", "하나는 다리 건너 정자 위, 하나는 북쪽 갈림길 큰 바위, 하나는 은행나무 언덕 정자 지붕!", "", "talk"], ["hani", "기억력 좋은데? 언니가 찾아올게.", "joy"]]); l.next()
+	if l.i == 0: Npc.by["sori"].mark = "side"; await meet("sori"); await scene("sori", [["sori", "언니, 언니! 바람이 멎을 때 내 연이 세 개나 날아가 버렸어…", "sorrow"], ["hani", "어디로 떨어졌는지 봤어?", ""], ["sori", "하나는 대장간 옆 정자 지붕, 하나는 물레방앗간 지붕, 하나는 은행나무 언덕 정자 지붕!", "", "talk"], ["hani", "기억력 좋은데? 언니가 찾아올게.", "joy"]]); l.next()
 	if l.i == 1:
 		var ps := [[36, 18.5], [49.5, -28], [-53, 61]]; var ks := []
 		for i in 3:

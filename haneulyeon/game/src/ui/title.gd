@@ -2,6 +2,7 @@ class_name Title extends Board
 ## 첫 화면: the island at dawn, the name in the air, three buttons.
 
 signal chosen(new_game: bool)
+const Y := 0.70
 var logo: Node3D
 var _sure := false
 var _t := 0.0
@@ -10,7 +11,7 @@ func _ready() -> void:
 	setup(Vector2i(900, 620), 0.98); logo = Node3D.new(); add_child(logo)
 	var a := Ui.text("하늘연", 0.42, Color("fffaf0"), "title", HORIZONTAL_ALIGNMENT_CENTER, 92); a.outline_size = 10; a.outline_modulate = Color(0.10, 0.20, 0.42, 0.9); logo.add_child(a); var s := Ui.text("다섯 기운의 섬", 0.082, Color("ffe9b8"), "title", HORIZONTAL_ALIGNMENT_CENTER, 92); s.position.y = -0.27; logo.add_child(s)
 	for i in 5: var d := Ui.icon(G.ELEM[i].id, 0.072, Color.WHITE, G.ELEM[i].col.darkened(0.25), Color("fff3d0"), 92); logo.add_child(d); d.position = Vector3((i - 2) * 0.115, 0.30, 0)
-	logo.position = Vector3(0, 0.46, 0); _build()
+	logo.position = Vector3(0, Y, 0); _build()
 
 func _build() -> void:
 	for c in root.get_children(): c.queue_free()
@@ -31,4 +32,4 @@ func _go(n: bool) -> void:
 	open(false); Sfx.jingle("start"); chosen.emit(n)
 func tick(dt: float) -> void:
 	super(dt); _t += dt; logo.visible = visible
-	if visible: Ui.set_alpha(logo, _a * clampf(_t * 0.5, 0.0, 1.0)); logo.position.y = 0.46 + 0.012 * sin(_t * 0.8)
+	if visible: Ui.set_alpha(logo, _a * clampf(_t * 0.5, 0.0, 1.0)); logo.position.y = Y + 0.012 * sin(_t * 0.8)

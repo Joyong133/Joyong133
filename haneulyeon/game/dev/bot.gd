@@ -9,6 +9,7 @@ var frames := 0
 var ok := 0
 var bad := 0
 var views := true
+var draws := 1                   # frames to draw before a picture (pages inside pages need more)
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -76,9 +77,12 @@ func shot(n: String, side := Vector3.INF, fov := 0.0) -> void:
 	if fov > 0.0: c.fov = fov
 	G.world.trees.refresh(c.global_position, -c.global_basis.z); G.world.grass.follow(c.global_position)
 	get_tree().paused = true; RenderingServer.render_loop_enabled = true
-	await get_tree().process_frame; await RenderingServer.frame_post_draw
+	get_viewport().disable_3d = draws > 1       # warm-up frames only need the small pages, not the island
+	for i in draws - 1: await get_tree().process_frame
+	get_viewport().disable_3d = false; await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
-	print("shot %s  draws %d  tris %dk" % [n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	print("%5.1fs shot %s  draws %d  tris %dk" % [Time.get_ticks_msec() / 1000.0, n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	RenderingServer.render_loop_enabled = false; get_tree().paused = false
 	c.fov = of
 	if side != Vector3.INF: c.transform = Transform3D(Basis(), G.rig._base); G.rig.free = false

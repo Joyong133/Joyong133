@@ -42,8 +42,8 @@ func _ready() -> void:
 	else: _title()
 
 func _title() -> void:
-	world.set_hour(6.35); world.day_speed = 0.0; rig.stand(Vector3(-54.4, world.height(-54.4, 41.0) + 1.62, 41.0), Vector3(-20, 34.5, 22)); world.trees.refresh(rig.head(), rig.fwd())
-	_cap.visible = false; title = Title.new(); add_child(title); title.place(1.75, 0.18); title.open(true); Sfx.music("title"); rig.fade(0.0, 1.4)
+	world.set_hour(6.35); world.day_speed = 0.0; rig.stand(Vector3(-50.0, world.height(-50.0, 33.0) + 1.62, 33.0), Vector3(-8, 26, 8)); world.trees.refresh(rig.head(), rig.fwd())
+	_cap.visible = false; title = Title.new(); add_child(title); title.place(1.9, 0.36); title.open(true); Sfx.music("title"); rig.fade(0.0, 1.4)
 	if not G.vr and not G.bot: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var fresh: bool = await title.chosen
 	await rig.fade(1.0, 0.8); title.queue_free(); title = null; Sfx.music("", 0.8); await begin(fresh, true)
@@ -172,7 +172,7 @@ func caption(t: String, secs: float) -> void:
 
 const CREDITS := "하늘연\n다섯 기운의 섬\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n\n마을 사람들\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n그리고\n천 년을 받쳐 준 용\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\n주아체 · 고운돋움 · 연성체 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
 func credits() -> void:
-	Sfx.music("credits", 1.0); rig.stand(Vector3(-54.4, world.height(-54.4, 41.0) + 1.62, 41.0), Vector3(-20, 38.0, 22)); world.set_hour(18.2); world.trees.refresh(rig.head(), rig.fwd()); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
+	Sfx.music("credits", 1.0); rig.stand(Vector3(-50.0, world.height(-50.0, 33.0) + 1.62, 33.0), Vector3(-8, 34, 8)); world.set_hour(18.2); world.trees.refresh(rig.head(), rig.fwd()); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
 	var f := rig.flat(); var o := rig.head() + f * 3.0; var h := CREDITS.count("\n") * 0.105 + 1.0; var t := 0.0; await rig.fade(0.0, 1.5)
 	while t < 1.0:
 		l.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), o + Vector3(0, lerpf(-1.5, h + 1.0, t), 0)); await get_tree().process_frame; t += get_process_delta_time() / (46.0 if not G.ctl.on("act") and not G.ctl.on("atk") else 9.0)

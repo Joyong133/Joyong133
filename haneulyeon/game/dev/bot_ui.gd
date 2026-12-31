@@ -14,6 +14,8 @@ func run() -> void:
 		h.teleport(at(4, 20), 0.0); G.rig.snap_to(h.global_position, 0.0); await wait(0.6); btn["wheel"] = true; await wait(0.05); mv = Vector2(0.95, -0.4); await wait(0.10); await shot("wheel"); btn["wheel"] = false; mv = Vector2.ZERO; await wait(0.8); check("wheel swaps", h.cur != "hani", h.cur)
 	if "menu" in only:
 		h.teleport(at(4, 20), 0.0); G.rig.snap_to(h.global_position, 0.0); await wait(0.4); G.main.menu.toggle(true, 0); await wait(0.6); await shot("menu0")
-		G.main.menu.pick_ = "south"
+		G.main.menu.pick_ = "south"; draws = 4; G.st.party = Roster.ORDER.duplicate()
 		for i in 5: G.main.menu.show_tab(i); await wait(0.5); await shot("menu%d" % i)
+		G.main.menu.show_tab(2)
+		for n in ["danhwi", "mujin", "eunbyeol", "seolha"]: G.main.menu.who = n; G.main.menu.show_tab(2); await wait(0.7); await shot("menu_" + n)
 		G.main.menu.toggle(false); await wait(0.3); check("menu closes", not G.paused, "")
