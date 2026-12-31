@@ -19,7 +19,7 @@ void vertex() {
 	wn = mat3(MODEL_MATRIX) * NORMAL;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vp.xyz *= 1.0 + COLOR.b * 0.045 / max(length(vp.xyz), 0.05);   // legs give way to skirts
+	vp.xyz *= 1.0 + COLOR.b * 0.13 / max(length(vp.xyz), 0.05);   // legs give way to skirts
 	POSITION = PROJECTION_MATRIX * vp;
 }
 
@@ -43,13 +43,13 @@ void fragment() {
 	float lit = (smoothstep(-0.055, 0.075, l)) * sun;
 	float half_lit = smoothstep(-0.75, 0.55, l);
 	// warm terminator on skin and cloth
-	float edge = smoothstep(-0.20, 0.02, l) * (1.0 - lit);
+	float edge = smoothstep(-0.13, 0.02, l) * (1.0 - lit);
 	vec3 shade = g_shade_col.rgb * mix(0.86, 1.05, half_lit);
 	shade = mix(shade, shade * vec3(1.24, 1.0, 0.84), skin);
 	vec3 a = t.rgb;
 	a = mix(a, dye.rgb * (0.35 + 1.25 * dot(a, vec3(0.45, 0.42, 0.13))), dye.a * skin);
 	vec3 col = a * mix(shade + g_amb_col.rgb * mix(0.3, 0.6, ao), g_sun_col.rgb, lit);
-	col += a * a * edge * vec3(0.30, 0.07, 0.05) * (0.35 + skin) * g_sun_col.rgb;
+	col += a * a * edge * vec3(0.26, 0.07, 0.05) * (0.35 + 0.8 * skin) * g_sun_col.rgb;
 	// metal: two hard reflection bands
 	vec3 r = reflect(-v, n);
 	float refl = smoothstep(0.02, 0.10, r.y) * smoothstep(0.62, 0.50, r.y) + smoothstep(0.80, 0.90, dot(r, g_sun_dir)) * 1.4;

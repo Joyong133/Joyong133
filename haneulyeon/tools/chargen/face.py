@@ -3,7 +3,7 @@ import os
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from mesh import nz, lerp, smooth, vnormals
+from mesh import nz, lerp, smooth, vnormals, spline
 from paint import C, vnoise, fbm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,6 +63,36 @@ def iris(n, top, mid, low, pupil, rim, glow, style='round', star=0., seed=1, hl=
     return np.dstack([np.clip(col, 0, 1), al]).astype(np.float32)
 
 
+def inner_corner(a, lash):
+    """the strands at the inner corner of the eye close into one clean point; a is the alpha of a strip with both eyes"""
+    a = a.copy()
+    h, w = a.shape
+    for half in (a[:, :w // 2], a[:, :w // 2 - 1:-1]):            # both views run towards the inner corner
+        on = half > .5
+        cols = np.where(on.any(0))[0]
+        if not len(cols):
+            continue
+        tip = cols[-1]
+        if lash:                                                  # short lashes that fade out before the corner
+            n = int(.115 * w)
+            base = np.where(on[:, tip - n])[0].max()
+            for x in range(tip - n, tip + 1):
+                k = 1 - (x - tip + n) / n
+                half[:int(base - base * .62 * smooth(0, 1, k)), x] = 0
+            half[:, tip - int(.052 * w):] = 0
+        else:
+            n = int(.082 * w)
+            top0 = np.where(on[:, tip - n])[0].min()
+            ty = np.where(on[:, tip])[0].mean()
+            for x in range(tip - n, half.shape[1]):
+                k = np.clip((tip - x) / n, 0, 1)
+                r = np.where(on[:, x])[0]
+                lo = max(r.max() if len(r) else 0, ty) if x <= tip else -1
+                y = np.arange(h)
+                half[:, x] = np.clip(y - (ty + (top0 - ty) * k ** .75) + .5, 0, 1) * np.clip(lo - y + .5, 0, 1)
+    return a
+
+
 class Face:
     """assembles all face parts with a 2048x1024 atlas: left half skin, right half eyes/brows/lashes/mouth"""
 
@@ -113,6 +143,9 @@ class Face:
         self.parts = {}
         for k in self.keep:
             p = F[k]
+            if k.startswith('FaceMouth'):                         # lower teeth only ever show as a white rim: leave them out
+                u = p['uv'][p['f']].mean(1)
+                p = dict(p, f=p['f'][~((u[:, 0] < .36) & (u[:, 1] > .25) & (u[:, 1] < .5))])
             v = self.warp(p['v'])
             mo = {m: self.warp(p['v'] + d) - v for m, d in p['morph'].items()}
             self.parts[k] = dict(v=v, f=p['f'], uv=p['uv'].copy(), W=p['W'], morph=mo, n=p['n'])
@@ -170,6 +203,8 @@ class Face:
         # ---- brow, lash, line strips
         def strip(name, y0, col, gain=1.6, gam=.8, tipcol=None):
             t = load_tex(sex, name)
+            if 'Eyeline' in name:
+                t[..., 3] = inner_corner(t[..., 3], False)
             im = Image.fromarray((t * 255).astype(np.uint8)).resize((1024, 256), Image.LANCZOS)
             t = np.asarray(im, np.float32) / 255
             a = np.clip(t[..., 3] ** gam * gain, 0, 1)
@@ -183,6 +218,7 @@ class Face:
             A[y0:y0 + 256, 1024:2048, 3] = a
         strip('FaceBrow', 512, c['brow'], 2.4, .55)
         lash, line = load_tex(sex, 'FaceEyelash'), load_tex(sex, 'FaceEyeline')
+        lash[..., 3], line[..., 3] = inner_corner(lash[..., 3], True), inner_corner(line[..., 3], False)
 
         def place(t, y0, h, col, gain, gam):
             im = Image.fromarray((t * 255).astype(np.uint8)).resize((768, h), Image.LANCZOS)
@@ -297,6 +333,41 @@ class Face:
         self.skin_v = skin_v
         return r, A
 
+    def _lines(self, out, age, tone, my):
+        """the folds of an old face, drawn in metres on the front of the head and carried into the skin map"""
+        from scipy.interpolate import LinearNDInterpolator
+        V = np.vstack([self.parts[k]['v'] for k in self.parts if k.startswith('Face_SKIN')])
+        U = np.vstack([self.parts[k]['uv'] for k in self.parts if k.startswith('Face_SKIN')])
+        N = np.vstack([self.parts[k]['n'] for k in self.parts if k.startswith('Face_SKIN')])
+        q = (N[:, 2] < -.05) & (np.abs(U[:, 0] - .5) < .42)
+        to_uv = LinearNDInterpolator(V[q][:, :2], U[q])
+        mid = q & (np.abs(V[:, 0]) < .003)
+        ym = np.interp(-my, -U[mid][np.argsort(U[mid][:, 1])][::-1, 1], V[mid][np.argsort(U[mid][:, 1])][::-1, 1])      # height of the mouth line
+        ex, ey = abs(self.eye_c[0]), self.eye_c[1]
+        n = out.shape[0]
+        acc = np.zeros((n, n))
+        def stroke(pts, w, k):
+            P = spline(np.array(pts, float), 60)
+            t = np.linspace(0, 1, 60)
+            uv = to_uv(P)
+            for (u, v), a in zip(uv, np.sin(np.pi * np.clip(t * .92 + .04, 0, 1)) ** .6):
+                if np.isnan(u):
+                    continue
+                x0, y0, r = u * n, v * n, 7
+                i0, j0 = int(y0) - r, int(x0) - r
+                yy, xx = np.mgrid[i0:i0 + 2 * r + 1, j0:j0 + 2 * r + 1]
+                d = np.hypot(xx + .5 - x0, yy + .5 - y0)
+                g = smooth(w * (.45 + .55 * a) + .9, w * (.45 + .55 * a) - .5, d) * k * (.35 + .65 * a)
+                acc[i0:i0 + 2 * r + 1, j0:j0 + 2 * r + 1] = np.maximum(acc[i0:i0 + 2 * r + 1, j0:j0 + 2 * r + 1], g)
+        for s in (-1, 1):
+            stroke([(s * .0135, ym + .0225), (s * .0215, ym + .0135), (s * .0270, ym + .0030), (s * .0275, ym - .0050)], 1.5, .85)          # beside the mouth
+            stroke([(s * (ex - .016), ey - .0215), (s * (ex - .004), ey - .0265), (s * (ex + .010), ey - .0245)], 1.2, .60)                    # bags
+            for dy, dx, L in ((.004, .0225, .0085), (-.001, .0235, .0095), (-.006, .0225, .0080)):                                           # crow's feet
+                stroke([(s * (ex + dx), ey + dy), (s * (ex + dx + L * .5), ey + dy * 1.7 - .0006), (s * (ex + dx + L), ey + dy * 2.6 - .001)], 1.1, .65)
+        for y, w, k in ((.0395, .026, .60), (.0465, .021, .45)):                                                                             # brow lines
+            stroke([(-w, ey + y - .0015), (-w * .4, ey + y + .0010), (w * .4, ey + y + .0010), (w, ey + y - .0015)], 1.1, k)
+        return lerp(out, tone * np.array([.80, .60, .56]), (acc * age)[..., None])
+
     def paint_skin(self, sk):
         """recolour the soft skin map, remove the baked white lip dot and add blush, lips and nose shading"""
         c = self.cfg
@@ -312,6 +383,10 @@ class Face:
         my, mx = np.unravel_index(np.argmin(ndi.uniform_filter(dk, (3, 9))), dk.shape)
         my = (my + .68 * n) / n
         self.mouth_uv = my
+        # the mouth line: a warm brown-red instead of the burnt orange of the source map
+        k = np.clip(1 - out[..., 1] / tone[1], 0, 1) * smooth(.105, .085, np.abs(x - .5)) * smooth(.034, .024, np.abs(y - my))
+        line = lerp(tone * np.array([1., .93, .92]), C(c.get('mouth_line', '#a5473f')), smooth(.16, .62, k)[..., None])
+        out = lerp(out, line, smooth(.05, .16, k)[..., None])
         # white dot under the lip
         d = np.hypot((x - .5) / .022, (y - my - .012) / .008)
         src = ndi.gaussian_filter(out, (6, 14, 0))
@@ -328,6 +403,8 @@ class Face:
             d = np.hypot((x - .5 - sg * .185) / .085, (y - .665) / .040)
             k = smooth(1.3, .1, d) * c.get('blush_k', .42)
             out = lerp(out, bl * .55 + out * .45, k[..., None])
+        if c.get('age', 0.):
+            out = self._lines(out, c['age'], tone, my)
         # nose highlight
         d = np.hypot((x - .5) / .006, (y - .640) / .012)
         out = lerp(out, np.ones(3), (smooth(1.2, .2, d) * .35)[..., None])

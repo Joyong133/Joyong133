@@ -221,8 +221,8 @@ def make(out):
         col = np.hypot(x, z - .012) - np.interp(y, [1.34, 1.37], [.02, .060])
         op = np.where(z < .0, np.minimum(front, np.where(y > 1.34, col, 1)), np.where(y > 1.35, col, 1))
         return np.minimum(y - 1.030, op)
-    top = B.shell(['torso'], neck, off=.0085, it=7, fat=lambda v: .004 * smooth(1.20, 1.08, v[:, 1]), paint='sh_top')
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck, .120), off=.0085, it=7, fat=lambda v: .004 * smooth(1.20, 1.08, v[:, 1]), paint='sh_top')
+    ch.add(tuck(top, 1.22), *TOP)
     tt = Bvh(top.v, top.f)
     left = [(0, 1.382, .062), (-.046, 1.374, .038), (-.058, 1.350, .000), (-.046, 1.316, -.040), (-.020, 1.272, -.080), (.020, 1.215, -.112), (.058, 1.150, -.105), (.082, 1.09, -.07)]
     right = [(-p[0], p[1], p[2]) for p in left[:-2]]

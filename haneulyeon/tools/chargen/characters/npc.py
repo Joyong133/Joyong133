@@ -10,11 +10,15 @@ from characters.common import *
 
 
 @painter
-def nb(c, col='#dddddd', trim=None, pat=None, patc='#ffffff', pk=.3, hem=0., gold_=False, deep=None, fold=12, seed=1, up=False, w=.05):
+def nb(c, col='#dddddd', trim=None, pat=None, patc='#ffffff', pk=.3, hem=0., gold_=False, deep=None, fold=12, seed=1, up=False, w=.05, flat=False):
     """generic hanbok cloth: colour, printed pattern, coloured hem"""
+    if flat:                                  # jackets and vests: seen straight from the front or the back, free of seams
+        c.dim = (.52, .52)
+        c.s, c.t = c.p[:, 0] / .52 + .5, (c.p[:, 1].max() - c.p[:, 1]) / .52
+        c.x, c.y = c.s * .52, c.t * .52
     r = cloth(c, col, grad=None if deep is None else (deep, .4, 1.15), folds=0, ao=.5, seed=seed)
     if fold:
-        r = strokes(c, r, fold, seed + 2, (0, 1, .05, .9), (62, 118), (.07, .18), (.003, .009), .24)
+        r = strokes(c, r, fold, seed + 2, (0, 1, .05, .9), (62, 118), (.07, .18), (.003, .009), .24) if not flat else strokes(c, r, 9, seed + 2, (.14, .86, .3, .85), (50, 130), (.03, .08), (.0015, .0045), .16, wrap=False)
     x, y = c.x, c.y
     if pat:
         f = dict(flower=lambda: pat_flower(x, y, w, w * .3, 5), cloud=lambda: pat_cloud(x, y, w * 1.3, lw=.0008), dots=lambda: pat_dots(x, y, w * .4, w * .05), rhomb=lambda: pat_rhomb(x, y, w * .6, .0007),
@@ -82,8 +86,8 @@ def jeogori(ch, col, trim, collar, sleeve='wide', pat=None, patc='#ffffff', hemy
         col_ = np.hypot(x, z - .010) - np.interp(y, [cy, cy + .035], [.02, .064 * s])
         op = np.where(z < -.002, np.minimum(front, np.where(y > cy, col_, 1)), np.where(y > cy + .01, col_, 1))
         return np.minimum(y - y0, op)
-    top = B.shell(['torso'], neck, off=off, it=7, fat=(lambda v: .012 * smooth(1.2, 1.05, v[:, 1])) if M_ else (lambda v: .008 * smooth(1.2, 1.08, v[:, 1])), paint='nb', col=col, pat=pat, patc=patc, seed=seed)
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck, .135 if M_ else .120), off=off, it=7, fat=(lambda v: .012 * smooth(1.2, 1.05, v[:, 1])) if M_ else (lambda v: .008 * smooth(1.2, 1.08, v[:, 1])), paint='nb', flat=True, col=col, pat=pat, patc=patc, seed=seed)
+    ch.add(tuck(top, 1.32 if M_ else 1.22), *TOP)
     ch.add(lining(clip(top, lambda v: y0 + .06 - v[:, 1]), .003, 'plain', col='#efe3d2', size=(48, 48)))
     tt = Bvh(top.v, top.f)
     if M_:
@@ -122,13 +126,15 @@ def chima(ch, col, deep, trim, hem=.05, pat=None, patc='#ffffff', gold_=False, y
     ys = [y0, 1.08, 1.03, .96, .86, .74, .60, .46, .33, .22, y1]
     fl = np.interp(ys[::-1], [y1, .33, .60, .86, 1.03, y0], [puff, puff * .97, puff * .80, puff * .52, puff * .17, 0])[::-1]
     sk = skirt(B.ring_y(y0, 84, .009, convex=1.), ys, fl, pleats=21, depth=.016, paint='nb', col=col, deep=deep, trim=trim, hem=hem, pat=pat, patc=patc, gold_=gold_, fold=26, w=.075)
-    ring_chains(rig, 'chima', 'Hips', sk, 7, 4, legs=.42, top=.10, stiffness=1.0, drag=.5, gravity=.6, collide='legs')
+    ring_chains(rig, 'chima', 'Hips', sk, 7, 4, legs=.50, span=.30, top=.10, stiffness=1.0, drag=.5, gravity=.6, collide='legs')
     ch.add(sk)
     ch.add(lining(sk, .003, 'plain', col=deep, size=(48, 48)))
     rb = np.array([B.ring_y(y, 36, .0105, convex=1.) for y in (1.135, 1.115, 1.098)])
     ch.add(loft(rb, True, 'plain', flip=True, col='#fbf3e6'), 'torso')
     if apron:
-        panel(ch, 'apron', 'Hips', 1.105, .345, .655, [1.105, 1.04, .94, .80, .66, .52, .44], [0, .020, .048, .092, .128, .156, .168], .022, 9, 2, 4, 'nb', col=apron, trim='#c98a5a', hem=.02, lin='#d9cbb4', legs=.3)
+        ap = overskirt(sk, .335, .665, .70, .005, 5, 'nb', col=apron, trim='#c98a5a', hem=.02, pat='flower', patc='#e2b98c', pk=.35, fold=10, w=.06)
+        ch.add(ap)
+        ch.add(lining(ap, .002, 'plain', col='#d9cbb4', size=(48, 48)))
         sash = np.array([B.ring_y(y, 36, o, convex=1.) for y, o in ((1.122, .0135), (1.115, .0185), (1.092, .0195), (1.086, .0150))])
         ch.add(loft(sash, True, 'plain', flip=True, col=apron), 'torso')
 
@@ -158,15 +164,22 @@ def shoes(ch, col, toe):
     ch.add(m)
 
 
+RISE = [(0, 34), (20, 34), (40, 28), (56, 16), (68, 3), (78, -8), (88, -4), (100, 3), (120, -20), (145, -38), (180, -42)]      # hairline of a man whose hair is pulled up
 CAPLINE = [(-180, -42), (-150, -41), (-125, -28), (-100, 2), (-80, 13), (-55, 33), (-25, 48), (0, 50), (25, 48), (55, 33), (80, 13), (100, 2), (125, -28), (150, -41)]
 
 
-def hair_bun(ch, low=True, big=1., braid=False):
+def hair_bun(ch, low=True, big=1., braid=False, sleek=False):
     h, H = ch.hair, ch.head
-    h.cap(CAPLINE, .006)
-    k = (180, -20 if low else 40)
+    k = (180, -20 if low else (76 if sleek else 40))
     tie = H.at(180, k[1], .030)[0]
-    for sg in (-1, 1):
+    if sleek and low:                     # combed flat from a middle parting, as married women wear it
+        h.sweep([(.5, 32), (12, 33), (27, 31), (42, 23), (55, 12), (66, 2), (76, -5), (88, -1), (100, 3), (118, -10), (140, -26), (160, -30), (180, -20)],
+                [(0, 32), (0, 56), (0, 82), (180, 74), (180, 50), (180, 24), (180, 0)], k, .013, 9, part=.0075)
+    elif sleek:                           # everything pulled up into a topknot
+        h.sweep(RISE, None, k, .010, 14, edge=.16)
+    else:
+        h.cap(CAPLINE, .006)
+    for sg in (-1, 1) if not sleek else ():
         for ph, th in [(2, 52), (14, 50), (28, 47), (42, 42), (56, 34), (70, 22), (86, 10), (102, 0), (120, -24), (140, -38), (162, -42)]:
             a = H.flow((sg * max(ph * .25, 1), 60 if ph < 90 else 30), (sg * ph, th + 1), 3, (.012, .010), 0)
             p = H.flow((sg * ph, th), (sg * 179, k[1]), 9, (.009, .020), .008)
@@ -192,12 +205,33 @@ def hair_bun(ch, low=True, big=1., braid=False):
     return c, None
 
 
+def topknot(ch, th, r, L):
+    """a small upright knot of hair wound with a cord"""
+    h, H = ch.hair, ch.head
+    c = H.at(180, th, .006)[0]
+    ax = nz(np.array([0, 1., .10]))
+    u, w = np.array([1., 0, 0]), nz(np.cross(ax, [1., 0, 0]))
+    for R_, z, hw in ((r * .52, L * .18, r * .62), (r * .60, L * .55, r * .60), (r * .34, L * .92, r * .52)):
+        t = np.linspace(0, 2 * np.pi, 13)
+        P = c + u * (np.cos(t) * R_)[:, None] + w * (np.sin(t) * R_)[:, None] + ax * z
+        m = h.lock_path(P, np.full(13, hw), .9, nz(P - c - ax * z + ax * .01), (.1, .6))
+        m.W = np.zeros((len(m.v), len(ch.rig.names)))
+        m.W[:, ch.rig.id('Head')] = 1
+    ch.add(tube(spline(np.array([c + u * np.cos(a) * r * .86 + w * np.sin(a) * r * .86 + ax * L * .10 for a in np.linspace(0, 2 * np.pi, 13)]), 24), .0045, 6, paint='plain', col='#b9476e'), bone='Head')
+
+
+def side_locks(h, y=1.412, w=.0115):
+    """loose strands in front of the ears"""
+    for sg in (-1, 1):
+        h.fringe([(sg * 34, 58, sg * 60, 24, sg * 76, y, w), (sg * 38, 50, sg * 68, 16, sg * 80, y + .026, w * .7)], lift=.015, tuck=.010, prof='long')
+
+
 def beard(ch, L, col_w=.020, full=True):
     """locks from chin and jaw"""
     h, H = ch.hair, ch.head
     ids = ch.rig.chain('beard', 'Head', [(0, 1.515, -.085), (0, 1.515 - L * .5, -.110), (0, 1.515 - L, -.105)], stiffness=1.3, drag=.5, gravity=.4)
     fv = np.vstack([p['v'] for k, p in ch.base.face.items() if k.startswith('Face_SKIN')])
-    ang = [-62, -44, -28, -14, 0, 14, 28, 44, 62] if full else [-12, 0, 12]
+    ang = [-62, -44, -28, -14, 0, 14, 28, 44, 62] if full else [-7, 0, 7]
     for ph in ang:
         y = 1.532 - .004 * np.cos(np.radians(ph)) + (abs(ph) / 62) ** 2 * .040
         d = np.array([-np.sin(np.radians(ph)), 0, -np.cos(np.radians(ph))])
@@ -208,8 +242,11 @@ def beard(ch, L, col_w=.020, full=True):
         q = [c0, c0 + d * .014 + [0, -.020, 0], np.array([c0[0] * .8, y - ln * .55, c0[2] - .012]), np.array([c0[0] * .35, y - ln, c0[2] * .96])]
         h.lock(np.array(q), col_w, .5, 'long', 10, chain=ids, t0=.2, up=d, nblend=.2)
     for sg in (-1, 1):
-        c0 = np.array([sg * .006, 1.569, -.1125])
-        h.lock(np.array([c0, c0 + [sg * .016, -.002, -.004], c0 + [sg * .032, -.016, .006], c0 + [sg * .036, -.045, .012]]), .0065, .6, 'long', 9, up=(0, .2, -1), nblend=.2)
+        c0 = np.array([sg * .004, 1.569, -.1125])
+        if full:
+            h.lock(np.array([c0, c0 + [sg * .016, -.002, -.004], c0 + [sg * .032, -.016, .006], c0 + [sg * .036, -.045, .012]]), .0060, .6, 'long', 9, up=(0, .2, -1), nblend=.2)
+        else:                             # waxed tips that turn up
+            h.lock(np.array([c0, c0 + [sg * .013, -.0035, -.0035], c0 + [sg * .027, -.0070, .003], c0 + [sg * .037, .0005, .011]]), .0046, .6, 'long', 9, up=(0, .2, -1), nblend=.2)
 
 
 def iris_of(k):
@@ -218,7 +255,7 @@ def iris_of(k):
 
 
 def grandma(out):
-    ch = Char('halmae', 'Female', skin='#f3d3bd', seed=3, face=dict(skin='#f3d3bd', brow='#a9a4a8', lash='#5a4a50', eye_h=.72, eye_w=1.0, eye_tilt=-7., jaw=1.02, blush_k=.4, lip='#c9786f', fringe=.36))
+    ch = Char('halmae', 'Female', long=True, skin='#f3d3bd', seed=3, face=dict(skin='#f3d3bd', brow='#a9a4a8', lash='#5a4a50', eye_h=.72, eye_w=1.0, eye_tilt=-7., jaw=1.02, blush_k=.4, lip='#c9786f', fringe=.30, fringe_k=.25, age=.8))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
     jeogori(ch, '#7f5a86', '#f7efe2', '#4a2c52', 'wide', 'flower', '#d9b9dc')
     chima(ch, '#8f97a8', '#5d6478', '#4a2c52', .05, 'cloud', '#c9cfdd', y1=.13, puff=.15)
@@ -228,7 +265,7 @@ def grandma(out):
         x, y, z = v.T
         ax = np.abs(x)
         return np.minimum.reduce([y - 1.10, np.where(z < 0, ax - np.interp(y, [1.1, 1.25, 1.40], [.040, .048, .066]), 1), np.where(y > 1.34, np.hypot(x, z - .01) - .075, 1), np.interp(y, [1.13, 1.18, 1.25, 1.36], [.3, .122, .112, .108]) - ax])
-    vs = B.shell(['torso'], vest, off=.0175, it=6, paint='nb', col='#b9566a', pat='flower', patc='#f3cf7a', pk=.8)
+    vs = B.shell(['torso'], vest, off=.0175, it=6, paint='nb', flat=True, col='#b9566a', pat='flower', patc='#f3cf7a', pk=.8)
     ch.add(vs, 'torso'); ch.add(lining(vs, .003, 'plain', col='#6a2c40', size=(48, 48)))
     w0 = weld(vs, 1e-5)
     for lp in boundary_loops(w0.f):
@@ -236,20 +273,21 @@ def grandma(out):
         if len(lp) > 12:
             ch.add(fur_ring(spline(q[::max(1, len(q) // 30)], 40, True)[:-1], .0085, 7, min(60, 40), seed=3, share='fr'), 'torso')
     shoes(ch, '#e9dfd2', '#7f5a86')
-    c, _ = hair_bun(ch, True, 1.0)
+    c, _ = hair_bun(ch, True, 1.0, sleek=True)
     ch.add(tube([c + [-.075, .004, .006], c + [.085, -.004, .006]], .0042, 8, paint='metal'), bone='Head')
     ch.add(sphere(c + [-.080, .004, .006], .0095, 10, 7, 'jade_gem'), bone='Head')
     ch.finish(out, iris_of('brown'), dict(root='#c9c5cb', mid='#dcd9de', tip='#efedf0', shine='#ffffff', dark=np.array([.72, .70, .78])), atlas=1024, density=620, hair_size=(256, 512))
 
 
 def merchant(out):
-    ch = Char('beodeul', 'Female', skin='#fbe0cc', seed=7, face=dict(skin='#fbe0cc', brow='#4a3028', lash='#2c1c1e', eye_h=1.08, eye_w=1.05, eye_tilt=-1., blush_k=.6, lip='#e0705f'))
+    ch = Char('beodeul', 'Female', long=True, skin='#fbe0cc', seed=7, face=dict(skin='#fbe0cc', brow='#4a3028', lash='#2c1c1e', eye_h=1.08, eye_w=1.05, eye_tilt=-1., blush_k=.6, lip='#e0705f'))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .30)
     jeogori(ch, '#f2c45a', '#fffaf0', '#c2553c', 'roll', 'dots', '#fff3cf', gcol='#d9654a')
     chima(ch, '#5f9a68', '#2f5f48', '#f7e6b8', .035, 'flower', '#a9d49a', y1=.17, puff=.15, apron='#f4ead8')
     shoes(ch, '#f3ead8', '#c2553c')
-    c, _ = hair_bun(ch, True, .85)
+    c, _ = hair_bun(ch, True, .85, sleek=True)
     h = ch.hair
+    side_locks(h)
     h.fringe([(4, 70, -30, 42, -50, 1.475, .020), (18, 70, 34, 42, 52, 1.472, .020), (7, 73, -14, 44, -30, 1.498, .018), (14, 73, 18, 45, 34, 1.500, .017)], lift=.018, tuck=.012)
     # head scarf
     H = ch.head
@@ -287,11 +325,16 @@ def smith(out):
     ch.add(box_((.050, .050, .092), 'metal', col='#b9c0c8', dark='#4a525c').xform(t=[.150, 1.150, -.055]), bone='Hips')
     shoes(ch, '#4a3a32', '#2c2220')
     h, H = ch.hair, ch.head
-    h.cap(CAPLINE, .006)
-    spikes(h, [(0, 80, 180, 50, .040, .026), (45, 76, 140, 40, .040, .026), (-45, 76, -140, 40, .040, .026), (180, 50, 180, 0, .034, .028), (150, 46, 152, -4, .034, .026), (-150, 46, -152, -4, .034, .026), (118, 44, 118, -4, .030, .026), (-118, 44, -118, -4, .030, .026),
-               (180, 10, 180, -46, .022, .024), (150, 8, 150, -46, .022, .024), (-150, 8, -150, -46, .022, .024), (122, 4, 120, -40, .020, .022), (-122, 4, -120, -40, .020, .022), (86, 40, 90, -6, .022, .020), (-86, 40, -90, -6, .022, .020)])
-    h.fringe([(0, 72, -20, 50, -30, 1.655, .022), (4, 72, 14, 50, 14, 1.660, .022), (10, 70, 38, 46, 48, 1.640, .022), (-8, 70, -46, 44, -58, 1.630, .020)], lift=.024, tuck=.020)
-    head_band(ch, [(-180, 4), (-120, 10), (-90, 20), (-60, 34), (-30, 41), (0, 43), (30, 41), (60, 34), (90, 20), (120, 10)], .036, .034, 44, 'nb', col='#e9dfcf', fold=8)
+    h.sweep(RISE, None, (180, 74), .011, 13, edge=.16)
+    topknot(ch, 74, .030, .052)
+    h.fringe([(10, 60, 20, 42, 24, 1.640, .012), (6, 60, 8, 43, 6, 1.652, .010), (14, 58, 34, 38, 44, 1.634, .010)], lift=.024, tuck=.016)
+    spikes(h, [(62, 24, 74, -14, .012, .012), (-62, 24, -74, -14, .012, .012), (150, -20, 152, -50, .020, .014), (-164, -20, -164, -52, .020, .014), (178, -20, 176, -50, .022, .013), (122, -8, 122, -34, .016, .011), (-128, -10, -130, -38, .016, .012)])
+    line = [(-180, 0), (-120, 6), (-90, 13), (-60, 23), (-30, 31), (0, 33), (30, 31), (60, 23), (90, 13), (120, 6)]
+    head_band(ch, line, .034, lambda p: .0125 + .004 * smooth(60, 120, np.abs(p)), 44, 'nb', col='#e9dfcf', fold=8)
+    kn = H.at(180, 0, .024)[0]
+    ch.add(sphere(kn, .015, 10, 7, 'nb', col='#e9dfcf', fold=3), bone='Head')
+    for i, (dx, L) in enumerate(((.030, .15), (-.026, .11))):
+        ch.add(hang(ch.rig, f'band{i}', 'Head', [kn, kn + [dx * .6, -.010, .022], kn + [dx, -L * .5, .040], kn + [dx * 1.2, -L, .038]], .024, 3, (0, 0, 1), 'nb', spring=dict(stiffness=.7, drag=.4, gravity=.6), col='#e9dfcf', fold=6))
     beard(ch, .075, .021)
     ch.finish(out, iris_of('brown'), dict(root='#17120f', mid='#2a201b', tip='#4a3a30', shine='#8f8078', dark=np.array([.55, .52, .52])), atlas=1024, density=620, hair_size=(256, 512))
 
@@ -302,41 +345,42 @@ def box_(s, paint, **kw):
 
 
 def sage(out):
-    ch = Char('hunjang', 'Male', skin='#efd0b8', seed=13, face=dict(skin='#efd0b8', brow='#e6e2e6', lash='#6a5c60', eye_h=.70, eye_w=.98, eye_tilt=-8., jaw=1., blush_k=.3, lip='#c08070', fringe=.34))
+    ch = Char('hunjang', 'Male', long=True, skin='#efd0b8', seed=13, face=dict(skin='#efd0b8', brow='#e6e2e6', lash='#6a5c60', eye_h=.70, eye_w=.98, eye_tilt=-8., jaw=1., blush_k=.3, lip='#c08070', fringe=.32, fringe_k=.3, age=.85))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.30); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.66 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .52)
     jeogori(ch, '#e8eef0', '#2f4a5a', '#2f4a5a', 'wide', 'cloud', '#b9cdd6', gcol='#4f7a8a')
     B, rig = ch.body, ch.rig
     ys = [1.13, 1.09, 1.02, .92, .80, .66, .52, .38, .26, .19]
     sk = skirt(B.ring_y(1.13, 72, .016, convex=1.), ys, [0, .006, .020, .040, .060, .082, .104, .124, .138, .145], paint='nb', col='#e8eef0', deep='#b9cbd4', trim='#2f4a5a', hem=.045, pat='cloud', patc='#b9cdd6', wave=.026, fold=26, w=.075)
-    ring_chains(rig, 'robe', 'Hips', sk, 7, 4, legs=.42, top=.10, stiffness=1., drag=.5, gravity=.6, collide='legs')
+    ring_chains(rig, 'robe', 'Hips', sk, 7, 4, legs=.66, calf=.55, span=.30, top=.10, stiffness=1., drag=.5, gravity=.6, collide='legs')
     ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#9fb4be', size=(48, 48)))
     sash = np.array([B.ring_y(y, 36, o, convex=1.) for y, o in ((1.165, .020), (1.16, .025), (1.115, .026), (1.107, .021))])
     ch.add(loft(sash, True, 'plain', flip=True, col='#2f4a5a'), 'torso')
     pendant(ch, 'nori', 'Hips', (.06, 1.115, -.150), L=.22, col='#c2553c', deep='#7a2c20', collide='legs')
     baji(ch, '#f1ebe0', '#2f4a5a')
     shoes(ch, '#e9dfd2', '#2c2a30')
-    hair_bun(ch, False, .9)
+    hair_bun(ch, False, .9, sleek=True)
     beard(ch, .26, .019)
     # three-peaked horsehair hat
     H = ch.head
     a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    g = np.array([0, 1.690, .018])
+    g = np.array([0, 1.680, .018])
     for k, (r, h0, h1) in enumerate(((.108, -.02, .125), (.092, .02, .170))):
         pk = .5 + .5 * np.cos(a * 3)
         R = np.array([np.stack([np.sin(a) * r * (1 + .10 * t), h0 + (h1 * (.70 + .30 * pk) - h0) * t, np.cos(a) * r * (1 + .10 * t)], 1) + g for t in (1., .66, .33, 0)])
         m = orient_out(loft(R, True, 'straw', col='#2a252b', dark='#5a505a', n=90, m=22), g[None] + [0, .05, 0])
         ch.add(m, bone='Head'); ch.add(lining(m, .003, 'plain', col='#1a161b', size=(48, 48)), bone='Head')
-    head_band(ch, [(-180, 6), (-120, 12), (-90, 22), (-60, 34), (-30, 41), (0, 43), (30, 41), (60, 34), (90, 22), (120, 12)], .034, .024, 44, 'straw', col='#2a252b', dark='#5a505a', n=60, m=6)
+    head_band(ch, [(-180, 5), (-120, 10), (-90, 17), (-60, 27), (-30, 33.5), (0, 35), (30, 33.5), (60, 27), (90, 17), (120, 10)], .036, .024, 44, 'straw', col='#2a252b', dark='#5a505a', n=60, m=6)
     ch.finish(out, iris_of('grey'), dict(root='#dfe0e4', mid='#ecedf0', tip='#ffffff', shine='#ffffff', dark=np.array([.76, .77, .84])), atlas=1024, density=620, hair_size=(256, 512))
 
 
 def child(out):
-    ch = Char('sori', 'Female', skin='#ffe2d0', seed=17, face=dict(skin='#ffe2d0', brow='#4a2c28', lash='#2c1c1e', eye_h=1.18, eye_w=1.12, eye_tilt=-1., jaw=1.02, cheek=1.03, chin=.006, blush_k=.85, lip='#e8756a'))
+    ch = Char('sori', 'Female', long=True, skin='#ffe2d0', seed=17, face=dict(skin='#ffe2d0', brow='#4a2c28', lash='#2c1c1e', eye_h=1.18, eye_w=1.12, eye_tilt=-1., jaw=1.02, cheek=1.03, chin=.006, blush_k=.85, lip='#e8756a'))
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
     jeogori(ch, '#f8d96a', '#e0566a', '#e0566a', 'saek', 'flower', '#fff6d0', gcol='#e0566a')
     chima(ch, '#e0566a', '#a92c4a', '#fbe3a0', .05, 'flower', '#ffb0a8', True, y1=.24, puff=.17)
     shoes(ch, '#fff3e0', '#e0566a')
-    end, ids = hair_bun(ch, True, 1., braid=True)
+    end, ids = hair_bun(ch, True, 1., braid=True, sleek=True)
+    side_locks(ch.hair)
     ch.hair.fringe([(0, 73, -14, 43, -18, 1.492, .022), (4, 73, 6, 44, 8, 1.488, .022), (8, 73, 26, 42, 32, 1.494, .021), (-8, 72, -34, 41, -42, 1.490, .021), (14, 71, 44, 39, 54, 1.478, .018)], lift=.018, tuck=.012)
     b = bow(end + [0, .02, .008], (1, 0, 0), (0, .1, 1), .070, .044, 'nb_ribbon', droop=.014, tilt=.1, col='#e0566a', deep='#a92c4a')
     for m in b:
@@ -354,10 +398,9 @@ def peddler(out):
     ch.add(loft(sash, True, 'nb', flip=True, col='#c2553c', fold=10), 'torso')
     shoes(ch, '#8a6a4a', '#5a4030')
     h = ch.hair
-    h.cap(CAPLINE, .006)
-    spikes(h, [(180, 60, 180, 10, .026, .028), (145, 56, 148, 6, .026, .028), (-145, 56, -148, 6, .026, .028), (112, 50, 112, 0, .024, .026), (-112, 50, -112, 0, .024, .026), (180, 14, 180, -46, .018, .024), (150, 12, 150, -46, .018, .024), (-150, 12, -150, -46, .018, .024), (120, 6, 118, -40, .018, .022), (-120, 6, -118, -40, .018, .022),
-               (84, 42, 88, -8, .020, .020), (-84, 42, -88, -8, .020, .020)])
-    h.fringe([(0, 72, -20, 44, -26, 1.620, .022), (4, 72, 8, 45, 10, 1.614, .022), (10, 71, 32, 42, 42, 1.612, .022), (-8, 71, -42, 41, -52, 1.608, .021)], lift=.018, tuck=.012)
+    h.sweep(RISE, None, (180, 76), .011, 13, edge=.16)
+    spikes(h, [(62, 24, 76, -16, .012, .012), (-62, 24, -76, -16, .012, .012), (170, -20, 172, -52, .020, .014), (-150, -20, -152, -48, .020, .013), (126, -8, 126, -36, .016, .011)])
+    h.fringe([(0, 54, -18, 40, -26, 1.620, .020), (4, 54, 7, 40, 10, 1.614, .020), (10, 53, 30, 38, 42, 1.612, .020), (-10, 53, -40, 37, -52, 1.608, .019)], lift=.013, tuck=.011)
     # paeraengi: bamboo hat with cotton balls
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     g0, tl = np.array([0, 1.742, .016]), rot([1, 0, 0], -6)
@@ -369,7 +412,7 @@ def peddler(out):
         m.f = m.f[:, ::-1]
     ch.add(m, bone='Head'); ch.add(lining(m, .003, 'straw', size=(128, 48)), bone='Head')
     for sg in (-1, 1):
-        ch.add(fur_ring([(sg * .118, 1.772, .0), (sg * .135, 1.780, .0), (sg * .152, 1.786, 0), (sg * .166, 1.788, 0)], np.array([.018, .030, .030, .006]), 9, 4, closed=False, bump=.08), bone='Head')
+        ch.add(fur_ring([(sg * .112, 1.770, .0), (sg * .116, 1.772, .0), (sg * .133, 1.779, .0), (sg * .150, 1.785, 0), (sg * .164, 1.789, 0), (sg * .167, 1.790, 0)], np.array([.001, .019, .030, .030, .017, .001]), 9, 6, closed=False, bump=.08), bone='Head')
     # wooden pack frame (jige) with goods
     fr = lambda P, r=.012: ch.add(tube(spline(P, 10), r, 7, paint='plain', col='#a9774a'), bone='UpperChest')
     for sg in (-1, 1):
@@ -383,7 +426,7 @@ def peddler(out):
         ch.add(b.xform(R=rot([0, 1, 0], t), t=c), bone='UpperChest')
         ch.add(tube([(c[0], c[1] + s[1] / 2 + .002, c[2] - s[2] / 2), (c[0], c[1] + s[1] / 2 + .004, c[2] + s[2] / 2), (c[0], c[1] - s[1] / 2, c[2] + s[2] / 2 + .004)], .005, 5, paint='rope', turns=18), bone='UpperChest')
     ch.add(tube([(-.09, 1.60, .20), (.09, 1.60, .20)], .035, 10, paint='straw', col='#e6dac4', dark='#a98a5a'), bone='UpperChest')
-    beard(ch, .035, .012, False)
+    beard(ch, .046, .0085, False)
     ch.finish(out, iris_of('amber'), dict(root='#1f1512', mid='#3a261c', tip='#6a4630', shine='#a98a70', dark=np.array([.58, .54, .54])), atlas=1024, density=620, hair_size=(256, 512))
 
 

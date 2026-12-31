@@ -135,7 +135,7 @@ def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joi
         x = (c_i + .5) / count * (seg - 1)
         i, fr = int(x), x - int(x)
         col = G[:, i] * (1 - fr) + G[:, min(i + 1, seg - 1)] * fr
-        ids.append(rig.chain(f'{name}{c_i}', parent, np.stack([np.interp(tt, t, col[:, k]) for k in range(3)], 1), **(spring or dict(stiffness=.8, drag=.45, gravity=.7, collide='legs'))))
+        ids.append(rig.chain(f'{name}{c_i}', parent, np.stack([np.interp(tt, t, col[:, k]) for k in range(3)], 1), **(spring or dict(stiffness=.8, drag=.45, gravity=.7, collide='legs', radius=.05))))
     W = np.zeros((len(m.v), len(rig.names)))
     x = np.clip(m.st[:, 0] * count - .5, 0, count - 1)
     i = np.minimum(np.floor(x).astype(int), count - 1)
@@ -152,6 +152,7 @@ def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joi
         L[:, rig.id('RightUpperLeg')] = 1 - wl
         W = W * (1 - k[:, None]) + L * k[:, None]
     m.W = W / W.sum(1, keepdims=True)
+    m.over = True
     ch.add(m)
     if lin is not None:
         lk = dict(paint='plain', col=lin, size=(64, 64))

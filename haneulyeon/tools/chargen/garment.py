@@ -119,11 +119,11 @@ class Body:
         tri, B, *_ = t.bary(m.v)
         W = (self.skin.W[tri] * B[..., None]).sum(1)
         if smooth_it:
-            from mesh import adjacency
+            from mesh import adjacency, weld_w
             A = adjacency(m.f, len(m.v))
             d = np.maximum(np.asarray(A.sum(1)).ravel(), 1)[:, None]
             for _ in range(smooth_it):
-                W = .5 * W + .5 * (A @ W) / d
+                W = weld_w(m.v, .5 * W + .5 * (A @ W) / d)
         m.W = W / W.sum(1, keepdims=True)
         return m
 
@@ -261,6 +261,22 @@ class Body:
         return orient_out(m, P)
 
 
+TOP = ('torso', 'Larm', 'Rarm')
+
+
+def under(field, x=.120):
+    """a jacket body reaches into its sleeves"""
+    return lambda v: np.minimum(field(v), x - np.abs(v[:, 0]))
+
+
+def tuck(m, y0=1.22, x0=.074, x1=.094, d=.004):
+    """the shoulders of a jacket, which lie under the sleeves: closer to the body and without ink, so no movement brings them out"""
+    k = smooth(x0, x1, np.abs(m.v[:, 0])) * smooth(y0, y0 + .05, m.v[:, 1])
+    m.outline = m.outline * (1 - k)
+    m.v = m.v - m.n * (d * k)[:, None]
+    return m
+
+
 def lining(m, off=.0025, paint=None, **kw):
     """inner side of an open garment"""
     r = m.copy()
@@ -331,10 +347,41 @@ def skirt(top_ring, ys, flare, seg=None, pleats=0, depth=.0, center=None, open_f
     if (fc * fn).sum() < 0:
         m.f = m.f[:, ::-1]
     m.grid = (len(ys), S + 1)
+    m.axis = c
+    if pleats:                            # no ink inside the folds, only along the ridges and the hem
+        ph = (np.r_[s, 0] * pleats) % 1
+        ridge = np.where(ph < .72, ph / .72, 1 - (ph - .72) / .28)
+        m.outline = np.concatenate([np.maximum(.9 * ridge ** 1.5, .7 * (i == len(ys) - 1)) for i in range(len(ys))])
     return m
 
 
-def ring_chains(rig, name, parent, m, count, joints, legs=.0, phase=0., top=.12, **spring):
+def overskirt(sk, s0, s1, t1=None, off=.006, span=5, paint='', y1=None, **kw):
+    """a smooth panel that lies on the ridges of a skirt and moves with it: its columns and rows are those of the skirt,
+    with the same weights (s: 0 back, .5 front; the hem at the share t1 of the length or at the height y1)"""
+    from scipy import ndimage as ndi
+    R, S = sk.grid
+    G, W, T = sk.v.reshape(R, S, 3), sk.W.reshape(R, S, -1), sk.st[:, 1].reshape(R, S)[:, 0]
+    d = G - sk.axis
+    rad = np.hypot(d[..., 0], d[..., 2])
+    ang = d / rad[..., None]
+    env = np.array([ndi.gaussian_filter1d(ndi.maximum_filter1d(r[:-1], span, mode='wrap'), span * .5, mode='wrap') for r in rad])
+    env = np.maximum(np.hstack([env, env[:, :1]]), rad) + off
+    P = np.dstack([sk.axis[0] + ang[..., 0] * env, G[..., 1], sk.axis[2] + ang[..., 2] * env])
+    j = 1 + (np.abs(T - t1).argmin() if y1 is None else np.abs(G[..., 1].mean(1) - y1).argmin())
+    c0, c1 = round(s0 * (S - 1)), round(s1 * (S - 1))
+    i = np.arange(c0, c1 + np.sign(c1 - c0), np.sign(c1 - c0)) % (S - 1)
+    m = loft(P[:j][:, i], False, paint, **kw)
+    m.W = W[:j][:, i].reshape(-1, W.shape[2])
+    m.over = True
+    fc = m.v[m.f].mean(1) - sk.axis
+    fc[:, 1] = 0
+    fn = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]])
+    if (fc * fn).sum() < 0:
+        m.f = m.f[:, ::-1]
+    return m
+
+
+def ring_chains(rig, name, parent, m, count, joints, legs=.0, phase=0., top=.12, calf=.0, span=.0, **spring):
     """spring chains hanging around a skirt / coat grid mesh (m.st: s around, t down) and its weights"""
     R, S = m.grid
     G = m.v.reshape(R, S, 3)
@@ -372,11 +419,17 @@ def ring_chains(rig, name, parent, m, count, joints, legs=.0, phase=0., top=.12,
         xk = m.v[:, 0]
         k = legs * smooth(.05, .5, t)
         L = np.zeros_like(W)
-        wl = smooth(.05, -.05, xk) if False else np.clip(.5 - xk / .12, 0, 1)
-        L[:, rig.id('LeftUpperLeg')] = wl
-        L[:, rig.id('RightUpperLeg')] = 1 - wl
+        wl = np.clip(.5 - xk / (.12 + span * t), 0, 1)      # towards the hem of a long robe the cloth spans from leg to leg
+        lo = 0.
+        if calf:                              # a heel that swings back takes the back of the hem along
+            kn = rig.head[rig.id('LeftLowerLeg')][1]
+            lo = calf * smooth(-.03, .10, m.v[:, 2]) * smooth(kn + .04, kn - .22, m.v[:, 1])
+        for q, w in (('Left', wl), ('Right', 1 - wl)):
+            L[:, rig.id(q + 'UpperLeg')] = w * (1 - lo)
+            L[:, rig.id(q + 'LowerLeg')] = w * lo
         W = W * (1 - k[:, None]) + L * k[:, None]
     m.W = W / W.sum(1, keepdims=True)
+    m.over = True
     return ids_all
 
 

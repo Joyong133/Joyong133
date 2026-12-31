@@ -164,6 +164,20 @@ def compose(low, up, keep=.75):
     return p.astype(np.float32), q.astype(np.float32), low[2]
 
 
+def gesture(low, up, keep=.55):
+    """the whole of an upper-body clip on the calmly standing legs of another, which is stretched to the same length"""
+    F = len(up[1])
+    x = np.linspace(0, len(low[1]) - 1, F)
+    i = np.minimum(x.astype(int), len(low[1]) - 2)
+    f = x - i
+    a, b = low[1][i], low[1][i + 1]
+    b = np.where((a * b).sum(-1, keepdims=True) < 0, -b, b)
+    q = nz(a * (1 - f)[:, None, None] + b * f[:, None, None])
+    p = low[0][i] * (1 - f)[:, None] + low[0][i + 1] * f[:, None]
+    r = compose((p, q, up[2]), up, keep)
+    return r[0], r[1], up[2]
+
+
 def retarget(src, rest, target_dirs, fps=30, inplace=True, rm=False):
     T, R, end = src.sample(fps)
     GT, GR = src.globals(T, R)
@@ -233,6 +247,8 @@ GRIP.update({k: 'LR' for k in ('idle_pole', 'run_pole', 'staff1', 'staff2', 'spe
 GRIP.update({k: 'L' for k in ('bow_pull', 'bow_hold', 'bow_rel', 'bow')})
 MIX = {'aim_walk': ('walk_f', 'bow_hold', 1), 'aim_back': ('back', 'bow_hold', 1), 'aim_left': ('left', 'bow_hold', 1), 'aim_right': ('right', 'bow_hold', 1), 'carry': ('walk', 'idle_pole', 1)}
 
+GESTURE = {'talk': ('idle', 'talk'), 'talk_b': ('idle', 'sit_talk')}
+
 
 def main(d, out, report=''):
     import base
@@ -256,6 +272,9 @@ def main(d, out, report=''):
         made[name] = (p, q, end)
     for name, (lo, up, g) in MIX.items():
         made[name] = compose(made[lo], made[up])
+    for name, (lo, up) in GESTURE.items():
+        s = made[up] if up in made else (lambda s: retarget(s, rest, td))(Src(f'{d}/{up}.glb'))
+        made[name] = gesture(made[lo], s)
     heads = {b_: b.head[b.idx[b_]] for b_ in BONES}
     for name, (p, q, end) in made.items():
         loop = CLIPS[name][1] if name in CLIPS else 1

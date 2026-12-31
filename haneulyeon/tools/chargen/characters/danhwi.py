@@ -210,8 +210,8 @@ def make(out):
         col = np.hypot(x, z - .006) - np.interp(y, [1.43, 1.47], [.03, .079])
         op = np.where(z < -.005, np.minimum(front, np.where(y > 1.43, col, 1)), np.where(y > 1.44, col, 1))
         return np.minimum(y - 1.03, op)
-    top = B.shell(['torso'], neck, off=.0075, it=6, paint='dh_inner')
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck, .135), off=.0075, it=6, paint='dh_inner')
+    ch.add(tuck(top, 1.32), *TOP)
     tt = Bvh(top.v, top.f)
     left = [(0, 1.480, .058), (-.052, 1.476, .036), (-.074, 1.452, -.008), (-.064, 1.405, -.06), (-.036, 1.335, -.10), (.006, 1.265, -.118), (.045, 1.20, -.115)]
     right = [(-p[0], p[1], p[2]) for p in left[:-1]]
@@ -296,8 +296,8 @@ def make(out):
     fl = np.array([0, .006, .016, .030, .046, .062, .078, .094, .108])
     front = lambda q: 1 - .10 * (1 - q)
     back = lambda q: 1.02 + .06 * np.sin(np.pi * q)
-    panel(ch, 'panFR', 'Hips', 1.10, .455, .275, ys, fl, .024, 9, 2, 4, 'dh_panel', cut=front, lin=VERM, convex=1., legs=.22, seed=1)
-    panel(ch, 'panFL', 'Hips', 1.10, .545, .725, ys, fl, .024, 9, 2, 4, 'dh_panel', cut=front, lin=VERM, convex=1., legs=.22, seed=2)
+    panel(ch, 'panFR', 'Hips', 1.10, .455, .275, ys, fl, .024, 9, 2, 4, 'dh_panel', cut=front, lin=VERM, convex=1., legs=.20, seed=1)
+    panel(ch, 'panFL', 'Hips', 1.10, .545, .725, ys, fl, .024, 9, 2, 4, 'dh_panel', cut=front, lin=VERM, convex=1., legs=.20, seed=2)
     panel(ch, 'panBR', 'Hips', 1.10, .245, .010, ys, fl * 1.15, .0225, 11, 2, 4, 'dh_panel', cut=back, lin=VERM, convex=1., legs=.12, seed=3)
     panel(ch, 'panBL', 'Hips', 1.10, .755, .990, ys, fl * 1.15, .0225, 11, 2, 4, 'dh_panel', cut=back, lin=VERM, convex=1., legs=.12, seed=4)
 

@@ -26,7 +26,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panFR1",
@@ -35,7 +36,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panFL0",
@@ -44,7 +46,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panFL1",
@@ -53,7 +56,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panBR0",
@@ -62,7 +66,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panBR1",
@@ -71,7 +76,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panBL0",
@@ -80,7 +86,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "panBL1",
@@ -89,7 +96,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "dugeonL",

@@ -1,17 +1,17 @@
 class_name Npc extends Item
 ## Someone who lives on the island. Idles, looks at the hero, talks.
 const WHO := {
-	halmae = {ko = "은행나무 할매", idle = "idle", alt = ["listen", "scratch"], voice = 0.86},
+	halmae = {ko = "은행나무 할매", idle = "idle", alt = ["listen", "confused"], voice = 0.86},
 	hunjang = {ko = "훈장 어른", idle = "idle_b", alt = ["write", "listen"], voice = 0.74},
 	beodeul = {ko = "버들", idle = "idle", alt = ["interact", "clap"], voice = 1.22},
 	beomsoe = {ko = "범쇠", idle = "hammer", alt = ["idle_arms"], voice = 0.66},
-	sori = {ko = "소리", idle = "happy", alt = ["dance_a", "idle"], voice = 1.42},
+	sori = {ko = "소리", idle = "idle", alt = ["dance_a", "greet", "clap"], voice = 1.42},
 	bobusang = {ko = "보부상 만복", idle = "idle_arms", alt = ["greet", "idle"], voice = 0.92},
 	hani = {ko = "하늬", idle = "idle", alt = [], voice = 1.18},
 	mujin = {ko = "무진", idle = "write", alt = ["idle_b"], voice = 0.80},
 	danhwi = {ko = "단휘", idle = "idle_arms", alt = ["idle_b"], voice = 0.84},
 	seolha = {ko = "설하", idle = "idle_arms", alt = ["idle"], voice = 1.02},
-	eunbyeol = {ko = "은별", idle = "confused", alt = ["scratch", "confused"], voice = 1.34}}
+	eunbyeol = {ko = "은별", idle = "confused", alt = ["idle", "clap"], voice = 1.34}}
 static var by := {}
 var key := ""
 var m: CharModel
@@ -57,7 +57,7 @@ func tick(dt: float) -> void:
 	if not held:
 		want = atan2(-d.x, -d.z) if near else base
 		_t -= dt
-		if near and idle in ["write", "hammer", "happy", "confused"] and m.cur == idle and _t < 60.0: m.play("idle", 0.35); _t = 99.0
+		if near and idle in ["write", "hammer", "confused"] and m.cur == idle and _t < 60.0: m.play("idle", 0.35); _t = 99.0
 		elif not near and _t > 60.0: m.play(idle, 0.4); _t = randf_range(6.0, 14.0)
 		elif _t <= 0.0:
 			var l: Array = WHO[key].alt

@@ -193,6 +193,62 @@ class Hair:
         self.parts.append(m)
         return m
 
+    def sweep(self, line, root, tie, h=.012, strands=9, part=0., n=15, m=46, t_range=(.04, .55), ripple=.0016, edge=.10):
+        """hair combed back in one smooth sheet, one side at a time.  line: the hairline of the right half as (phi, th) from the forehead to the
+        gathering point; root: (phi, th) stations over the crown where the strands of the inner sheet begin, front to back, or None when every
+        strand rises from the hairline itself (a topknot); tie: gathering point (phi, th)"""
+        H = self.h
+        tv = np.linspace(0, 1, n)
+        def poly(pts):
+            D = np.array([H.dir(*q)[0] for q in pts])
+            k = np.r_[0, np.cumsum(np.arccos(np.clip((D[1:] * D[:-1]).sum(1), -1, 1)))]
+            return lambda x: nz(np.stack([np.interp(x, k / k[-1], D[:, i]) for i in range(3)], 1))
+        def smoothdir(D):
+            for _ in range(3):
+                E = D.copy()
+                E[1:-1] = nz(D[:-2] + D[1:-1] * 2 + D[2:])
+                D = E
+            return D
+        for sg in (-1, 1):
+            hl = smoothdir(poly([(sg * a, b) for a, b in line])(tv))
+            e = H.dir(180, tie[1])[0]
+            if root is None:
+                u = np.linspace(0, 1, m)
+                S0 = smoothdir(poly([(sg * a, b) for a, b in line])(u))
+            else:
+                u = np.linspace(0, 1, m) ** 1.15
+                S0 = poly([(sg * .5 if abs(a) < 1 else (sg * a if a < 179 else 180), b) for a, b in root])(u)
+            G = []
+            for i in range(m):
+                a = S0[i]
+                w = np.arccos(np.clip(a @ e, -1, 1))
+                g = (np.sin((1 - tv) * w)[:, None] * a + np.sin(tv * w)[:, None] * e) / max(np.sin(w), 1e-5)
+                G.append(nz(g) if root is None else nz(lerp(hl, nz(g), smooth(.0, .80, u[i]))))
+            G = np.array(G)                                       # m x n x 3 directions
+            rad = np.array([H.rad_of(G[i]) for i in range(m)])
+            rise = smooth(0, edge, u)[:, None] if root is not None else np.tile(smooth(0, edge, tv)[None], (m, 1))   # rolls out of the skin along the hairline
+            hh = lerp(-.0030, h, rise ** .6)
+            hh = hh + ripple * np.abs(np.sin(np.pi * strands * u))[:, None] * rise * smooth(0, .12, tv)[None]
+            if part:
+                x = np.abs((H.c + G * rad[..., None])[..., 0])
+                hh = hh - (h * .85) * smooth(part, 0, x) * smooth(.75, .55, u)[:, None]
+            P = H.c + G * (rad + hh)[..., None]
+            q = loft(P, False, 'hair', arc=False)
+            su = np.repeat(np.linspace(0, strands / self.columns, m), n)
+            z = np.abs((su % 2) - 1) * .98 + .01
+            q.st[:, 0] = z
+            q.st[:, 1] = np.tile(lerp(t_range[0], t_range[1], tv), m)
+            fn = np.cross(q.v[q.f[:, 1]] - q.v[q.f[:, 0]], q.v[q.f[:, 2]] - q.v[q.f[:, 0]])
+            if ((q.v[q.f].mean(1) - H.c) * fn).sum() < 0:
+                q.f = q.f[:, ::-1]
+            q.n = nz(lerp(vnormals(q.v, q.f), nz(q.v - H.c), .55))
+            W = np.zeros((len(q.v), len(self.rig.names)))
+            W[:, self.rig.id('Head')] = 1
+            q.W = W
+            q.outline = np.repeat(np.where(u < .02, .9, .35), n) if root is not None else np.tile(np.where(tv < .02, .9, .35), m)
+            q.group = 'hair'
+            self.parts.append(q)
+
     def braid(self, path, r, chain=None, turns=5, n=46, bone='Head', t_range=(.2, .9)):
         """three-strand plait along a path"""
         C = spline(path, n)

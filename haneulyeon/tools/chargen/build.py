@@ -9,7 +9,7 @@ from garment import Body, Rig, rigid
 from hair import Head, Hair, hair_texture
 from face import Face
 from glbio import Writer
-from mesh import M, Bvh, clip, compact, weld, vnormals, nz, concat, smooth
+from mesh import M, Bvh, clip, compact, weld, weld_w, vnormals, nz, concat, smooth
 import paint
 from paint import painter, C, lerp
 
@@ -61,6 +61,9 @@ class Char:
     def skin_area(self, parts, field=None, **kw):
         """exposed skin of the body itself"""
         b = self.body
+        if list(parts) == ['torso'] and field is not None:      # shoulders are always dressed: only the neck stays
+            inner, lim = field, self.cfg.get('neck', .072 if self.sex == 'Female' else .082)
+            field = lambda v: np.minimum(inner(v), lim - np.abs(v[:, 0]))
         k = np.isin(b.part[b.skin.f[:, 0]], parts)
         m = b.skin.copy()
         m.f = b.skin.f[k]
@@ -127,7 +130,7 @@ class Char:
         self.facev = (face['v'], face['f'][(face['f'] < ns).all(1)])
         hair = self.hair.merged() if self.hair.parts else None
         for m in self.parts:
-            m.W = rig.pad(m.W)
+            m.W = weld_w(m.v, rig.pad(m.W))
         allm = self.parts + ([hair] if hair is not None else [])
         self.occlusion(allm)
         parts = []
@@ -148,9 +151,12 @@ class Char:
         body.uv = np.vstack([p.uv for p in parts])
         body.ao = np.concatenate([p.ao for p in parts])
         body.n = np.vstack([p.n for p in parts])
-        # thighs sit a little deeper on screen so skirts and coats never show them through
-        legs = rig.names.index('LeftUpperLeg'), rig.names.index('RightUpperLeg')
-        body.push = smooth(.05, .5, body.W[:, legs[0]] + body.W[:, legs[1]])
+        # legs sit a little deeper on screen so skirts and coats never show them through (thighs only, or down to the ankle under a long robe)
+        ix = [rig.names.index(a + b) for b in ('UpperLeg', 'LowerLeg') for a in ('Left', 'Right')]
+        for p in parts:
+            w = np.zeros((len(p.v), 4)) if p.over else p.W[:, ix]
+            p.push = smooth(.05, .5, w.sum(1)) * smooth(.06, .14, p.v[:, 1]) if self.cfg.get('long') else .35 * smooth(.05, .5, w[:, :2].sum(1))
+        body.push = np.concatenate([p.push for p in parts])
         self.write(f'{out}/{self.name}.glb', body, hair, face)
         json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
         tri = [len(body.f), len(hair.f) if hair is not None else 0, len(face['f'])]

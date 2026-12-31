@@ -76,6 +76,7 @@ class M:
         self.uv = None
         self.outline = np.ones(len(self.v))
         self.ao = None
+        self.over = False      # hangs over the legs: never drawn behind its real depth (see build.py)
         self.kw = kw           # painter arguments
         self.size = kw.pop('size', None)   # texel size of its atlas rectangle (w,h)
         self.share = kw.pop('share', None)  # parts with the same key share the atlas rectangle
@@ -349,6 +350,19 @@ def compact(m):
     if m.uv is not None:
         m.uv = m.uv[used]
     return m
+
+
+def same_place(v, eps=1e-5):
+    """index of the distinct position every vertex has (both sides of a seam share one)"""
+    return np.unique(np.round(v / eps).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+
+
+def weld_w(v, W):
+    """one weight per place: a seam must not open when the limb moves"""
+    i = same_place(v)
+    o = np.zeros((i.max() + 1, W.shape[1]))
+    np.add.at(o, i, W)
+    return (o / np.bincount(i)[:, None])[i]
 
 
 def weld(m, eps=1e-5):

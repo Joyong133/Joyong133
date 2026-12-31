@@ -82,7 +82,7 @@ func _make_springs() -> void:
 	var s := SpringBoneSimulator3D.new(); s.name = "Springs"
 	springs = s
 	skel.add_child(s)
-	var cols := {}
+	var cols := {}; var wide: float = 0.62 if list.any(func(q): return String(q.name).begins_with("chima")) else 1.0      # a full-length skirt hangs clear of the legs
 	for d in [["LeftUpperLeg", 0.115, 0.56, Vector3(0, -0.17, 0), "legs"], ["RightUpperLeg", 0.115, 0.56, Vector3(0, -0.17, 0), "legs"],
 			["LeftLowerLeg", 0.078, 0.42, Vector3(0, -0.2, 0), "legs"], ["RightLowerLeg", 0.078, 0.42, Vector3(0, -0.2, 0), "legs"],
 			["UpperChest", 0.095, 0.24, Vector3(0, 0.0, 0.012), "back"], ["Spine", 0.09, 0.22, Vector3(0, 0.02, 0.01), "back"], ["Hips", 0.105, 0.24, Vector3(0, -0.03, 0.015), "back"]]:
@@ -90,7 +90,7 @@ func _make_springs() -> void:
 		var cc := SpringBoneCollisionCapsule3D.new()
 		cc.name = "Col" + d[0]
 		s.add_child(cc)
-		cc.bone_name = d[0]; cc.radius = d[1]; cc.height = d[2]; cc.position_offset = d[3]
+		cc.bone_name = d[0]; cc.radius = d[1] * (wide if d[4] == "legs" else 1.0); cc.height = d[2]; cc.position_offset = d[3]
 		cols[d[0]] = [cc, d[4]]
 	s.setting_count = list.size()
 	for i in list.size():
@@ -99,7 +99,7 @@ func _make_springs() -> void:
 		s.set_extend_end_bone(i, true); s.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT); s.set_end_bone_length(i, 0.05)
 		var hair := false
 		for pre in ["pony", "hb", "side", "hime", "bob", "braid", "ear"]: hair = hair or String(q.name).begins_with(pre)
-		s.set_stiffness(i, float(q.stiffness) * (2.2 if hair else 1.15)); s.set_drag(i, float(q.drag)); s.set_gravity(i, float(q.gravity) * (0.45 if hair else 1.0)); s.set_radius(i, 0.012)
+		s.set_stiffness(i, float(q.stiffness) * (2.2 if hair else 1.15)); s.set_drag(i, float(q.drag)); s.set_gravity(i, float(q.gravity) * (0.45 if hair else 1.0)); s.set_radius(i, float(q.get("radius", 0.012)))
 		s.set_enable_all_child_collisions(i, false)
 		var want: String = q.get("collide", "")
 		var use := []

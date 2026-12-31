@@ -122,69 +122,6 @@
 "collide": "legs"
 },
 {
-"name": "dapFR0",
-"root": "dapFR0_0",
-"end": "dapFR0_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapFR1",
-"root": "dapFR1_0",
-"end": "dapFR1_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapFL0",
-"root": "dapFL0_0",
-"end": "dapFL0_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapFL1",
-"root": "dapFL1_0",
-"end": "dapFL1_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapB0",
-"root": "dapB0_0",
-"end": "dapB0_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapB1",
-"root": "dapB1_0",
-"end": "dapB1_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
-"name": "dapB2",
-"root": "dapB2_0",
-"end": "dapB2_3",
-"stiffness": 0.8,
-"drag": 0.45,
-"gravity": 0.7,
-"collide": "legs"
-},
-{
 "name": "dae0",
 "root": "dae0_0",
 "end": "dae0_3",

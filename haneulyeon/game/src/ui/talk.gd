@@ -2,8 +2,12 @@ class_name Talk extends Node3D
 ## Conversations: the viewer stands beside the speakers, a panel under their faces carries the words.
 
 const W := 1.30
-const BACK: Array[float] = [0.72, 1.56, 1.75, 3.00]        # where companions stand behind the hero
-const ASIDE: Array[float] = [0.55, 1.25, 0.50, 1.45]
+const BACK: Array[float] = [0.72, 1.56, 1.75, 3.38]        # where companions stand behind the hero
+const ASIDE: Array[float] = [0.55, 1.25, 0.50, 1.40]
+const OPEN := 0.36                                          # how far both speakers turn towards the viewer
+const LEAN := 0.32                                          # the viewer stands a little on the hero's side: the other face shows better
+const MOOD := {"": ["talk", "talk_b"], "fun": ["talk_b", "talk"], "joy": ["talk_b", "clap", "talk"], "angry": ["taunt"], "sorrow": ["listen", "confused"], "surprised": ["no", "talk_b"]}
+const CALM := ["idle", "idle_arms", "idle_b", "talk", "talk_b", "clap", "taunt", "listen", "confused", "no", "greet"]
 var open := false
 var cast := {}                   # name -> CharModel or Npc on stage
 var box: Node3D
@@ -26,6 +30,9 @@ var _rows: Array = []
 var _stick := false
 var _extra: Array[Node] = []     # actors brought in for this scene only
 var _back := ""                  # who was leading before the scene
+var _mover: CharModel            # who is gesturing, which clip, how much longer
+var _move := ""
+var _hold := 0.0
 var auto := false                # tests: skip through
 signal _go
 
@@ -47,10 +54,11 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	_back = ""
 	if lead != "" and h.cur != lead: _back = h.cur; h.hp[lead] = maxf(h.hp[lead], 1.0); h.swap(lead, true)       # who speaks for the party
 	var best := _spot(o, h.global_position); var hp: Vector3 = best[0]; eye = best[1]; var to := o - hp; to.y = 0
-	h.global_position = hp; h.face = atan2(-to.x, -to.z); h._pose(); h.safe_pos = hp; Gear.draw(h.model, false); h._armed = 0.0; h._shadow()
-	who.held = true; who.want = atan2(to.x, to.z); who.face = who.want; who.m.rotation.y = who.face; who.m.play("idle", 0.0); who.m.process_mode = Node.PROCESS_MODE_INHERIT; who.m.visible = true; who.m.lod(0)
+	var along := to.normalized(); var side := eye - (o + hp) * 0.5; side.y = 0; side = (side - along * side.dot(along)).normalized(); var fh := along + side * OPEN; var fv := along - side * OPEN
+	h.global_position = hp; h.face = atan2(-fh.x, -fh.z); h._pose(); h.safe_pos = hp; Gear.draw(h.model, false); h._armed = 0.0; h._shadow()
+	who.held = true; who.want = atan2(fv.x, fv.z); who.face = who.want; who.m.rotation.y = who.face; who.m.play("idle", 0.0); who.m.process_mode = Node.PROCESS_MODE_INHERIT; who.m.visible = true; who.m.lod(0)
 	cast = {who.key: who.m, h.cur: h.model}; h.model.play("idle", 0.0)
-	mid = (o + hp) * 0.5 + Vector3(0, 1.32, 0); var side := (eye - mid); side.y = 0; side = side.normalized(); var along := to.normalized()
+	mid = (o + hp) * 0.5 + Vector3(0, 1.32, 0)
 	# companions stand behind the hero, turned to the speaker
 	var i := 0
 	for n: String in others:
@@ -61,7 +69,7 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 		if Npc.by.has(n) and not n in h.team:            # not travelling with us yet: the villager comes over
 			var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
-	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else 0.62)
+	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else (0.62 if cast.size() < 6 else 0.76))
 	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key)
 	if fade: await G.rig.fade(0.0, 0.25)
 
@@ -84,7 +92,7 @@ func _spot(o: Vector3, was: Vector3) -> Array:
 		if absf(hp.y - o.y) > 0.55: continue
 		for k: float in [-1.0, 1.0]:
 			for w: float in [2.35, 1.9]:
-				var side := Vector3(d.z, 0, -d.x) * k; var e := (o + hp) * 0.5 + side * w; var gy := Props.top(e.x, e.z, o.y + 1.5); var s2 := s - (2.35 - w) * 1.2 + side.dot(sun) * 0.9
+				var side := Vector3(d.z, 0, -d.x) * k; var e := (o + hp) * 0.5 + side * w + d * LEAN; var gy := Props.top(e.x, e.z, o.y + 1.5); var s2 := s - (2.35 - w) * 1.2 + side.dot(sun) * 0.9
 				if gy > o.y + 0.7: s2 -= 5.0
 				e.y = maxf(minf(o.y, hp.y) + 1.46, gy + 0.9)
 				for q: Vector3 in [o + Vector3(0, 1.4, 0), hp + Vector3(0, 1.4, 0), o + Vector3(0, 0.7, 0), (o + hp) * 0.5 + Vector3(0, 1.3, 0)]:
@@ -102,7 +110,7 @@ func close(fade := true) -> void:
 	if fade: await G.rig.fade(1.0, 0.22)
 	box.visible = false; _a = 0.0
 	for n in _extra: n.queue_free()
-	_extra.clear()
+	_extra.clear(); _mover = null
 	for n: String in cast:
 		if Npc.by.has(n): var q: Npc = Npc.by[n]; q.held = false; q._t = 3.0; q.m.express(""); q.m.play(q.idle, 0.3)
 	cast.clear(); var h := G.hero
@@ -120,12 +128,24 @@ func line(who: String, t: String, mood := "", clip := "") -> void:
 	var m: CharModel = cast.get(who); nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
 	_full = Ui.wrap(t, W - 0.12, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else 0.6; _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
 	if m:
-		m.express(mood, 0.8); m.talk(t.length() * 0.042 + 0.2)
-		if clip != "": m.play(clip, 0.25, 1.0, -1.0, true)
-		elif m.cur not in ["idle", "talk", "idle_arms", "sit_talk", "idle_b"]: m.play("idle", 0.3)
+		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); m.talk(sec)
+		if m != _mover: _rest()
+		var g := clip
+		if g == "" and m.cur in CALM and t.length() > 9: g = _gesture(t, mood)
+		if g != "": _mover = m; _move = g; m.play(g, 0.3, 1.0, -1.0, clip != "" or m.cur != g); var a := m.ap.get_animation(g); _hold = maxf(sec + 0.9, 2.0) if a.loop_mode else a.length - 0.35
+		elif m.cur not in CALM and m.cur != "sit_talk": m.play("idle", 0.3)
 	_look(who); G.ctl.clear(); await _go
-	if m and clip != "" and not m.ap.get_animation(clip).loop_mode: pass
-	elif m and clip != "": m.play("idle", 0.35)
+
+func _gesture(t: String, mood: String) -> String:
+	## what the hands do while somebody speaks
+	for k in ["안녕", "어서 오", "반갑", "또 오", "잘 가", "고마"]: if k in t: return "greet"
+	if t.ends_with("?") and mood in ["", "fun"]: return ["confused", "talk", "talk_b"][absi(t.hash()) % 3]
+	var l: Array = MOOD.get(mood, MOOD[""]); return l[absi(t.hash()) % l.size()]
+
+func _rest() -> void:
+	## the hands come down again
+	if is_instance_valid(_mover) and _mover.cur == _move: _mover.play("idle_arms" if _mover.nm == "danhwi" else "idle", 0.45)
+	_mover = null
 
 func ask(who: String, t: String, choices: Array) -> int:
 	## a question with answers; returns the index
@@ -157,10 +177,13 @@ func _look(who: String) -> void:
 			for k: String in cast:
 				if k != who: t = cast[k]; break
 		m.look.on = t != null and t != m
-		if t: m.look.target = t.global_position + Vector3(0, 1.42 * t.scale.x, 0)
+		if t: m.look.target = (t.global_position + Vector3(0, 1.42 * t.scale.x, 0)).lerp(G.rig.head(), 0.30)      # faces stay half open to the viewer
 
 func tick(dt: float) -> void:
 	## runs on real time while the game is paused
+	if _mover:
+		_hold -= dt
+		if _hold <= 0.0: _rest()
 	_clk += dt; _a = move_toward(_a, _want, dt * 5.0); box.visible = _a > 0.01
 	if not box.visible: return
 	Ui.set_alpha(box, _a)

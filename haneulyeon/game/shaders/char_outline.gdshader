@@ -17,7 +17,7 @@ void vertex() {
 	VERTEX += NORMAL * width * k * COLOR.g;
 	wp = w;
 	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vp.xyz *= 1.0 + COLOR.b * 0.045 / max(length(vp.xyz), 0.05);
+	vp.xyz *= 1.0 + COLOR.b * 0.13 / max(length(vp.xyz), 0.05);
 	POSITION = PROJECTION_MATRIX * vp;
 }
 

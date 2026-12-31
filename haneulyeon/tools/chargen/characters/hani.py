@@ -185,8 +185,8 @@ def make(out):
         col = np.hypot(x, z - .012) - np.interp(y, [1.33, 1.36], [.02, .066])
         op = np.where(z < .0, np.minimum(front, np.where(y > 1.33, col, 1)), np.where(y > 1.34, col, 1))
         return np.minimum(y - 1.076, op)
-    top = B.shell(['torso'], neck, off=.0085, it=7, fat=lambda v: .010 * smooth(1.20, 1.08, v[:, 1]), paint='hani_top')
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck), off=.0085, it=7, fat=lambda v: .010 * smooth(1.20, 1.08, v[:, 1]), paint='hani_top')
+    ch.add(tuck(top), *TOP)
     ch.add(lining(clip(top, lambda v: 1.13 - v[:, 1]), .003, 'plain', col='#efe3d2', size=(64, 64)))
     tt = Bvh(top.v, top.f)
     left = [(0, 1.372, .062), (-.050, 1.362, .035), (-.063, 1.338, -.005), (-.050, 1.300, -.05), (-.020, 1.255, -.09), (.020, 1.205, -.115), (.052, 1.150, -.105)]

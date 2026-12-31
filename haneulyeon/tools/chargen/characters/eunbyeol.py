@@ -212,8 +212,8 @@ def make(out):
         col = np.hypot(x, z - .012) - np.interp(y, [1.34, 1.37], [.02, .060])
         op = np.where(z < .0, np.minimum(front, np.where(y > 1.34, col, 1)), np.where(y > 1.35, col, 1))
         return np.minimum(y - 1.040, op)
-    top = B.shell(['torso'], neck, off=.0085, it=7, fat=lambda v: .006 * smooth(1.18, 1.06, v[:, 1]), paint='eb_top')
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck, .120), off=.0085, it=7, fat=lambda v: .006 * smooth(1.18, 1.06, v[:, 1]), paint='eb_top')
+    ch.add(tuck(top, 1.22), *TOP)
     # flared jacket skirt, long in front and back, high over the hips
     ys = [1.062, 1.045, 1.02, .99, .96, .93, .905, .89]
     pp = skirt(B.ring_y(1.062, 60, .0145, convex=1.), ys, [0, .004, .014, .028, .044, .060, .072, .078], paint='eb_peplum', wave=.014, clear=lambda y: B.ring_y(max(y, .91), 60, .024, convex=1.),

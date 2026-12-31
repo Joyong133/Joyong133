@@ -94,7 +94,7 @@ func main(l: QuestLine) -> void:
 		await lit("centre"); await sec(2.6); await calm()
 		await scene("mujin", [
 			["mujin", "…바람이오. 약하지만 분명히 바람이 돌아왔소!", "surprised"],
-			["hani", "연줄이 떨리는 게 느껴져요. 이 정도면 날 수 있어요!", "joy", "happy"],
+			["hani", "연줄이 떨리는 게 느껴져요. 이 정도면 날 수 있어요!", "joy", "cheer"],
 			["mujin", "솟대는 섬에 다섯. 가운데 하나가 살아났으니, 나머지 넷은 아직 잠들어 있다는 뜻이겠지요.", ""],
 			["hani", "은행나무 할매라면 뭔가 아실 거예요. 섬에서 제일 오래 사신 분이거든요.", "fun"],
 			["mujin", "그럼 먼저 가시오. 저 벼랑 끝에서 뛰어 연을 펴면 마을까지 금방이오. 나는 걸어서 뒤따르겠소.", ""],
@@ -251,7 +251,7 @@ func _ending() -> void:
 	tk._extra.clear(); tk.cast.clear(); G.st.flags.ended = true; G.world.set_hour(8.2); _village(); Sfx.music("village"); var n: Npc = Npc.by["halmae"]; h.teleport(at(-9.6, -10.6), 0.0); G.rig.cover(1.0, Color(1, 1, 1)); tk.open = false; await tk.stage(n, ["mujin", "danhwi", "seolha", "eunbyeol"], false); G.rig.cover(1.0, Color(1, 1, 1)); await G.rig.fade(0.0, 1.8, Color(1, 1, 1))
 	await tk.say([
 		["halmae", "봐라, 하늬야. 바람이다. 내 어릴 적에 불던, 꼭 그 바람이다.", "joy", "clap"], ["hani", "할매, 이 바람에는 이름이 있어요. 천 년 동안 우리를 업어 준 용이에요.", "smile"], ["halmae", "그라모 잊지 말아야제. 올가을부터는 솟대에 떡 한 접시씩 올리자.", "smile"],
-		["eunbyeol", "떡이라면 나한테 맡겨! 용이 먹을 만큼 크게 만들 거야!", "joy", "happy"], ["mujin", "그 그림은 내가 그리지요. 제목은… '하늘연'이 좋겠소.", "fun"], ["hani", "좋아요. 그럼 저는, 다음 섬까지 소식을 전하러 가 볼게요!", "joy"]])
+		["eunbyeol", "떡이라면 나한테 맡겨! 용이 먹을 만큼 크게 만들 거야!", "joy", "cheer"], ["mujin", "그 그림은 내가 그리지요. 제목은… '하늘연'이 좋겠소.", "fun"], ["hani", "좋아요. 그럼 저는, 다음 섬까지 소식을 전하러 가 볼게요!", "joy"]])
 	await tk.close(false); _busy = false; G.paused = true; await G.main.credits(); G.paused = false; G.rig.release(); G.hud.toast("하늘연", "바람은 계속 분다. 섬을 마음껏 여행하자", "wind", 6.0)
 
 func _village() -> void:
@@ -343,11 +343,11 @@ func west(l: QuestLine) -> void:
 		Sfx.jingle("clear"); G.hud.feed("food", "달떡 보따리를 되찾았다", Color("fff0c0")); await sec(1.0); l.next()
 	if l.i == 2:
 		l.to("은별에게 달떡을 돌려주자", P("eunbyeol")); await meet("eunbyeol"); await scene("eunbyeol", [
-			["eunbyeol", "내 달떡! 한 개도 안 먹었네? 너희 진짜 착하다!", "joy", "happy"], ["hani", "…하나쯤 먹어 보고 싶긴 했어요.", "fun"], ["eunbyeol", "헤헤, 그럼 하나씩! 남은 건 솟대에 올리러 가자. 그런데 문제가 하나 더 있어.", "smile"],
+			["eunbyeol", "내 달떡! 한 개도 안 먹었네? 너희 진짜 착하다!", "joy", "cheer"], ["hani", "…하나쯤 먹어 보고 싶긴 했어요.", "fun"], ["eunbyeol", "헤헤, 그럼 하나씩! 남은 건 솟대에 올리러 가자. 그런데 문제가 하나 더 있어.", "smile"],
 			["eunbyeol", "솟대를 지키던 돌장군이 이상해졌어. 기운이 끊겨서 나도 못 알아봐. 어제는 나한테 바위를 던졌다니까!", "sorrow"], ["mujin", "잠든 돌을 깨우는 셈이군. 살살 두드려서 될 일은 아니겠소.", ""], ["eunbyeol", "두드리는 거라면 내가 최고지! 떡메 맛 좀 보여 줄게!", "angry"]], ["mujin"]); join("eunbyeol"); l.next()
 	if l.i == 3:
 		var c := at(-216, 24); l.to("솟대 앞의 돌장군을 깨우자", c); await reach(c, 26.0, 20.0); await calm(); G.main.calm = 0.0; G.hud.hint([["atk", "돌장군의 껍질은 단단합니다. 은별의 떡메나 상극 반응으로 깨뜨리세요."], ["jump", "땅을 내리찍어 퍼지는 물결은 뛰어넘을 수 있습니다."]], "", 30.0)
-		await fight([["general", 3]], c, 0.0, 4); G.hud.hint_done(); await sec(1.4); await calm(); await _aside("eunbyeol", [["eunbyeol", "돌장군 눈이 다시 파래졌어! 이제 알아보나 봐. 미안, 좀 세게 때렸지?", "joy"], ["hani", "한 번도 쉬지 않고 여길 지키고 있었던 거네요.", "smile"], ["eunbyeol", "응. 나도 이제 같이 다닐래. 솟대 다섯 개에 전부 떡을 올릴 거야!", "joy", "happy"]]); l.next()
+		await fight([["general", 3]], c, 0.0, 4); G.hud.hint_done(); await sec(1.4); await calm(); await _aside("eunbyeol", [["eunbyeol", "돌장군 눈이 다시 파래졌어! 이제 알아보나 봐. 미안, 좀 세게 때렸지?", "joy"], ["hani", "한 번도 쉬지 않고 여길 지키고 있었던 거네요.", "smile"], ["eunbyeol", "응. 나도 이제 같이 다닐래. 솟대 다섯 개에 전부 떡을 올릴 거야!", "joy", "cheer"]]); l.next()
 	if l.i == 4: l.to("은억새 언덕 솟대에 불을 밝히자", S("west")); await lit("west"); await sec(4.0); await calm(); l.end()
 
 # ------------------------------------------------------------------ 6장 동쪽
@@ -396,7 +396,7 @@ func sori(l: QuestLine) -> void:
 			if l.goal != g: l.to(g, ks[0].global_position if ks.size() else Vector3.INF)
 			await sec(0.3)
 		l.next()
-	if l.i == 2: l.to("소리에게 연을 돌려주자", P("sori")); await meet("sori"); await scene("sori", [["sori", "와아! 세 개 다 찾았어! 언니가 최고야!", "joy", "happy"], ["hani", "연지기잖아. 연 찾는 건 자신 있지.", "fun"], ["sori", "그럼 있지, 언니한테만 알려 줄게. 연 타는 사람들이 겨루던 고리 길이 있어! 언덕이랑, 마고봉이랑, 은억새밭!", ""], ["hani", "연 경주? 그건 못 참지!", "surprised"]]); G.st.flags.race_open = true; G.st.coin += 80; G.hud.feed("coin", "엽전 80냥", Color("ffd257")); G.hud.toast("연 경주가 열렸다", "지도에 표시된 고리에서 도전", "race"); l.end()
+	if l.i == 2: l.to("소리에게 연을 돌려주자", P("sori")); await meet("sori"); await scene("sori", [["sori", "와아! 세 개 다 찾았어! 언니가 최고야!", "joy", "cheer"], ["hani", "연지기잖아. 연 찾는 건 자신 있지.", "fun"], ["sori", "그럼 있지, 언니한테만 알려 줄게. 연 타는 사람들이 겨루던 고리 길이 있어! 언덕이랑, 마고봉이랑, 은억새밭!", ""], ["hani", "연 경주? 그건 못 참지!", "surprised"]]); G.st.flags.race_open = true; G.st.coin += 80; G.hud.feed("coin", "엽전 80냥", Color("ffd257")); G.hud.toast("연 경주가 열렸다", "지도에 표시된 고리에서 도전", "race"); l.end()
 
 func beodeul(l: QuestLine) -> void:
 	while l.i == 0 and not (q.line("main").i >= 5): await sec(1.0)

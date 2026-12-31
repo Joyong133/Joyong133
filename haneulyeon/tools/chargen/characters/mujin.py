@@ -200,7 +200,7 @@ def wide_sleeve(ch, S, xs, off, drop, paint, share, seg=24, at=(.34, .45, .55), 
 
 
 def make(out):
-    ch = Char('mujin', 'Male', skin='#f8dcc4', seed=41,
+    ch = Char('mujin', 'Male', long=True, skin='#f8dcc4', seed=41,
               face=dict(skin='#f8dcc4', brow='#3a2a22', lash='#2b2022', eye_h=.96, eye_w=1.03, eye_tilt=-1., jaw=.955, blush_k=.20, blush='#eca08a', lip='#d98c7e', lip_k=.3, fringe=.36, white_sh='#b5aab2'))
     B, rig, H = ch.body, ch.rig, ch.head
     ch.skin_area(['torso'], lambda v: v[:, 1] - 1.32)
@@ -216,8 +216,8 @@ def make(out):
         col = np.hypot(x, z - .006) - np.interp(y, [1.44, 1.48], [.03, .070])
         op = np.where(z < -.005, np.minimum(front, np.where(y > 1.44, col, 1)), np.where(y > 1.45, col, 1))
         return np.minimum(y - 1.05, op)
-    top = B.shell(['torso'], neck, off=.0085, it=6, paint='mj_robe')
-    ch.add(top, 'torso')
+    top = B.shell(TOP, under(neck, .135), off=.0085, it=6, paint='mj_robe')
+    ch.add(tuck(top, 1.32), *TOP)
     tt = Bvh(top.v, top.f)
     left = [(0, 1.488, .056), (-.048, 1.482, .036), (-.068, 1.462, -.004), (-.058, 1.425, -.050), (-.030, 1.365, -.092), (.006, 1.305, -.116), (.048, 1.23, -.118), (.080, 1.16, -.095)]
     right = [(-p[0], p[1], p[2]) for p in left[:-2]]
@@ -237,7 +237,7 @@ def make(out):
     ys = [1.13, 1.10, 1.05, .98, .90, .80, .69, .58, .47, .36, .27, .20, .175]
     fl = np.array([0, .004, .014, .028, .042, .058, .076, .094, .112, .130, .144, .154, .157])
     sk = skirt(B.ring_y(1.13, 72, .012, convex=1.), ys, fl, paint='mj_skirt', wave=.030, front=lambda s: 1 - .045 * np.exp(-((s - .5) / .12) ** 2))
-    ring_chains(rig, 'robe', 'Hips', sk, 8, 4, legs=.42, top=.10, stiffness=1.0, drag=.5, gravity=.6, collide='legs')
+    ring_chains(rig, 'robe', 'Hips', sk, 8, 4, legs=.66, calf=.55, span=.30, top=.10, stiffness=1.0, drag=.5, gravity=.6, collide='legs')
     ch.add(sk)
     ch.add(lining(sk, .003, 'plain', col='#cdb48c', size=(64, 64)))
 
@@ -257,11 +257,10 @@ def make(out):
     for sg in (-1, 1):
         e = [(0, 1.475, .072), (sg * .057, 1.468, .052), (sg * .096, 1.448, .0), (sg * .092, 1.40, -.062), (sg * .080, 1.31, -.100), (sg * .066, 1.18, -.120), (sg * .066, 1.105, -.120)]
         ch.add(surf_ribbon(e, vt, .022, .0012, 34, .003, 'mj_trim', share='trm'), 'torso')
-    ys = [1.13, 1.09, 1.02, .93, .82, .70, .58, .46, .37, .345]
-    fl = np.array([0, .008, .022, .040, .062, .084, .106, .128, .144, .148])
-    panel(ch, 'dapFR', 'Hips', 1.13, .435, .285, ys, fl, .0215, 9, 2, 4, 'mj_panel', lin=OCHRE_D, legs=.30, share='pnf')
-    panel(ch, 'dapFL', 'Hips', 1.13, .565, .715, ys, fl, .0215, 9, 2, 4, 'mj_panel', lin=OCHRE_D, legs=.30, share='pnf')
-    panel(ch, 'dapB', 'Hips', 1.13, -.225, .225, ys, fl * 1.08, .0205, 17, 3, 4, 'mj_panel', lin=OCHRE_D, legs=.20)
+    for s0, s1, sh in ((.435, .285, 'pnf'), (.565, .715, 'pnf'), (-.225, .225, None)):      # they lie on the robe and move with it
+        pn = overskirt(sk, s0, s1, off=.006, paint='mj_panel', y1=.345, **(dict(share=sh) if sh else {}))
+        ch.add(pn)
+        ch.add(lining(pn, .002, 'plain', col=OCHRE_D, size=(48, 48)))
 
     # ---------------- sash, hanging ends, cord with tassels
     sash = np.array([B.ring_y(y, 44, o, convex=1.) for y, o in ((1.172, .0190), (1.166, .0245), (1.145, .0265), (1.122, .0275), (1.106, .0270), (1.100, .0210))])
@@ -299,7 +298,7 @@ def make(out):
 
     # ---------------- white trousers (below the hem), shoes
     for S, sd in (('L', 0), ('R', 2)):
-        ch.add(baggy(ch, S, [.62, .54, .46, .38, .30, .24, .20, .175, .160, .150], [.018, .020, .022, .024, .025, .024, .018, .010, .013, .006], 18, .004, 5, sd, 'plain', col='#f6efe2', share='trs', grad=('#d8c7ae', .5, 1.2)), S + 'leg', smooth_w=2)
+        ch.add(baggy(ch, S, [.93, .86, .78, .70, .62, .54, .46, .38, .30, .24, .20, .175, .160, .150], [.004, .008, .012, .016, .018, .020, .022, .024, .025, .024, .018, .010, .013, .006], 18, .004, 5, sd, 'plain', col='#f6efe2', share='trs', grad=('#d8c7ae', .5, 1.2)), S + 'leg', smooth_w=2)
         ch.add(B.leg_tube(S, [.185, .16, .12, .085], [.006, .0045, .004, .004], 16, 'plain', share='sock', col='#fbf6ec'), S + 'leg', S + 'foot')
     sh = ch.base.body['Shoes_CLOTH']
     m = M(sh['v'], sh['f'], sh['uv'], sh['W'], 'mj_boot', unwrap=True)
@@ -355,9 +354,12 @@ def make(out):
     ch.add(lining(bt, .003, 'mj_gat', brim=True, size=(256, 128)), bone='Head')
     ch.add(tube(np.vstack([ringg(.232, -.018), ringg(.232, -.018)[:1]]), .0032, 6, paint='plain', col='#120f13', cap=False), bone='Head')
     ch.add(orient_out(loft(np.array([ringg(r, y) for r, y in ((.0755, .036), (.0785, .034), (.0815, .008), (.079, .005))]), True, 'mj_gatband'), np.array([g0])), bone='Head')
-    # inner headband (manggeon) and jade button
-    line = [(-180, 12), (-120, 16), (-90, 24), (-60, 38), (-30, 46), (0, 48), (30, 46), (60, 38), (90, 24), (120, 16)]
-    del line
+    for p in h.parts:                     # the brim presses the hair down
+        q = (p.v - g0) @ tl_
+        r = np.hypot(q[:, 0], q[:, 2] / 1.03)
+        lim = np.interp(r, [.077, .115, .155, .195, .225], [.004, .006, .003, -.004, -.014]) - .0055
+        q[:, 1] = np.where(r > .064, np.minimum(q[:, 1], lim), q[:, 1])
+        p.v = q @ tl_.T + g0
     # amber bead strap: hangs from the brim to the chest
     s0, s1 = ringg(.110, .002)[36], ringg(.110, .002)[12]
     low = np.array([0, 1.395, -.150])

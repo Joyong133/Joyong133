@@ -8,7 +8,8 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
 },
 {
 "name": "apron1",
@@ -17,7 +18,24 @@
 "stiffness": 0.8,
 "drag": 0.45,
 "gravity": 0.7,
-"collide": "legs"
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "band0",
+"root": "band0_0",
+"end": "band0_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
+},
+{
+"name": "band1",
+"root": "band1_0",
+"end": "band1_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
 },
 {
 "name": "beard",
