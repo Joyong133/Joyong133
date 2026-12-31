@@ -8,9 +8,10 @@ func _init():
 	dir = OS.get_cmdline_user_args()[0]
 	var t := Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute("res://assets/world")
+	if "props" in OS.get_cmdline_user_args(): _plants("props"); quit(); return
 	_static()
 	print("static ", Time.get_ticks_msec() - t)
-	_plants()
+	_plants("plants"); _plants("props")
 	print("plants ", Time.get_ticks_msec() - t)
 	_terrain()
 	print("terrain ", Time.get_ticks_msec() - t)
@@ -70,8 +71,8 @@ func _static():
 		_add(root, mi, nm)
 	_save(root, "res://assets/world/static.scn"); _save(col, "res://assets/world/collision.scn")
 
-func _plants():
-	var r := _read("plants"); var root := Node3D.new(); root.name = "Plants"
+func _plants(what: String):
+	var r := _read(what); var root := Node3D.new(); root.name = what.capitalize()
 	var card := {}
 	for m in r[1]:
 		if String(m.name).ends_with("_c"): card[String(m.name).trim_suffix("_c")] = m
@@ -80,7 +81,7 @@ func _plants():
 		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], m), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		if card.has(m.name): im.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(r[0], card[m.name]), [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); _add(root, mi, m.name)
-	_save(root, "res://assets/world/plants.scn")
+	_save(root, "res://assets/world/%s.scn" % what)
 
 func _terrain():
 	var h := FileAccess.get_file_as_bytes(dir + "/h513.bin").to_float32_array()

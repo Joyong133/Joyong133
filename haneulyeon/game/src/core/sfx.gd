@@ -43,6 +43,12 @@ func play(n: String, at := Vector3.INF, db := 0.0, pitch := 1.0) -> void:
 		_j = (_j + 1) % _flat.size(); var f := _flat[_j]; f.stream = s; f.volume_db = db; f.pitch_scale = pitch; f.play(); return
 	_i = (_i + 1) % _pool.size(); var p := _pool[_i]; p.stream = s; p.global_position = at; p.volume_db = db; p.pitch_scale = pitch * randf_range(0.95, 1.05); p.play()
 
+func voice(pitch: float) -> void:
+	## one babbled syllable
+	var s := stream("voice")
+	if s == null: return
+	_j = (_j + 1) % _flat.size(); var f := _flat[_j]; f.stream = s; f.volume_db = -11.0; f.pitch_scale = pitch * randf_range(0.94, 1.08); f.play()
+
 func ui(n: String) -> void: play("ui_" + n, Vector3.INF, -6.0)
 
 func music(n: String, fade := 1.6) -> void:

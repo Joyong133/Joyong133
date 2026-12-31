@@ -27,7 +27,7 @@ static func dress(m: CharModel, n: String) -> void:
 
 static func _worn(m: CharModel, w: String, bone: String, xf: Transform3D) -> MeshInstance3D:
 	var n := CharModel.weapon(w); var a := m.attach(bone); a.add_child(n); n.transform = xf
-	m.shadow_mats.append(n.material_override.next_pass.next_pass)
+	m.track(n)
 	return n
 
 static func draw(m: CharModel, on: bool) -> void:

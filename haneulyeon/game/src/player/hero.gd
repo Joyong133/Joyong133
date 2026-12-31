@@ -75,7 +75,8 @@ func set_team(l: Array) -> void:
 		team.append(n); hp[n] = max_hp(n); energy[n] = 0.0; cd[n] = 0.0; bcd[n] = 0.0
 	if cur == "": swap(team[0], true)
 
-func max_hp(n := cur) -> float: return Roster.hp(n, G.st.lvl)
+func max_hp(n := cur) -> float: return Roster.hp(n, G.st.lvl) * (1.0 + 0.06 * G.st.get("vigor", 0))
+static func breath() -> float: return 100.0 + 12.0 * G.st.get("breath", 0)
 func info() -> Dictionary: return Roster.WHO[cur]
 func alive() -> bool: return state != DEAD
 
@@ -102,6 +103,10 @@ func swap(n: String, quiet := false) -> bool:
 
 func teleport(p: Vector3, y: float) -> void:
 	global_position = p + Vector3(0, 0.05, 0); velocity = Vector3.ZERO; face = y; safe_pos = p; _state(GROUND); kite.visible = false; _top = p.y; _pose(); reset_physics_interpolation()
+
+func first_person(yes: bool) -> void:
+	## seen from inside: the head disappears, arms and weapon stay
+	for n in models: var k: CharModel = models[n]; var i := k.skel.find_bone("Head"); k.set_meta("headless", yes); k.skel.set_bone_pose_scale(i, Vector3.ONE * (0.001 if yes else 1.0)); if k.face: k.face.visible = not yes
 
 func fwd() -> Vector3: return Vector3(-sin(face), 0, -cos(face))
 func chest() -> Vector3: return global_position + Vector3(0, 1.15, 0)
@@ -321,16 +326,17 @@ func _glide(dt: float) -> void:
 	var f := fwd(); var sp := 8.6 if w.length() > 0.2 else 4.6
 	var want := f * sp
 	velocity.x = G.damp(velocity.x, want.x, 1.9, dt); velocity.z = G.damp(velocity.z, want.z, 1.9, dt)
-	var vy := -1.35 + wind
+	var tired := stam <= 0.0 and wind <= 0.0
+	var vy := (-1.35 if not tired else -4.6) + wind
 	velocity.y = G.damp(velocity.y, vy, 2.6 if wind > 0.0 else 4.0, dt)
-	if wind <= 0.0: stam = maxf(stam - 2.4 * dt, 0.0); _rest = 0.6
+	if wind <= 0.0: stam = maxf(stam - 1.7 * dt, 0.0); _rest = 0.6
 	else: stam = minf(stam + 22.0 * dt, stam_max)
 	move_and_slide()
 	var d := w.signed_angle_to(f, Vector3.UP) if w.length() > 0.2 else 0.0
 	_slope = G.damp(_slope, clampf(d, -0.8, 0.8), 3.0, dt)
 	_top = global_position.y
 	if is_on_floor(): _state(GROUND); model.play("land", 0.1); return
-	if stam <= 0.0 or G.ctl.hit("jump") and _t > 0.3: _state(AIR); _air = 0.3; model.play("fall", 0.2); return
+	if G.ctl.hit("jump") and _t > 0.3: _state(AIR); _air = 0.3; model.play("fall", 0.2); return
 	if _t > 0.4: _try_climb(w, dt)
 	_try_swim()
 
@@ -505,7 +511,7 @@ func _attack(dt: float) -> void:
 	_try_swim()
 
 func atk() -> float:
-	var a := Roster.atk(cur, G.st.lvl)
+	var a: float = Roster.atk(cur, G.st.lvl) * (1.0 + 0.07 * G.st.get("forge", 0))
 	if buffs.has("power"): a *= 1.0 + buffs.power[1]
 	return a
 

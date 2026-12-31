@@ -1,0 +1,19 @@
+extends "res://dev/bot.gd"
+# looks at every piece of the interface: args  only=hud,wheel,menu,talk
+func run() -> void:
+	var h := G.hero; var only := "hud,wheel,menu,talk"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="): only = a.trim_prefix("only=")
+	G.st.food = 7; G.st.coin = 340; G.st.lvl = 5; G.st.lit = ["centre", "south"]; h.set_team(Roster.ORDER); h.revive_all(); h.energy.hani = 60.0; h.energy.mujin = 30.0; h.hp.danhwi = 200.0; h.energy.eunbyeol = 70.0
+	for k in ["centre", "south"]: G.main.places.sotdae[k].lit = true; G.main.places.sotdae[k].beam.visible = true
+	G.main.calm = 999.0
+	if "hud" in only:
+		h.teleport(at(4, 20), 0.0); G.rig.snap_to(h.global_position, 0.0); await wait(1.0); G.hud.feed("coin", "엽전 60냥", Color("ffd257")); G.hud.feed("food", "약과 2개", Color("ffdf9e")); G.hud.toast("흙의 기운이 돌아왔다", "은행나무 언덕  ·  솟대 1 / 5", "earth", 6.0); G.hud.hint([["jump", "벼랑 끝에서 뛰어내린 뒤, 공중에서 한 번 더 누르면 연이 펴집니다."], [["skill", "burst"], "기술로 기운을 묻힌 적을 다른 기운으로 치면 반응이 일어납니다."]], "", 20.0); h.stam = 60.0; h.hp.hani = 420.0; h.cd.hani = 3.4; await wait(0.9); h.stam = 60.0; await shot("hud"); await wait(5.0)
+		h.teleport(Vector3(-10.5 + 1.2, 20, -13 + 1.6), PI); G.rig.snap_to(h.global_position, 0.3); await wait(0.8); await shot("prompt")
+	if "wheel" in only:
+		h.teleport(at(4, 20), 0.0); G.rig.snap_to(h.global_position, 0.0); await wait(0.6); btn["wheel"] = true; await wait(0.05); mv = Vector2(0.95, -0.4); await wait(0.10); await shot("wheel"); btn["wheel"] = false; mv = Vector2.ZERO; await wait(0.8); check("wheel swaps", h.cur != "hani", h.cur)
+	if "menu" in only:
+		h.teleport(at(4, 20), 0.0); G.rig.snap_to(h.global_position, 0.0); await wait(0.4); G.main.menu.toggle(true, 0); await wait(0.6); await shot("menu0")
+		G.main.menu.pick_ = "south"
+		for i in 5: G.main.menu.show_tab(i); await wait(0.5); await shot("menu%d" % i)
+		G.main.menu.toggle(false); await wait(0.3); check("menu closes", not G.paused, "")

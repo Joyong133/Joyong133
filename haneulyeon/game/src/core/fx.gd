@@ -129,6 +129,18 @@ func shield(h: Node3D, on: bool) -> void:
 	if _shell.visible != on and not on: motes(h.global_position + Vector3(0, 1, 0), Color("ffd98a"), 1, 0.4, 0.06, 1.2, 0.5)
 	_shell.visible = on
 
+func _keep(kind: int, mesh: String, c: Color, t: float, gain: float) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = _mesh[mesh]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/fx_add.gdshader"); m.render_priority = 9; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 1.0
+	for k in {noise = _noise, kind = kind, t = t, gain = gain, col = c, core = c.lerp(Color.WHITE, 0.75), seed = 0.0}: m.set_shader_parameter(k, {noise = _noise, kind = kind, t = t, gain = gain, col = c, core = c.lerp(Color.WHITE, 0.75), seed = 0.0}[k])
+	n.material_override = m; return n
+
+func glow(size: float, c: Color, gain := 0.9) -> MeshInstance3D:
+	## a star of light that stays; the caller adds it to the tree
+	var n := _keep(3, "quad", c, 0.35, gain); n.scale = Vector3.ONE * size * 0.5; return n
+
+func dome(r: float, c: Color) -> MeshInstance3D:
+	var n := _keep(4, "shell", c, 0.5, 1.0); n.scale = Vector3.ONE * r; return n
+
 func number(p: Vector3, v: float, c: Color, k := 1.0, txt := "") -> void:
 	var l: Label3D
 	if _nums.is_empty():

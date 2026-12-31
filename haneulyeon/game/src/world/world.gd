@@ -24,7 +24,8 @@ var grass: Grass
 var trees: Trees
 var sky: Node3D
 var hour := 9.0
-var day_speed := 24.0 / (60.0 * 24.0)       # game hours per second: one day in 24 minutes
+const DAY := 24.0 / (60.0 * 24.0)           # game hours per second: one day in 24 minutes
+var day_speed := DAY
 var clock := 0.0
 var _pal_t := -1.0
 var plants := {}
@@ -115,6 +116,16 @@ func water(x: float, z: float) -> float:
 	## water surface level, -99 where there is none
 	var i := int(roundf((x + HALF) / G)); var k := int(roundf((z + HALF) / G))
 	return ws[k * N + i] if i >= 0 and k >= 0 and i < N and k < N else -99.0
+
+func near_water(p: Vector3) -> float:
+	## how loud water is here, 0..1
+	var best := 0.0
+	for i in 12:
+		var a := i * TAU / 12.0
+		for r: float in [4.0, 11.0]:
+			var l := water(p.x + cos(a) * r, p.z + sin(a) * r)
+			if l > -90.0 and absf(l - p.y) < 14.0 and l > height(p.x + cos(a) * r, p.z + sin(a) * r): best = maxf(best, 0.8 if r < 5.0 else 0.4)
+	return best
 
 func lit(x: float, z: float) -> bool:
 	var i := clampi(int((x + HALF) * 0.8), 0, 511); var k := clampi(int((z + HALF) * 0.8), 0, 511)

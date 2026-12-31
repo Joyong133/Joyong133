@@ -292,6 +292,11 @@ func _shade(h: Hero, L: float, dt: float) -> void:
 func _move(v: Vector3, dt: float) -> void:
 	if state == AIR or _vk.y > 0.0: pass
 	velocity.x = v.x; velocity.z = v.z
+	if _wet(global_position): _soak += dt
+	else: _soak = 0.0
+	if _soak > 0.7: _soak = 0.0; Fx.splash(global_position + Vector3(0, 0.6, 0), 1.4); global_position = home + Vector3(0, 0.3, 0); velocity = Vector3.ZERO; _kick = Vector3.ZERO; Fx.dust(global_position, 1.2)
+	if v.length() > 0.2 and _wet(global_position + v.normalized() * 1.1): velocity.x = 0.0; velocity.z = 0.0
+	if _kick.length() > 0.2 and _wet(global_position + _kick.normalized() * 0.9): _kick = Vector3.ZERO
 	if _kick.length() > 0.2: velocity.x += _kick.x; velocity.z += _kick.z; _kick = _kick.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	velocity.y = velocity.y - 16.0 * dt if not is_on_floor() else maxf(velocity.y, -1.0)
 	move_and_slide()
@@ -301,6 +306,10 @@ func _move(v: Vector3, dt: float) -> void:
 	if boar: boar.tick(Vector2(velocity.x, velocity.z).length(), dt)
 	_look(dt)
 
+var _soak := 0.0
+func _wet(p: Vector3) -> bool:
+	## deep water: monsters do not go there
+	var l := G.world.water(p.x, p.z); return l > -90.0 and l - G.world.height(p.x, p.z) > 0.9 and l > p.y + 0.5
 var _kick := Vector3.ZERO
 func drag(d: Vector3) -> void:
 	if info.poise < 4.0 and state != DEAD: global_position += d

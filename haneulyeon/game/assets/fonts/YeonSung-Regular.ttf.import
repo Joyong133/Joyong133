@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c3fc0m77663q0"
-path="res://.godot/imported/GowunBatang-Bold.ttf-143e622ba272997f64286fce77c68152.fontdata"
+uid="uid://c334o16kqylyp"
+path="res://.godot/imported/YeonSung-Regular.ttf-d4cc0b0ca25a87844e1cf0f8032357c3.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/GowunBatang-Bold.ttf"
-dest_files=["res://.godot/imported/GowunBatang-Bold.ttf-143e622ba272997f64286fce77c68152.fontdata"]
+source_file="res://assets/fonts/YeonSung-Regular.ttf"
+dest_files=["res://.godot/imported/YeonSung-Regular.ttf-d4cc0b0ca25a87844e1cf0f8032357c3.fontdata"]
 
 [params]
 

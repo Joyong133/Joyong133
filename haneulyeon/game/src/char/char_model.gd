@@ -27,6 +27,8 @@ var _blink := 2.0
 var _talk := 0.0
 var _vis_t := 0.0
 var _flash := 0.0
+var _lod := 0
+var _chain: Array = []          # [material, outline, shadow] of every part, for the detail levels
 
 static func shader(n: String) -> Shader:
 	return load("res://shaders/%s.gdshader" % n)
@@ -56,7 +58,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 		mi.extra_cull_margin = 1.2
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		c.mats.append(m)
+		c.mats.append(m); c._chain.append([m, m.next_pass, m.next_pass.next_pass])
 		if m.next_pass.next_pass: c.shadow_mats.append(m.next_pass.next_pass)
 		if is_face: c.face = mi
 	c.ap = AnimationPlayer.new(); c.ap.name = "AP"; c.skel.get_parent().add_child(c.ap)
@@ -130,9 +132,10 @@ func set_shadow(p: Vector3, n: Vector3, k := 0.5) -> void:
 		m.set_shader_parameter("ground_p", p); m.set_shader_parameter("ground_n", n); m.set_shader_parameter("strength", k)
 
 func param(k: String, v: Variant) -> void:
-	for m in mats:
-		m.set_shader_parameter(k, v)
-		if m.next_pass: m.next_pass.set_shader_parameter(k, v)
+	for q: Array in _chain:
+		if not q[0] in mats: continue
+		q[0].set_shader_parameter(k, v)
+		if q[1]: q[1].set_shader_parameter(k, v)
 
 func flash(c := Color.WHITE, k := 0.85) -> void:
 	_flash = k; param("flash_col", Color(c, k))
@@ -173,6 +176,18 @@ func _shape(k: String, w: float) -> void:
 	var i := face.find_blend_shape_by_name(k)
 	if i >= 0: face.set_blend_shape_value(i, clampf(w, 0.0, 1.0))
 
+func track(w: MeshInstance3D) -> void:
+	## a worn or held piece follows the model's shadow plane and detail level
+	var m: ShaderMaterial = w.material_override; _chain.append([m, m.next_pass, m.next_pass.next_pass]); shadow_mats.append(m.next_pass.next_pass)
+
+func lod(k: int) -> void:
+	## 0 everything, 1 without the projected shadow, 2 without outline
+	if k == _lod: return
+	_lod = k
+	for q: Array in _chain:
+		if q[1]: q[1].next_pass = q[2] if k < 1 else null
+		q[0].next_pass = q[1] if k < 2 else null
+
 func attach(bone: String) -> BoneAttachment3D:
 	var a := BoneAttachment3D.new(); a.bone_name = bone; skel.add_child(a); return a
 
@@ -200,6 +215,5 @@ func hold(n: String, left := false, xf := Transform3D.IDENTITY) -> MeshInstance3
 	else:
 		if hand_r == null: hand_r = attach("RightHand")
 		hand_r.add_child(w); w.transform = GRIP_R * xf
-	held[n] = w
-	shadow_mats.append(w.material_override.next_pass.next_pass)
+	held[n] = w; track(w)
 	return w

@@ -12,34 +12,13 @@ from kit import *
 import flora as F
 import layout as L
 from export import Scene, light, finish
+from pack import Pack
 
 WORK, OUT = sys.argv[1], sys.argv[2]
 FAST = len(sys.argv) > 3
 t0 = time.time()
 log = lambda *a: print(f'[{time.time() - t0:5.1f}s]', *a, flush=True)
 CH = 80.
-
-
-class Pack:
-    """raw arrays plus an index, read by dev/bake_world.gd"""
-    def __init__(self):
-        self.b, self.m, self.o = [], [], 0
-
-    def arr(self, a, t):
-        a = np.ascontiguousarray(np.asarray(a, t))
-        o = self.o
-        self.b.append(a.tobytes())
-        self.o += a.nbytes
-        return [o, a.nbytes]
-
-    def mesh(self, name, d, **kw):
-        if len(d['f']) == 0:
-            return
-        self.m.append(dict(name=name, v=self.arr(d['v'], 'f4'), n=self.arr(d['n'], 'f4'), uv=self.arr(d['uv'], 'f4'), uv2=self.arr(d['uv2'], 'f4'), c=self.arr(d['c'], 'f4'), f=self.arr(d['f'][:, ::-1], 'i4'), nv=len(d['v']), nf=len(d['f']), **kw))
-
-    def save(self, name):
-        open(f'{WORK}/{name}.bin', 'wb').write(b''.join(self.b))
-        json.dump(self.m, open(f'{WORK}/{name}.json', 'w'))
 
 
 # ------------------------------------------------------------------ plants
@@ -209,7 +188,7 @@ if __name__ == '__main__':
     jobs = [(k, v, q) for k, n in KINDS.items() for v in range(n) for q in (0, 1, 2) if not (q == 2 and (k.startswith('bush') or k in ('mushroom', 'reeds', 'lotus')))] + [('giant', 0, q) for q in (0, 1, 2)]
     with cx.Pool(4) as p:
         res = {a: (s, d, c) for a, s, d, c in p.map(bake_plant, jobs, chunksize=4)}
-    P = Pack()
+    P = Pack(WORK)
     for a, (s, d, c) in res.items():
         if a[2] < 2 or a[0] == 'giant':
             P.mesh(f'{a[0]}_{a[1]}_{a[2]}', d)
@@ -262,7 +241,7 @@ if __name__ == '__main__':
         o = p.map(shade_chunk, [(S['v'][i:j], S['n'][i:j], 8 if FAST else 20, 2.6) for i, j in rng], chunksize=1)
     vis, ao = np.concatenate([a for a, b in o]), np.concatenate([b for a, b in o])
     log('static lit', len(vis) // 3, 'tris')
-    P = Pack()
+    P = Pack(WORK)
     tier = np.where(S['r'] > 1.5, 0, np.where(S['r'] > .45, 1, 2))
     col = []
     for key, ts in (('g', (0,)), ('g2', (1, 2))):

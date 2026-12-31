@@ -6,8 +6,8 @@ var left: XRController3D
 var right: XRController3D
 var yaw := 0.0                       # view heading of the rig, world space
 var pitch := -0.16                   # desktop only
-var dist := 3.0
-var _dist := 3.0
+var dist := 3.6
+var _dist := 3.6
 var _p := Vector3.ZERO               # smoothed anchor
 var _snap := false
 var _base := Vector3(0, 1.6, 0)      # head position in the rig when it was last recentred
@@ -18,6 +18,9 @@ var shake := 0.0
 var free := false                    # cut scenes and menus place the rig themselves
 var first := false
 var _rayq := PhysicsRayQueryParameters3D.new()
+var _fade: MeshInstance3D
+var _fk := 0.0
+var _ft: Tween
 
 func _ready() -> void:
 	cam = XRCamera3D.new(); cam.near = 0.06; cam.far = 3000.0; cam.fov = 68.0; add_child(cam); cam.current = true
@@ -27,6 +30,7 @@ func _ready() -> void:
 	_rayq.collision_mask = 1; _rayq.hit_from_inside = false
 	_vig = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2, 2); _vig.mesh = q; _vig.extra_cull_margin = 16000
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/vignette.gdshader"); m.render_priority = 120; _vig.material_override = m; _vig.visible = false; cam.add_child(_vig)
+	_fade = MeshInstance3D.new(); _fade.mesh = q; _fade.extra_cull_margin = 16000; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/ui_fade.gdshader"); fm.render_priority = 118; _fade.material_override = fm; _fade.visible = false; cam.add_child(_fade)
 
 func head() -> Vector3: return cam.global_position
 func fwd() -> Vector3: return -cam.global_basis.z
@@ -34,6 +38,28 @@ func fwd() -> Vector3: return -cam.global_basis.z
 func flat() -> Vector3:
 	var f := -cam.global_basis.z; f.y = 0
 	return f.normalized() if f.length() > 0.05 else Vector3(-sin(yaw), 0, -cos(yaw))
+
+func cover(k: float, c := Color(0.02, 0.03, 0.06)) -> void:
+	## black (or white) veil over everything, 0..1
+	_fk = k; _fade.visible = k > 0.004; _fade.material_override.set_shader_parameter("col", Color(c, k))
+
+func fade(k: float, sec := 0.3, c := Color(0.02, 0.03, 0.06)) -> void:
+	if _ft: _ft.kill()
+	if sec <= 0.0: cover(k, c); return
+	_ft = create_tween(); _ft.set_ignore_time_scale(true); _ft.tween_method(func(x): cover(x, c), _fk, k, sec); await _ft.finished
+
+func stand(p: Vector3, to: Vector3) -> void:
+	## put the viewer's eyes at p, looking towards a point; in the headset only the heading follows
+	free = true; var d := to - p; var y := atan2(-d.x, -d.z)
+	if G.vr:
+		var f := -cam.basis.z; yaw = y - (atan2(-f.x, -f.z) if Vector2(f.x, f.z).length() > 0.2 else 0.0); basis = Basis(Vector3.UP, yaw); position = p - basis * cam.position
+	else: yaw = y; basis = Basis(Vector3.UP, yaw); cam.position = _base; cam.rotation = Vector3(atan2(d.y, Vector2(d.x, d.z).length()), 0, 0); position = p - basis * _base
+	_vig.visible = false
+
+func release(y := INF) -> void:
+	free = false; var h := G.hero
+	if y != INF: yaw = y
+	_p = h.global_position; _place(_p, 0.0, true); _last = position; G.ctl.look = Vector2.ZERO
 
 func recenter() -> void:
 	if G.vr:
@@ -83,7 +109,7 @@ func _place(p: Vector3, dt: float, now: bool) -> void:
 	# camera arm: from the hero's shoulders to the wished head position, shortened by walls
 	var from := p + Vector3(0, 1.45, 0)
 	var arm: Vector3
-	if G.vr or G.bot: arm = b * Vector3(0, 0.42 + G.opt.height, dist)
+	if G.vr or G.bot: arm = b * Vector3(0, 0.62 + G.opt.height, dist)
 	else: arm = b * (Basis(Vector3.RIGHT, pitch) * Vector3(0, 0.10, dist)) + Vector3(0, 0.12, 0)
 	var L := arm.length(); var want := L
 	_rayq.from = from; _rayq.to = from + arm * ((L + 0.35) / L)
