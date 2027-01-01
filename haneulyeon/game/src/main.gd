@@ -9,7 +9,7 @@ var talk: Talk
 var wheel: Wheel
 var menu: Menu
 var title: Title
-var boss: Imugi                 # the serpent after the fight, for the last scene
+var boss: Foe                   # the great one after the fight, for the last scene
 var scene_foe: Foe              # moves although the game is paused
 var calm := 0.0                 # seconds during which monsters ignore the hero
 var dark := false
@@ -162,7 +162,7 @@ func _music(dt: float) -> void:
 	Sfx.amb("wind", clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0); Sfx.amb("birds", 0.0 if night else air.get("birds", 0.5) * (1.0 if p.y < 80.0 else 0.2)); Sfx.amb("night", 0.5 if night else 0.0); Sfx.amb("water", world.near_water(p))
 	for k: String in air:
 		if k != "birds": Sfx.amb(k, air[k])
-	if G.paused or Sfx.track in ["boss", "still", "ascend", "credits"]: return
+	if G.paused or Sfx.track in ["boss", "boss2", "still", "ascend", "credits"]: return
 	if _fight > 0.0: Sfx.music(G.land.battle(), 0.5)
 	elif dark or night: Sfx.music(G.land.night(), 2.5)
 	else: Sfx.music(G.land.music(p), 2.5)

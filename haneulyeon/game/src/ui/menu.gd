@@ -181,6 +181,10 @@ func things() -> Array:
 		["breath", "stamina", "숨", "달리고, 벽을 타고, 연으로 나는 기력. 별씨로 기를 수 있다.", "%d" % h.stam_max, Color("bff0a8")], ["vigor", "heart", "몸", "별빛으로 튼튼해진 만큼 모두의 체력이 늘어난다.", "+%d%%" % (6 * G.st.get("vigor", 0)), Color("ff9a9a")], ["kite", "kite", "방패연", "하늬의 손에서 천 번을 난 연. 벼랑 끝에서 뛰어 공중에서 한 번 더 누르면 펼쳐진다.", "", Color("fff0d0")]]
 	if G.st.flags.get("charm", false): l.append(["charm", "eye", "별씨 부적", "만복에게서 산 부적. 지도에 별씨가 반짝인다.", "", Color("ffe36a")])
 	if G.st.flags.get("ended", false): l.append(["wind", "wind", "용의 바람", "이름을 부르면 서쪽에서 바람이 분다. 하늘연섬의 용이 건넨 숨결.", "", Color("a8f0e0")])
+	if G.st.pearls.size(): l.append(["pearl", "water", "바다 진주", "물질로 건진 진주. 영등섬의 상군 할망이 진주의 말을 엮어 준다.", "%d개" % G.st.pearls.size(), Color("ffeeda")])
+	for q: Array in [["sumbi", "stamina", "숨비 부적", "덕이 할망이 진주 다섯으로 엮은 부적. 헤엄쳐도 기력이 줄지 않는다.", Color("9fe8ff")], ["shellcord", "shield", "조개 갑옷끈", "덕이 할망이 진주 열로 엮은 끈. 모두가 받는 피해가 줄어든다.", Color("ffd9c8")], ["dragonpearl", "dragon", "용궁 진주", "열여섯 진주가 모여 깨어난 큰 진주. 터뜨리기 기운이 더 빨리 찬다.", Color("d8e6ff")],
+			["l2_pebble", "earth", "몽돌이의 조약돌", "숨바꼭질에서 이기고 받은, 세상에서 두 번째로 아끼는 돌. 쥐고 있으면 숨이 길어진다.", Color("ffd98a")], ["l2_ended", "sail", "영등할망의 바람", "사람들의 숨에서 다시 태어난 바람. 귤꽃 냄새가 난다.", Color("ffb8cc")]]:
+		if G.flag(q[0]): l.append([q[0], q[1], q[2], q[3], "", q[4]])
 	return l
 
 func _bag() -> void:

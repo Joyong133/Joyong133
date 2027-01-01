@@ -362,7 +362,7 @@ func _glide(dt: float) -> void:
 
 # ------------------------------------------------------------------ climbing
 func _try_climb(w: Vector3, dt: float) -> void:
-	if w.length() < 0.3 or stam < 4.0: _push = 0.0; return
+	if w.length() < 0.3 or stam < 4.0 or (item and state == GROUND and w.dot(item.global_position - global_position) > 0.0 and item.global_position.distance_squared_to(global_position) < 4.0): _push = 0.0; return        # what one can use is not climbed
 	var d := w.normalized(); var o := global_position
 	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 0.72)
 	if h.is_empty() or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
@@ -442,7 +442,7 @@ func _swim(dt: float) -> void:
 	var v := fwd() * (w.length() * ((6.6 if fast else 4.0) if diver else (4.2 if fast else 2.7)))
 	velocity.x = G.damp(velocity.x, v.x, 4.0, dt); velocity.z = G.damp(velocity.z, v.z, 4.0, dt)
 	velocity.y = clampf((l - 1.26 + sin(_t * 1.8) * 0.04 - global_position.y) * 5.0, -3.0, 3.0)
-	if w.length() > 0.2 and not diver: spend((11.0 if fast else 3.0) * dt)
+	if w.length() > 0.2 and not diver and not G.flag("sumbi"): spend((11.0 if fast else 3.0) * dt)
 	else: stam = minf(stam + (16.0 if diver else 5.0) * dt, stam_max)
 	move_and_slide()
 	model.play(("swim_fast" if fast else "swim") if w.length() > 0.2 else "swim_idle", 0.3, 1.5 if fast else 1.0)
@@ -582,6 +582,7 @@ func atk() -> float:
 	return a
 
 func gain(e: float) -> void:
+	if G.flag("dragonpearl"): e *= 1.15
 	for n in team: energy[n] = minf(energy[n] + e * (1.0 if n == cur else 0.6), Roster.WHO[n].cost)
 
 func heal(x: float, all := false) -> void:
@@ -591,6 +592,10 @@ func heal(x: float, all := false) -> void:
 func eat() -> void:
 	if G.st.food <= 0 or not alive() or hp[cur] >= max_hp(): return
 	G.st.food -= 1; heal(max_hp() * 0.45, true); Fx.heal(self); Sfx.play("eat", global_position); G.note.emit("food", G.st.food)
+
+func at_ease() -> void:
+	## for scenes: nothing of the fight clings to him
+	if shield_t > 0.0: shield = 0.0; shield_t = 0.0; Fx.shield(self, false)
 
 func give_shield(x: float, sec: float) -> void:
 	shield = maxf(shield, x); shield_t = maxf(shield_t, sec); Fx.shield(self, true)
@@ -604,6 +609,7 @@ func damage(d: float, from: Node3D, how := "") -> void:
 		var a := minf(shield, d); shield -= a; d -= a
 		if shield <= 0.0: shield_t = 0.0; Fx.shield(self, false); Sfx.play("break", global_position)
 		if d <= 0.5: Sfx.play("guard", global_position); return
+	if G.flag("shellcord"): d *= 0.92
 	hp[cur] = maxf(hp[cur] - d, 0.0); hurt_by.emit(d); model.flash(Color(1, 0.35, 0.3)); G.rumble("both", 0.6, 0.12); G.rig.shake = maxf(G.rig.shake, 0.2)
 	Fx.number(chest() + Vector3(0, 0.6, 0), d, Color("ff6a5a"), 0.8)
 	Sfx.play("hurt", global_position)

@@ -64,7 +64,7 @@ func build() -> void:
 		if nm.begins_with("f_"): m.material_override = mat_far
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
 		elif nm in ["w_lava", "d_veins", "d_magma", "d_pool"]: m.material_override = _mat("lava", {tex = tex, noise = noise, shore = 1.0 if nm in ["w_lava", "d_veins"] else 0.0})
-		elif nm == "d_lake": m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), lip = 0.06, mirror = 0.42, shallow = Color("7fc6d8"), deep = Color("2f7fa8")}); m.visible = false
+		elif nm == "d_lake": m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), lip = 0.06, mirror = 0.66, bowl = Vector3(marks.spot.crater[0], marks.spot.crater[2], 38.0), shallow = Color("8fd0dc"), deep = Color("2f7fa8")}); m.visible = false
 		elif nm.begins_with("w_"): m.material_override = mat_water
 		else: m.material_override = mat_world
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m

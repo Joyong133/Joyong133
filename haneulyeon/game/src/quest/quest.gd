@@ -11,6 +11,7 @@ func start() -> void:
 	story = load(G.land.story).new(); story.q = self; add_child(story)
 	for l: Array in story.list(): lines.append(QuestLine.new(l[0], l[1], l[2], l.size() > 3 and l[3]))
 	track = G.st.quest.get("track", "main")
+	if line("main").done: story.settled()
 	for l in lines:
 		if not l.done: l.who.call(l)
 
@@ -40,7 +41,9 @@ func finished(l: QuestLine) -> void:
 func goal_pos() -> Vector3:
 	for r: Race in G.main.places.races:
 		if r.run: return r.goal()
-	var l := current(); return l.at if l else Vector3.INF
+	var l := current(); var p := l.at if l else Vector3.INF; var h := G.hero.global_position; var near := 1e9; var who := p
+	for f in story.foes: if is_instance_valid(f) and f.alive() and f.global_position.distance_to(h) < near: near = f.global_position.distance_to(h); who = f.global_position
+	return who if near > 11.0 and near < 60.0 else p          # one of them is still somewhere about
 func tracker() -> Dictionary:
 	var l := current(); return {} if l == null else {name = l.ko, goal = l.goal}
 func bar(k: String) -> String: return story.bar(k)

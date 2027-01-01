@@ -191,13 +191,8 @@ func _ending() -> void:
 
 func _harbour(tk: Talk) -> void:
 	## the ship has wind again: somebody has cut it, and not only here
-	await G.rig.fade(1.0, 0.6); await tk.close(false); G.rig.cover(1.0); G.paused = true; Sfx.music("still", 1.0); await G.main.curtain("며칠 뒤, 하늘나루", "", 2.6); G.world.set_hour(9.4)
-	var m: Npc = Npc.by["maru"]; var home := [m.global_position, m.face]; var g: Array = G.world.marks.spot.harbour; var y: float = g[1]; var turn := Transform3D(Basis(Vector3.UP, deg_to_rad(g[3])), Vector3(G.world.marks.spot.ship[0], y, G.world.marks.spot.ship[2]))
-	var on := func(x: float, z: float, up := 0.0) -> Vector3: return turn * Vector3(x, up, z - 7.1)          # on the landing stage: z = 0 where the pier ends
-	var e: Vector3 = on.call(-0.05, 4.45, 1.58); var mp: Vector3 = on.call(-1.15, 2.0); var hp: Vector3 = on.call(-0.15, 1.75); var l := {maru = [mp, hp.lerp(e, 0.45)], hani = [hp, mp.lerp(e, 0.45)]}; var spots := {eunbyeol = Vector2(0.60, 2.15), seolha = Vector2(1.16, 1.35), mujin = Vector2(0.30, 0.80), danhwi = Vector2(-0.62, 0.72)}
-	for n: String in spots: if has(n): var p: Vector3 = on.call(spots[n].x, spots[n].y); l[n] = [p, mp.lerp(e, 0.4 if n != "eunbyeol" else 0.9)]
-	await tk.arrange(l, e, on.call(-0.05, 1.7, 1.34), false); G.rig.stand(on.call(0.4, -8.6, 2.5), on.call(-0.6, 7.0, 4.2)); Sfx.music("journey", 1.0); await G.rig.fade(0.0, 0.8); await sec(4.2)      # the ship first, then the faces
-	await G.rig.fade(1.0, 0.4); G.rig.stand(e, on.call(-0.05, 1.7, 1.18)); tk._place(); await G.rig.fade(0.0, 0.4)
+	await G.rig.fade(1.0, 0.6); await tk.close(false); G.rig.cover(1.0); G.paused = true; Sfx.music("still", 1.0); await G.main.curtain("며칠 뒤, 하늘나루", "", 2.6)
+	await pier(9.4)
 	await tk.say([
 		["maru", "바람이다, 바람! 석 달 만에 돛이 배를 불렸어! 네가 그 연지기지?", "joy", "cheer"], ["hani", "하늬예요! 이 배… 정말로 하늘을 날아요?", "surprised"],
 		["maru", "난다마다. 나는 하늘배 사공 마루. 다섯 섬을 잇던 배가 다 묶이고, 이제 이 녀석 하나 남았지.", ""], ["maru", "그런데 큰일이야. 남쪽 영등섬 하늘이 벌게. 바다에서 불기둥이 솟았대. 바람이 끊긴 건 이 섬만이 아니었던 거야.", "sorrow"],
@@ -205,7 +200,7 @@ func _harbour(tk: Talk) -> void:
 		["seolha", "바람의 끝자락이야. 찢어진 게 아니라… 잘렸어. 아주 날카로운 것으로.", ""], ["mujin", "가위로 자른 듯 끊겼다 하셨지. 그 말이 참말이었구려.", "surprised"],
 		["eunbyeol", "누가 바람을 잘라? 왜? 바람은 아무 잘못도 안 했는데!", "angry"], ["hani", "가서 물어봐야죠. 그 섬에도 솟대를 지키다가 잊힌 누군가가 있을지 모르니까요.", "angry"],
 		["maru", "좋아, 그럼 정해졌네! 돛은 언제든 올릴 수 있어. 떠날 마음이 들면 나한테 말만 하라고!", "joy", "clap"]])
-	await G.rig.fade(1.0, 0.5); m.go(home[0], home[1])
+	await G.rig.fade(1.0, 0.5)
 
 func _village() -> void:
 	## after the tale the village is busier

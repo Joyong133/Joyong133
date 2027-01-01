@@ -7,6 +7,7 @@ const TW := 1.18
 const BACK: Array[float] = [0.72, 1.56, 1.75, 3.38]        # where companions stand behind the hero
 const ASIDE: Array[float] = [0.55, 1.25, 0.50, 1.40]
 const OPEN := 0.36                                          # how far both speakers turn towards the viewer
+const BESIDE := [Vector2(0.88, 0.44), Vector2(0.30, 1.05), Vector2(1.34, 1.16), Vector2(0.62, 1.76)]        # where more villagers stand: behind the one who speaks (along, away from the viewer)
 const LEAN := 0.32                                          # the viewer stands a little on the hero's side: the other face shows better
 const MOOD := {"": ["talk", "talk_b"], "fun": ["talk_b", "talk"], "joy": ["talk_b", "clap", "talk"], "angry": ["taunt"], "sorrow": ["listen", "confused"], "surprised": ["no", "talk_b"]}
 const CALM := ["idle", "idle_arms", "idle_b", "talk", "talk_b", "clap", "taunt", "listen", "confused", "no", "greet"]
@@ -37,6 +38,10 @@ var _back := ""                  # who was leading before the scene
 var _mover: CharModel            # who is gesturing, which clip, how much longer
 var _move := ""
 var _hold := 0.0
+const VOICES := {"아이 목소리": 1.62, "하르방들": 0.50, "큰하르방": 0.42, "???": 0.72, "낯선 목소리": 0.90, "멀리서 덕이 할망": 0.84}        # speakers who are not on stage
+var dark := Callable()           # done while the curtain is down at the end of a scene
+var mouths := {}                 # speakers without a body on stage: what moves while they talk
+var _homes := {}                 # villagers who came over for the scene, and where they live
 var auto := false                # tests: skip through
 signal _go
 
@@ -55,7 +60,7 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	## opens a scene around one villager: hero in front, companions beside, viewer to the side of them
 	open = true; G.paused = true; G.ctl.clear()
 	if fade: await G.rig.fade(1.0, 0.22)
-	var h := G.hero; var o := who.global_position; h.velocity = Vector3.ZERO; h.kite.visible = false
+	var h := G.hero; var o := who.global_position; h.velocity = Vector3.ZERO; h.kite.visible = false; h.at_ease()
 	if h.state != Hero.GROUND: h._state(Hero.GROUND)
 	_back = ""
 	if lead != "" and h.cur != lead: _back = h.cur; h.hp[lead] = maxf(h.hp[lead], 1.0); h.swap(lead, true)       # who speaks for the party
@@ -66,9 +71,16 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	cast = {who.key: who.m, h.cur: h.model}; h.model.play("idle", 0.0)
 	mid = (o + hp) * 0.5 + Vector3(0, 1.32, 0)
 	# companions stand behind the hero, turned to the speaker
-	var i := 0
-	for n: String in others:
+	var i := 0; var j := 0
+	for n_: String in others:
+		var n := n_.trim_prefix("+")                     # "+": stands with the villager, not with the travellers
 		if n == h.cur or cast.has(n): continue
+		if Npc.by.has(n) and not n in h.team and (n != n_ or not Roster.WHO.has(n)):
+			var b := o
+			for k in BESIDE.size():
+				var v: Vector2 = BESIDE[(j + k) % BESIDE.size()]; b = o + along * v.x - side * v.y; b.y = _floor(b, o.y + 1.2)
+				if absf(b.y - o.y) < 0.5 and not cast.values().any(func(m: CharModel): return m.global_position.distance_to(b) < 0.5): break
+			var w := hp - b; var lean := (along * -1.0).lerp(side, 0.16).normalized(); w = (Vector3(w.x, 0, w.z).normalized() + lean).normalized(); j += 1; _over(n, b, atan2(-w.x, -w.z)); continue
 		var p := hp; var firm := false
 		for q: Vector2 in [Vector2(1, 1), Vector2(1, 0.45), Vector2(1.2, -0.45), Vector2(1.5, 0.3), Vector2(1.9, -0.3), Vector2(2.3, 0.2), Vector2(2.8, 0.0)]:      # on a pier or a ledge they close ranks
 			p = hp - along * BACK[mini(i, 3)] * q.x - side * ASIDE[mini(i, 3)] * q.y; p.y = _floor(p, hp.y + 1.2); firm = absf(p.y - hp.y) < 0.6
@@ -77,7 +89,7 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 		if not firm: p.y = hp.y
 		var f := o - p; var r := atan2(-f.x, -f.z); i += 1
 		if Npc.by.has(n) and not n in h.team:            # not travelling with us yet: the villager comes over
-			var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
+			_over(n, p, r)
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
 	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else (0.62 if cast.size() < 6 else 0.76))
 	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key)
@@ -87,16 +99,22 @@ func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
 	## a scene laid out by hand: name -> [place, what they face], the eyes of the viewer and what they rest on
 	open = true; G.paused = true; G.ctl.clear()
 	if fade: await G.rig.fade(1.0, 0.22)
-	var h := G.hero; h.velocity = Vector3.ZERO; h.kite.visible = false; cast = {}; _back = ""
+	var h := G.hero; h.velocity = Vector3.ZERO; h.kite.visible = false; h.at_ease(); cast = {}; _back = ""
 	if h.state != Hero.GROUND: h._state(Hero.GROUND)
 	if h.cur != "hani" and spots.has("hani"): _back = h.cur; h.hp.hani = maxf(h.hp.hani, 1.0); h.swap("hani", true)
 	for n: String in spots:
 		var p: Vector3 = spots[n][0]; p.y = _floor(p, p.y + 1.2); var f: Vector3 = spots[n][1] - p; var r := atan2(-f.x, -f.z)
 		if n == h.cur: h.global_position = p; h.face = r; h._pose(); h.safe_pos = p; Gear.draw(h.model, false); h._armed = 0.0; h._shadow(); h.model.play("idle", 0.0); cast[n] = h.model
-		elif Npc.by.has(n) and not n in h.team: var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
+		elif Npc.by.has(n) and not n in h.team: _over(n, p, r)
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
 	eye = e; mid = m; G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look("")
 	if fade: await G.rig.fade(0.0, 0.25)
+
+func _over(n: String, p: Vector3, r: float) -> void:
+	## a villager comes over and goes home after the scene
+	var g: Npc = Npc.by[n]
+	if not _homes.has(n): _homes[n] = [g.position, g.base]
+	g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
 
 func _actor(n: String) -> CharModel:
 	var a := CharModel.make(n); G.main.add_child(a); a.scale = Vector3.ONE * Roster.WHO[n].scale; Gear.dress(a, n); a.play("idle" if n != "danhwi" else "idle_arms", 0.0, 1.0, randf()); cast[n] = a; _extra.append(a); return a
@@ -114,7 +132,8 @@ func _ground(a: CharModel) -> void: a.set_shadow(a.global_position + Vector3(0, 
 func _spot(o: Vector3, was: Vector3) -> Array:
 	## where the hero and the viewer can stand with a clear view: tries directions around the speaker
 	var sp := G.main.get_world_3d().direct_space_state; var best := [o + Vector3(0, 0, 1.6), o + Vector3(2.4, 1.45, 0.8)]; var bs := -1e9; var sun := Vector3(-0.5, 0, 0.51).normalized()
-	var a0 := atan2(was.x - o.x, was.z - o.z)
+	var a0 := atan2(was.x - o.x, was.z - o.z); var poles := []
+	for s: Node3D in G.main.places.sotdae.values(): if s.global_position.distance_squared_to(o) < 60.0: poles.append(Vector2(s.global_position.x, s.global_position.z))          # nobody talks through the pole of a shrine
 	for i in 16:
 		var a := a0 + (i / 2 + (i % 2)) * (1.0 if i % 2 else -1.0) * TAU / 16.0; var d := Vector3(sin(a), 0, cos(a)); var hp := o + d * 1.55; hp.y = Props.top(hp.x, hp.z, o.y + 1.4)
 		var s := -absf(wrapf(a - a0, -PI, PI)) * 0.5 - absf(hp.y - o.y) * 4.0
@@ -123,6 +142,7 @@ func _spot(o: Vector3, was: Vector3) -> Array:
 			for w: float in [2.35, 1.9]:
 				var side := Vector3(d.z, 0, -d.x) * k; var e := (o + hp) * 0.5 + side * w + d * LEAN; var gy := Props.top(e.x, e.z, o.y + 1.5); var s2 := s - (2.35 - w) * 1.2 + side.dot(sun) * 0.9
 				if gy > o.y + 0.7: s2 -= 5.0
+				for c: Vector2 in poles: for q: Vector3 in [o, hp, (o + hp) * 0.5, hp + d * 0.9]: if Geometry2D.get_closest_point_to_segment(c, Vector2(e.x, e.z), Vector2(q.x, q.z)).distance_to(c) < 0.30: s2 -= 1.6
 				e.y = maxf(minf(o.y, hp.y) + 1.46, gy + 0.9)
 				for q: Vector3 in [o + Vector3(0, 1.4, 0), hp + Vector3(0, 1.4, 0), o + Vector3(0, 0.7, 0), (o + hp) * 0.5 + Vector3(0, 1.3, 0)]:
 					if not sp.intersect_ray(PhysicsRayQueryParameters3D.create(e, q, 1)).is_empty(): s2 -= 4.0
@@ -138,10 +158,14 @@ func close(fade := true) -> void:
 	_want = 0.0
 	if fade: await G.rig.fade(1.0, 0.22)
 	box.visible = false; _a = 0.0
+	if dark.is_valid(): dark.call(); dark = Callable()
 	for n in _extra: n.queue_free()
 	_extra.clear(); _mover = null
 	for n: String in cast:
 		if Npc.by.has(n): var q: Npc = Npc.by[n]; q.held = false; q._t = 3.0; q.m.express(""); q.m.play(q.idle, 0.3)
+	for n: String in _homes:
+		if Npc.by.has(n): Npc.by[n].go(_homes[n][0], _homes[n][1])
+	_homes.clear(); mouths.clear()
 	cast.clear(); var h := G.hero
 	if _back != "" and _back in h.team: h.swap(_back, true)
 	_back = ""; h.model.express(""); if h.model.look: h.model.look.on = false
@@ -154,8 +178,9 @@ func say(l: Array) -> void:
 	for q: Array in l: await line(q[0], q[1], q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "")
 
 func line(who: String, t: String, mood := "", clip := "") -> void:
-	var m: CharModel = cast.get(who); nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
-	var lx := nm.position.x + Ui.width(nm.text, 0.058, "title") + 0.03; line_.scale.x = TW * 0.5 - lx; line_.position = Vector3((lx + TW * 0.5) * 0.5, 0.110, 0.002); gem_.material_override.set_shader_parameter("tint", nm.modulate); _full = Ui.wrap(t, TW, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else 0.6; _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
+	var m: CharModel = cast.get(who); if mouths.has(who): mouths[who].call(t.length() * 0.042 + 0.2)
+	nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
+	var lx := nm.position.x + Ui.width(nm.text, 0.058, "title") + 0.03; line_.scale.x = TW * 0.5 - lx; line_.position = Vector3((lx + TW * 0.5) * 0.5, 0.110, 0.002); gem_.material_override.set_shader_parameter("tint", nm.modulate); _full = Ui.wrap(t, TW, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else VOICES.get(who, 0.6); _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
 	if m:
 		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); m.talk(sec)
 		if m != _mover: _rest()

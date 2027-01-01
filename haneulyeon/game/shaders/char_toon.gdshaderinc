@@ -60,7 +60,7 @@ void fragment() {
 	if (heat < 1.0) {                 // what glowed goes dark, and the scorched stone beside it grey
 		float red = a.r - max(a.g, a.b);
 		float core = smoothstep(0.02, 0.09, red) * smoothstep(0.20, 0.40, t.a);
-		float stain = smoothstep(0.02, 0.09, red - 0.8 * max(a.g - a.b, 0.0)) * smoothstep(0.62, 0.40, a.r) * (1.0 - core) * step(0.04, t.a);
+		float stain = smoothstep(0.02, 0.09, red - 0.8 * max(a.g - a.b, 0.0)) * (1.0 - core) * smoothstep(0.055, 0.072, t.a);          // petals keep their red
 		vec3 cold = mix(a, vec3(dot(a, vec3(0.38, 0.40, 0.22))), stain);
 		a = mix(a, mix(cold, vec3(min(dot(a, vec3(0.9, 0.6, 0.3)), 0.12)) * vec3(0.92, 0.98, 1.08), core), 1.0 - heat);
 	}

@@ -69,9 +69,13 @@ var _later: Array = []
 var _lost := 0.0                     # taken while he lies down
 var _pool: MeshInstance3D
 var soft := false                   # the eyes of the old man instead of the eyes of the fire
+var hold := false                   # listens, does not strike yet
+var rest := false                   # the tale is over: he only sits there
+var near := 0.0                     # 0..1: bends down to those before him, once he is calm
+var lap := Vector3.INF              # the calm one holds a palm out there, for somebody small
 
 func setup() -> void:
-	boss = true; hidden = true; info = {ko = "큰하르방", hp = 10500.0, atk = 158.0, r = 1.0, tall = 2.0, scale = SC, exp = 1500, coin = 800, poise = 24.0}
+	boss = true; hidden = true; info = {ko = "큰하르방", hp = 9600.0, atk = 158.0, r = 1.0, tall = 2.0, scale = SC, exp = 1500, coin = 800, poise = 32.0}
 	c = home; c.y = G.world.height(c.x, c.z); var q: Array = G.world.marks.spot.get("pool", [c.x, c.y - 0.45, c.z - 17.0, 6.4]); o = Vector3(q[0], q[1], q[2])
 	radius = info.r; tall = info.tall; hp_max = info.hp * (1.0 + 0.22 * (lvl - 1)); hp = hp_max; poise = info.poise; el = G.FIRE; collision_layer = 0; collision_mask = 0; global_position = o
 	rig = BeastRig.new(); add_child(rig); rig.load_model("harubang"); beast = rig; rig.scale = Vector3.ONE * SC; var d := c - o; rig.rotation.y = atan2(-d.x, -d.z); rig.mat.shader = load("res://shaders/char_stone.gdshader"); rig.param("grain", load("res://assets/chars/grain.png")); rig.param("glow_col", HOT); rig.mi.extra_cull_margin = 12.0; rig.mi.lod_bias = 0.6
@@ -105,7 +109,9 @@ func _snd(n: String, p := Vector3.INF, db := 0.0, k := 1.0) -> void: Sfx.play(n,
 
 # ------------------------------------------------------------------ the frame
 func tick(dt: float) -> void:
-	t += dt; clk += dt; var h := G.hero; _far = h.global_position.distance_to(o); _effects(dt)
+	var h := G.hero; _far = h.global_position.distance_to(o)
+	if rest: visible = _far < 150.0; if not visible: return
+	t += dt; clk += dt; _effects(dt)
 	var slow := 0.55 if st.has("frost") or st.has("stone") or st.has("mire") else 1.0; t -= dt * (1.0 - slow)
 	for i in range(_later.size() - 1, -1, -1):
 		_later[i][0] -= dt
@@ -117,7 +123,7 @@ func tick(dt: float) -> void:
 		COME: _come()
 		WAIT:
 			_rest(0); _rest(1); want.lean = -0.05
-			if t > [1.5, 1.15, 0.85][stage] and h.alive(): _next(L)
+			if t > [1.5, 1.15, 0.85][stage] and h.alive() and not hold: _next(L)
 		PALM: _palm(h, q, L)
 		SWEEP: _sweep(h, L)
 		CLAP: _clap(h, q, L)
@@ -339,8 +345,10 @@ func _rage() -> void:
 
 func _calm(dt: float) -> void:
 	## the fire is out. An old man of stone, awake again
-	rig.heat = move_toward(rig.heat, 0.0, dt * 0.45); want.brow = -0.35; want.shut = 0.18 if t < 1.6 or t > 3.4 else 1.0; soft = soft or t > 2.4; want.low = 0.16; want.hx = -0.16; want.lean = -0.07; want.turn *= 0.7
+	rig.heat = move_toward(rig.heat, 0.0, dt * 0.45); want.brow = -0.35; want.shut = 0.18 if t < 1.6 or t > 3.4 else 1.0; soft = soft or t > 2.4; want.low = 0.16; want.hx = lerpf(-0.16, 0.34, near); want.lean = -0.07 - 0.34 * near; want.bow = -0.30 * near; want.sink = 1.3 * near; want.push = 1.2 * near; want.turn *= 0.7 * (1.0 - near)
 	for i in 2: _rest(i, 2.2); hands[i].tc = 0.12
+	if lap != Vector3.INF:
+		var q := loc(lap); var h := hands[1 if q.x > 0.0 else 0]; var f := Vector3(-h.s * 0.45, 0, -1.0).normalized(); _reach(h, q - f * 1.5, grip(f, Vector3(0, 1, 0)), 2.6, 0.22)
 
 # ------------------------------------------------------------------ the body follows
 func _body(dt: float) -> void:
@@ -427,6 +435,8 @@ func still() -> void:
 	## for scenes: calm from the first picture on
 	_go2(CALM); t = 9.0; soft = true; rig.heat = 0.0; rig._heat = 0.0; now.sink = 0.0
 	for i in 60: clk += 0.05; want = now.duplicate(); want.merge({turn = 0.0, roll = 0.0, sink = 0.0, push = 0.0, jaw = 0.0, bow = 0.0, hy = 0.0}, true); _calm(0.05); _body(0.05)
+
+func seat() -> Vector3: var h := hands[1 if loc(lap).x > 0.0 else 0]; return wor(h.palm() + h.b * Vector3(0, -0.34, 0))         # where somebody small can stand on that palm
 
 func remove() -> void:
 	for h in hands: G.foes.erase(h.part); h.part.queue_free()

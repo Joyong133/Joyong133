@@ -5,6 +5,8 @@ var stop := []
 var lim := 60.0
 var every := 3                   # a picture after so many lines
 var tracks := []                 # side quests to do one after another
+var wide := 0.0                  # a picture after so many seconds of a scene without words
+var _wt := 0.0
 func prepare() -> void:
 	## test state: from=main:7,south:2  party=hani,mujin  lvl=4  lit=centre,south  flags=regions,ember3
 	for a in OS.get_cmdline_user_args():
@@ -19,6 +21,7 @@ func run() -> void:
 		if a.begins_with("stop="): stop = Array(a.trim_prefix("stop=").split(":"))
 		if a.begins_with("every="): every = int(a.trim_prefix("every="))
 		if a.begins_with("track="): tracks = Array(a.trim_prefix("track=").split(","))
+		if a.begins_with("wide="): wide = float(a.trim_prefix("wide="))
 	G.main.talk.auto = true; var h := G.hero; var t := 0.0; var n := 0; var last := ""; var tr := 0.0; var pics := 0; var held := 0.0
 	while t < lim:
 		var dt := get_process_delta_time(); t += dt; tr += dt
@@ -37,7 +40,10 @@ func run() -> void:
 			var key: String = G.main.talk._full
 			if not _seen.has(key):
 				_seen[key] = 1; print("       %s: %s" % [G.main.talk.nm.text, key.replace("\n", " ")])
-				if out != "" and pics < 14 and _seen.size() % every == 1: pics += 1; await shot("t%02d" % pics)
+				if out != "" and pics < 30 and _seen.size() % every == (1 if every > 1 else 0): pics += 1; await shot("t%02d" % pics)
+		if wide > 0.0 and G.paused and G.main.talk._a < 0.05 and G.rig._fk < 0.06:
+			_wt += dt
+			if _wt > wide and pics < 30: _wt = 0.0; pics += 1; await shot("w%02d" % pics)
 		if G.paused or G.main.talk.open or not h.alive(): mv = Vector2.ZERO; btn.clear(); await frame(); continue
 		_act(dt, cur); await frame()
 	var l := []

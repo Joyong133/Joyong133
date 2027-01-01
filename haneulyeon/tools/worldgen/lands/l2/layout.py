@@ -340,6 +340,11 @@ def plants(W, free, isl, r):
     P = [p for p in P if all(np.hypot(p[0] - f[0], p[1] - f[1]) > f[2] * .55 for f in free)]
     add('bush_blue', P[::2], .9, 1.3), add('bush_green', P[1::3], .9, 1.3)
     add('cherry', [(-116, 84), (-118, 28), (-88, 64), (-141, 34)], .95, 1.1), add('windy', [(-142, 60), (-92, 2), (-66, 30)], 1., 1.2), add('tangerine', [(-122, 62), (-126, 14), (-112, 18), (-74, 74)], .9, 1.05)
+    # the three guardians keep a free view: no crown hangs before their faces
+    for a in (-64, 0, 64):
+        b = np.radians(a + 200)
+        x, z = FIELD[0] + np.sin(b) * 9.0, FIELD[1] + np.cos(b) * 9.0
+        I[:] = [i for i in I if i[0] not in ('cherry', 'windy', 'pine', 'palm') or (np.hypot(i[2] - x, i[4] - z) > 6.0 and np.hypot(i[2] - x - 1.5, i[4] - z + 3.2) > 6.0)]
     # glowing mushrooms in the fallen tunnel
     P = scatter(W, 30000, 3.4, lambda x, z: np.where(at('tube', x, z) > .8, .6, 0), 10, clear, slope=.9)[:60]
     add('mushroom', P, 1.2, 2.6, dy=-.02)

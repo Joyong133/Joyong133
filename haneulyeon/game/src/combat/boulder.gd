@@ -65,9 +65,13 @@ func light_(quick := false) -> void:
 	if fuse >= 0.0 or cold > 0.0: return
 	fuse = FUSE * 0.35 if quick else 0.0; Fx.warn(global_position + run * 0.25, BOOM, FUSE - fuse); Sfx.play("charge", global_position, -4.0, 1.5)
 
+func _die() -> void:
+	if cold > 0.0: G.note.emit("ember", self)
+	super()
+
 func cool() -> void:
 	if cold > 0.0: cold = 12.0; return
-	cold = 12.0; fuse = -1.0; rig.swell = 0.0; run *= 0.3; _go(REST); Fx.motes(mid(), Color(0.92, 0.95, 1.0, 0.8), 3, 1.1, 0.34, 1.0, -1.1, "up", false); Fx.number(mid() + Vector3(0, 0.6, 0), 0, Color("bfe6ff"), 1.0, "식음"); Sfx.play("cool", global_position)
+	cold = 12.0; fuse = -1.0; rig.swell = 0.0; run *= 0.3; _go(REST); Fx.motes(mid(), Color(0.92, 0.95, 1.0, 0.8), 3, 1.1, 0.34, 1.0, -1.1, "up", false); Fx.number(mid() + Vector3(0, 0.6, 0), 0, Color("bfe6ff"), 1.0, "식음"); Sfx.play("cool", global_position); G.note.emit("cooled", self)
 
 func burst() -> void:
 	var p := global_position; var h := G.hero; var c: Color = G.ELEM[1].col
