@@ -51,7 +51,7 @@ var _anchor := Transform3D()
 func _refresh() -> void:
 	var h := G.hero; disc.material_override.set_shader_parameter("pick", pick); var n: String = Crew.front(pick); var has := n in h.team
 	for i in 5:
-		var q: String = Crew.front(i); var ok: bool = q in h.team; var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (Color(1.0, 0.97, 0.88) if i == pick else Ui.GOLD) if ok else Color(0.35, 0.4, 0.5))
+		var q: String = Crew.front(i); var ok: bool = q in h.team; slots[i][0].material_override.set_shader_parameter("cell", Ui.face_cell(q)); var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (Color(1.0, 0.97, 0.88) if i == pick else Ui.GOLD) if ok else Color(0.35, 0.4, 0.5))
 	name_.text = Roster.WHO[n].ko if has else "?"; name_.modulate = Color(G.ELEM[pick].col).lerp(Color.WHITE, 0.45)
 	var t: String = "%s의 기운" % G.ELEM[pick].name
 	if has and h.hp[n] <= 0.0: t = "쓰러졌다"

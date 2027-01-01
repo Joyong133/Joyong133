@@ -12,8 +12,8 @@ func home() -> void:
 	var h := G.hero; h.teleport(at(-20, 80), 0.0); h._mv = {}; h._step = 0; h._step_t = 0.0; h.stam = h.stam_max; h.target = null; await wait(0.25)
 func lost() -> float: return dummy.hp_max - dummy.hp
 func run() -> void:
-	var h := G.hero; h.set_team(Roster.ORDER); G.st.lvl = 5; h.revive_all(); G.main.calm = 9999.0; G.world.set_hour(11.0); home(); G.rig.snap_to(h.global_position, 0.0); await wait(0.3)
-	for n: String in Roster.ORDER:
+	var h := G.hero; h.set_team(Roster.ORDER + Roster.LATER); G.st.lvl = 5; h.revive_all(); G.main.calm = 9999.0; G.world.set_hour(11.0); home(); G.rig.snap_to(h.global_position, 0.0); await wait(0.3)
+	for n: String in Roster.all():
 		h._swap = 0.0; h.swap(n, true); var w := h.info(); await fresh(); await home()
 		# combo: as many presses as moves, spaced like a player's
 		var last := 0.0; var hits := 0; var t := 0.0; var bt := 0.0; var seen := {}

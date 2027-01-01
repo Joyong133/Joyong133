@@ -27,7 +27,7 @@ static var _kept := ""
 static var next := {}           # set before the scene starts again: land to go to, and whether play goes on there at once
 
 func _ready() -> void:
-	G.main = self; get_tree().set_auto_accept_quit(true); Engine.time_scale = 1.0; G.paused = false; G.foes.clear(); Zone.live.clear(); Shot.live.clear(); Rock.live.clear(); Hit.seen.clear(); G.hud = null; G.quest = null; G.hero = null
+	G.main = self; get_tree().set_auto_accept_quit(true); Engine.time_scale = 1.0; G.paused = false; G.foes.clear(); Zone.live.clear(); Shot.live.clear(); Rock.live.clear(); Swell.live.clear(); Hit.seen.clear(); G.hud = null; G.quest = null; G.hero = null
 	var known := G.load_save(true); var x := Headset.find(); var kind := ""; var mode := "free"; G.vr = x != null; var to := next; next = {}; var place: String = to.get("land", G.saved_land())
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("bot="): kind = q.trim_prefix("bot="); RenderingServer.render_loop_enabled = not OS.has_feature("editor")      # tests draw only what they save
@@ -140,7 +140,7 @@ func _process(dt0: float) -> void:
 		elif G.ctl.hit("map"): menu.toggle(true, 0)
 		elif G.ctl.hit("view"): G.opt.view = "first" if G.opt.view == "third" else "third"; apply()
 	if not G.paused:
-		wheel.tick(rt); hero.tick(dt); Shot.tick_all(dt); Zone.tick_all(dt); Rock.tick_all(dt)
+		wheel.tick(rt); hero.tick(dt); Shot.tick_all(dt); Zone.tick_all(dt); Rock.tick_all(dt); Swell.tick_all(dt)
 		for f: Foe in G.foes.duplicate():
 			if is_instance_valid(f): f.tick(dt)
 		places.tick(dt); G.st.time += dt
@@ -227,10 +227,11 @@ func _warm() -> void:
 	G.paused = true; var b := AudioServer.get_bus_index("Sfx"); AudioServer.set_bus_mute(b, true); var f := rig.flat(); var o := rig.head() + f * 7.0; var s := f.cross(Vector3.UP); var l: Array[Node] = []; o.y -= 1.0
 	for i in 6: l.append(Foe.spawn(["goblin", "brute", "mask", "general", "boar", "shade"][i], i % 5, 1, o + s * (i - 2.5) * 1.1, 0.0))
 	await get_tree().process_frame; _progress(0.94)
+	Swell.roll(hero, o, f, 1.0)
 	for k: String in ["arrow", "rock", "fire", "wave"]: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = k, el = 1})
 	Rock.raise(hero, o, 0.4); Fx.rehearse(hero, o); await get_tree().process_frame; await get_tree().process_frame; _progress(0.98); await get_tree().process_frame
 	for n in l: G.foes.erase(n); n.queue_free()
-	Rock.clear(); Shot.clear(); Fx.clear(); hero.shield = 0.0; hero.shield_t = 0.0; AudioServer.set_bus_mute(b, false); G.paused = false
+	Rock.clear(); Shot.clear(); Swell.clear(); Fx.clear(); rig.shake = 0.0; hero.shield = 0.0; hero.shield_t = 0.0; AudioServer.set_bus_mute(b, false); G.paused = false
 
 func _cap_at() -> void:
 	var f := rig.flat(); _cap.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), rig.head() + f * 2.4)

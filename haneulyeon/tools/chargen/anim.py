@@ -238,12 +238,16 @@ CLIPS = {
     'mon_walk': ('walk-large', 1), 'mon_run': ('zombie-run', 1), 'shade_walk': ('zombie-walk', 1), 'shade_idle': ('zombie-idle', 1), 'scratch': ('zombie-scratch', 0), 'yell': ('zombie-yell', 0), 'chop': ('chop-wood', 0), 'chopt': ('chop-tree', 0), 'throw': ('overhandthrow', 0),
     'dance_a': ('dance-simple', 1), 'dance_b': ('dance-arm-pump', 1), 'dance_c': ('dance-charleston', 1), 'jacks': ('jumping-jacks', 1), 'sneak': ('walk-stealth', 1), 'happy': ('walk-happy', 1), 'old': ('tired-hunched', 1), 'drum': ('drumming', 1),
     'kick': ('kick-front', 0), 'spinkick': ('kick-spin', 0), 'rise': ('zombie-rise', 0), 'dizzy': ('dizzy', 1), 'taunt': ('insult', 0),
+    # for the later lands
+    'hurl': ('spear-throw', 0), 'swim_fast': ('swim-2', 1), 'dive': ('flying-forward-super', 1), 'flip': ('backflip', 0), 'land3': ('land-three-point', 0), 'round': ('kick-roundhouse', 0), 'stab': ('dagger-stab', 0),
+    'kneel': ('kneel', 0), 'cry': ('sit-ground-crying', 1), 'sing': ('singing', 1), 'mend': ('fixing-kneeling', 1), 'mine': ('mining', 1), 'push': ('push', 1), 'dig': ('shovel-dig', 1), 'rod_cast': ('fishing-cast', 0), 'rod_catch': ('fishing-catch', 0),
+    'rifle_idle': ('rifle-idle', 1), 'rifle_fire': ('rifle-fire', 0), 'rifle_load': ('rifle-reload', 0), 'rifle_run': ('rifle-run', 1), 'lantern': ('idle-lantern', 1), 'sleep': ('sleeping', 1), 'limp': ('walk-injured', 1), 'rope': ('rope-pull', 1), 'nod': ('head-nod', 0), 'wave': ('help-one-arm', 1),
 }
 
 
 RM = {'sworddash', 'roll', 'dash', 'slide'}
-GRIP = {k: 'R' for k in ('idle_sword', 'sword1', 'sword2', 'sword3', 'sword4', 'sword5', 'swordx', 'sworddash', 'slash1', 'leap', 'cross', 'block', 'hammer', 'chop')}
-GRIP.update({k: 'LR' for k in ('idle_pole', 'run_pole', 'staff1', 'staff2', 'spear1', 'two1', 'two2', 'golf', 'pound', 'chopt', 'glide', 'hang', 'fish', 'idle_fight')})
+GRIP = {k: 'R' for k in ('idle_sword', 'sword1', 'sword2', 'sword3', 'sword4', 'sword5', 'swordx', 'sworddash', 'slash1', 'leap', 'cross', 'block', 'hammer', 'chop', 'hurl', 'stab', 'lantern', 'mend')}
+GRIP.update({k: 'LR' for k in ('idle_pole', 'run_pole', 'staff1', 'staff2', 'spear1', 'two1', 'two2', 'golf', 'pound', 'chopt', 'glide', 'hang', 'fish', 'idle_fight', 'mine', 'dig', 'rod_cast', 'rod_catch', 'rope', 'rifle_idle', 'rifle_fire', 'rifle_load', 'rifle_run')})
 GRIP.update({k: 'L' for k in ('bow_pull', 'bow_hold', 'bow_rel', 'bow')})
 MIX = {'aim_walk': ('walk_f', 'bow_hold', 1), 'aim_back': ('back', 'bow_hold', 1), 'aim_left': ('left', 'bow_hold', 1), 'aim_right': ('right', 'bow_hold', 1), 'carry': ('walk', 'idle_pole', 1)}
 

@@ -1,5 +1,5 @@
 class_name Arts
-## Strikes, elemental skills and bursts of the five companions.
+## Strikes, elemental skills and bursts of the companions.
 
 static func strike(h: Hero, x: Array) -> void:
 	var el: int = h.info().el; var how: String = x[5] if x.size() > 5 else ""; var pw: float = x[1]
@@ -16,6 +16,12 @@ static func strike(h: Hero, x: Array) -> void:
 			Shot.fire(from, d * x[3], {look = "arrow", power = pw, el = el, by = h, pierce = big, life = 1.6, drop = 0.0 if h.target else 3.0, radius = 0.42 if big else 0.32, home = 0.0 if big or x[4] != 0 else 6.0})
 			Sfx.play("bow" if not big else "bow_big", from); Fx.motes(from, G.ELEM[el].col, 1, 0.3, 0.045, 0.6, 0.0); G.rumble("right", 0.4, 0.05)
 			if big: Fx.shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP) * Basis.from_scale(Vector3(1.4, 1.4, 14)), from), G.ELEM[el].col, 0.4, 1.0, 1.0, 1.6)
+		"tide":                     # an arc that throws up the water
+			var q := h.global_position + h.fwd() * 1.7; Hit.arc(h, x[3], x[4], pw, el, how); Fx.crown(q, G.ELEM[el].col, 1.15, 2.1, 0.7); Fx.ring(q, G.ELEM[el].col, 2.6); Fx.splash(q, 1.3); Sfx.play("splash", q, -3.0); G.rig.shake = 0.2; G.rumble("right", 0.6, 0.1)
+		"hurl":
+			var from := h.global_position + Vector3(0, 1.45, 0) + h.fwd() * 0.7; var d := aim(h, from)
+			Shot.fire(from, d * x[3], {look = "jaksal", power = pw, el = el, by = h, pierce = true, life = 0.50, radius = 0.55, how = how}); Sfx.play("bow_big", from); Sfx.play("swing_big", from); G.rumble("right", 0.7, 0.08)
+			Fx.shape(3, "quad", Transform3D(Basis(), from), G.ELEM[el].col, 0.25, 0.4, 1.3, 1.2)
 		"wave":
 			var from := h.global_position + Vector3(0, 1.0, 0) + h.fwd() * 0.6; var d := aim(h, from).rotated(Vector3.UP, deg_to_rad(x[4]))
 			Shot.fire(from, d * 17.0, {look = "wave", power = pw, el = el, by = h, pierce = true, life = x[3] / 17.0, radius = 0.75 if x[3] < 18 else 1.2, how = how})
@@ -50,6 +56,27 @@ static func skill(h: Hero) -> void:
 				p.y = maxf(G.world.height(p.x, p.z), h.global_position.y - 2.0) if absf(G.world.height(p.x, p.z) - h.global_position.y) < 3.0 else h.global_position.y
 				Fx.rune(p, c, 3.2, 1.6); Rock.raise(h, p, 10.0); Hit.area(h, p, 3.2, 1.9, w.el, "up")]})
 
+		"yeoul":
+			Fx.splash(o + h.fwd() * 0.5, 1.4); Fx.crown(o, c, 1.0, 1.3, 0.55); Sfx.play("splash", o)
+			_go(h, {a = "dive", s = 1.0, hit = [], end = 99.0, stop = 99.0, go = [0, 0, 0], fx = [], armor = true, own = under}); h._inv = 2.2
+
+static func under(h: Hero, dt: float) -> void:
+	## 물숨: the earth is water for the length of a breath. Steered with the stick, held for a longer way
+	var t := h._mt; var c: Color = G.ELEM[G.WATER].col; var p := h.global_position; h._mt += dt; h._inv = 0.3
+	if h.model.visible: h.model.visible = false; h.model.set_shadow(p, Vector3.UP, 0.0)
+	var w := h._wish(); h._turn(w, 7.0, dt); var v := h.fwd() * lerpf(13.0, 9.0, clampf(t / 0.3, 0.0, 1.0)); h.velocity = Vector3(v.x, -3.0 if h.is_on_floor() else h.velocity.y - Hero.GRAV * dt, v.z); h._walk(dt)
+	h._air = 0.0 if h.is_on_floor() else h._air + dt
+	if int(t / 0.07) != int(h._mt / 0.07):
+		var q := h.global_position + h.fwd() * 0.3; var n := int(h._mt / 0.07); Fx.crown(q, c, 0.62, 0.55 + 0.25 * sin(n * 1.7), 0.45)
+		if n % 2 == 0: Fx.ripple(q + Vector3(0, 0.06, 0), 1.5, Fx._on(q) > 0.5); Fx.motes(q + Vector3(0, 0.2, 0), Color(0.80, 0.95, 1.0, 0.9), 4, 0.45, 0.06, 0.9, 1.4, "up", false)
+		if n % 3 == 0:
+			Sfx.play("splash_s", q, -4.0)
+			for e: Foe in Hit.near(q, 1.5): Hit.on(h, e, 0.38, G.WATER, "", n % 6 == 0)
+	for e: Foe in Hit.near(p, 1.6): e.drag(h.fwd() * 7.0 * dt)
+	if h._mt < 0.5 or (h._mt < 1.55 and h._air < 0.15 and G.ctl.on("skill")): return
+	p = h.global_position; h.model.visible = true; Fx.blast(p, c, 3.6); Fx.crown(p, c, 1.1, 3.6, 0.9); Fx.splash(p, 1.9); Hit.area(h, p, 3.8, 2.3, G.WATER, "up"); Sfx.play("splash", p); Sfx.play("skill_water", p, -3.0); G.rig.shake = 0.3; G.rumble("both", 0.8, 0.14)
+	h._mv = {}; h._state(Hero.AIR); h._air = 0.3; h._kb = 0.0; h._top = p.y; h.velocity = h.fwd() * 2.0 + Vector3(0, 8.6, 0); h.model.play("air", 0.06)
+
 static func burst(h: Hero) -> void:
 	var w := h.info(); var c: Color = G.ELEM[w.el].col
 	h.energy[h.cur] = 0.0; h.bcd[h.cur] = w.bcd; h._inv = 1.6
@@ -79,3 +106,5 @@ static func burst(h: Hero) -> void:
 					var a := TAU * i / 5.0 + 0.3; var q := p + Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 2.7); q.y = maxf(G.world.height(q.x, q.z), p.y - 1.0); Rock.raise(h, q, 5.0, 1.7 if i == 0 else 1.1, false)
 				Fx.blast(p, c, 6.5); Hit.area(h, p, 6.5, 5.2, w.el, "up"); G.rig.shake = 0.6; G.rumble("both", 1.0, 0.3)
 				for e: Foe in Hit.near(p, 6.5): e.status("stone", 3.5)]})
+		"yeoul":
+			_go(h, {a = "two2", s = 1.05, hit = [], end = 1.2, stop = 1.75, go = [0, 0, 0], fx = [[0.58, 80, 1, 2.3]], armor = true, call = [0.68, func(): Swell.roll(h, h.global_position - h.fwd() * 2.2, h.fwd(), 5.6)]})

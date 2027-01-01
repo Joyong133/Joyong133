@@ -99,7 +99,7 @@ def baggy(ch, side, ys, off, seg=22, wr=.004, wn=6, seed=0, paint='plain', **kw)
     return orient_out(m, P)
 
 
-def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joints=4, paint="plain", cut=None, line=None, lin='#8f2340', convex=1., curl=0., legs=.0, top=.0, spring=None, lining_kw=None, **kw):
+def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joints=4, paint="plain", cut=None, line=None, lin='#8f2340', convex=1., curl=0., legs=.0, top=.0, spring=None, lining_kw=None, clear=0., **kw):
     """hanging coat panel covering the arc s0..s1 around the waist (s: 0 back, .25 +X, .5 front, .75 -X)"""
     B, rig = ch.body, ch.rig
     ring = B.ring_y(y0, 96, off, convex=convex)
@@ -118,6 +118,10 @@ def panel(ch, name, parent, y0, s0, s1, ys, flare, off=.014, seg=9, count=2, joi
     for i, y in enumerate(ys):
         k = (y0 - y) / (y0 - ys[-1])
         rr = r0 + flare[i] + curl * k * q ** 2
+        if clear and y0 - .22 < y < y0:                  # never closer to the hips than this
+            g = B.ring_y(y, 96, clear, convex=1.)
+            g = np.linalg.norm((g - c)[:, [0, 2]], axis=1)
+            rr = np.maximum(rr, np.interp(s % 1, sr, np.append(g, g[0])))
         p = c + u * rr[:, None]
         p[:, 1] = y0 + (y - y0) * H
         R.append(p)

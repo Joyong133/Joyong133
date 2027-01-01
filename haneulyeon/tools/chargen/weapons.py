@@ -48,6 +48,12 @@ def lacquer(c, col='#221a26', pat='#c99a4a', kind='cloud', mask=.3):
         g = pat_rhomb(c.x, c.y, .016, .0006)
     elif kind == 'star':
         g = pat_star(c.x, c.y, .030, .0070, 5, .5, .42)
+    elif kind == 'tide':                          # two long currents winding round the shaft, drops between them
+        W = c.dim[0]
+        u = np.abs(((c.s + c.y / .21) % .5) - .25) * W
+        g = np.maximum(aa(u - .0030, .0006), aa(np.abs(u - .0062) - .0008, .0005))
+        v = (c.s + c.y / .21 + .25) % .5 - .25
+        g = np.maximum(g, aa(np.hypot(v * W, ((c.y / .042) % 1 - .5) * .042) - .0032, .0006) * (u > .010))
     else:
         g = np.zeros_like(c.s)
     d = np.minimum(c.y, c.dim[1] - c.y)
@@ -422,6 +428,76 @@ def kite_tail(c):
     return over(r, '#f3cf7a', band(d, .004, .007, .0008)), 0.
 
 
+# ---------------------------------------------------------------- weapons of the later lands, each with its own atlas
+@painter
+def tide(c, dark='#1d5f86', mid='#8fe0e0', edge='#ffffff', glow='#7ffff0'):
+    """steel the colour of shallow water; s runs from edge to edge, t to the point"""
+    d = np.abs(c.s - .5) * 2
+    r = lerp(C(dark), C(mid), smooth(.0, .85, c.t * .55 + d * .6)[:, None])
+    r = r * (.93 + .12 * vnoise(c.x * 60, c.y * 500, 3))[:, None]
+    r = over(r, edge, smooth(.72, .86, d) * .85)
+    x, y = (c.s - .5) * c.dim[0], c.y                                 # a current runs up the middle, drops beside it
+    w = aa(np.abs(x - .0042 * np.sin(y * 62)) - .0017, .0006)
+    for sg in (-1, 1):
+        v = ((y / .1013) + (.25 if sg > 0 else .75)) % 1
+        w = np.maximum(w, aa(np.hypot(x - sg * .0052, (v - .5) * .1013) - .0028, .0006))
+    w = w * (d < .72) * band(c.t, .04, .86, .02)
+    r = lerp(r, C(glow), (w * .95)[:, None])
+    return r, np.where(w > .4, .75, 1.)
+
+
+@painter
+def curl_glow(c):
+    r = lerp(C('#1c7fa6'), C('#a8fff2'), smooth(.15, .95, c.t)[:, None])
+    return over(r, '#ffffff', smooth(.55, .9, c.n[:, 1] * .5 + .5) * .5), np.where(c.t > .35, .75, 1.)
+
+
+def prong(path, width, thick, n=14, paint='tide', **kw):
+    """double-edged spike along a path in the YZ plane: diamond section, edges to -Z and +Z"""
+    P = spline(path, n)
+    T = tangents(P)
+    E = np.stack([np.zeros(n), T[:, 2], -T[:, 1]], 1)
+    w = interp(np.linspace(0, 1, n), width)
+    k = np.minimum(1, w / max(w.max(), 1e-6) * 1.3)
+    R = np.array([[p + e * a, p + np.array([thick * b, 0, 0]), p - e * a, p - np.array([thick * b, 0, 0])] for p, e, a, b in zip(P, E, w, k)])
+    m = loft(R, True, paint, **kw)
+    m.st[:, 0] = np.tile([0, .5, 1, .5, 0], n)
+    return orient_out(m, P)
+
+
+def jaksal():
+    from characters.yeoul import fan_shell, seastar3
+    P = [ringlathe([(.0150, .66), (.0155, .30), (.0160, .0), (.0160, -.50), (.0150, -.86)], 12, 'lacquer', col='#123f58', pat='#a8ece3', kind='tide', mask=.35)]
+    P.append(ringlathe([(.0172, .17), (.0180, .16), (.0180, -.16), (.0172, -.17)], 12, 'cordwrap', col='#2bb3bb', dark='#14586a', under='#fbf6ea', n=16))
+    for y in (.60, .205, -.205, -.50, -.80):
+        P.append(ringlathe([(.0160, y + .013), (.0210, y + .008), (.0222, y), (.0210, y - .008), (.0160, y - .013)], 12, 'metal', col='#f4f8ff', dark='#6f88ac'))
+    # the line, coiled below the head, with a little float
+    a = np.linspace(0, 2 * np.pi * 7, 92)
+    P.append(tube(np.stack([np.sin(a) * .0215, np.linspace(.290, .385, 92), np.cos(a) * .0215], 1), .0066, 5, paint='rope', turns=70, col='#f6ead0', dark='#a58552', cap=False))
+    hk = np.array([.0, .285, .030])
+    P.append(tube(spline([(0, .300, .022), hk + [0, -.012, .012], hk + [0, -.060, .020]], 8), .0040, 5, paint='rope', turns=12, col='#f6ead0', dark='#a58552'))
+    P.append(sphere(hk + [0, -.086, .020], .0270, 14, 9, 'ye_float', (1, .92, 1)))
+    P.append(fan_shell(.022, share='fsh').xform(R=rot([0, 1, 0], 90) @ rot([1, 0, 0], 180), t=hk + [.006, -.108, .020]))
+    P.append(tas(hk + [0, -.110, .020], .11, '#2fb6bd', '#1a5f8c', .012))
+    # head: collar of two shells, three prongs, curling surf
+    P.append(ringlathe([(.0155, .755), (.0235, .745), (.0265, .722), (.0225, .695), (.0200, .668), (.0165, .655)], 14, 'metal', col='#f4f8ff', dark='#6f88ac', lines=3))
+    for sg in (-1, 1):
+        P.append(fan_shell(.060, n=9, share='fsb').xform(R=rot([0, 1, 0], sg * 90), t=(sg * .0165, .705, 0)))
+        P.append(sphere((sg * .030, .716, 0), .0092, 9, 6, 'ye_pearl', share='prl'))
+    P.append(prong([(0, .74, 0), (0, .90, 0), (0, 1.06, 0), (0, 1.235, 0)], [(0, .014), (.25, .022), (.55, .030), (.72, .026), (1, .0006)], .0085, 16))
+    for sg in (-1, 1):
+        P.append(prong([(0, .735, sg * .006), (0, .775, sg * .052), (0, .850, sg * .078), (0, .950, sg * .078), (0, 1.085, sg * .066)], [(0, .012), (.3, .016), (.6, .019), (.78, .017), (1, .0006)], .0075, 18))
+        P.append(prong([(0, .985, sg * .070), (0, .962, sg * .050), (0, .925, sg * .034)], [(0, .012), (.5, .009), (1, .0005)], .005, 7))      # barbs
+        P.append(prong([(0, 1.120, sg * .010), (0, 1.095, sg * .034), (0, 1.050, sg * .052)], [(0, .014), (.5, .010), (1, .0005)], .005, 7))
+        q = [(0, .760, sg * .046), (0, .778, sg * .088), (0, .822, sg * .112), (0, .862, sg * .104), (0, .868, sg * .080), (0, .846, sg * .074), (0, .838, sg * .088)]
+        P.append(tube(spline(q, 15), interp(np.linspace(0, 1, 15), [(0, .0105), (.4, .0120), (.8, .0075), (1, .0035)]), 7, up=(1, 0, 0), flat=.8, paint='curl_glow'))
+        q = [(0, .700, sg * .016), (0, .672, sg * .048), (0, .640, sg * .058), (0, .622, sg * .042), (0, .634, sg * .030)]
+        P.append(tube(spline(q, 11), interp(np.linspace(0, 1, 11), [(0, .0095), (.5, .0090), (1, .0030)]), 7, up=(1, 0, 0), flat=.8, paint='curl_glow'))
+    P.append(ringlathe([(.0150, -.84), (.0205, -.852), (.0195, -.876), (.0105, -.918), (0, -.955)], 10, 'metal', col='#f4f8ff', dark='#6f88ac'))
+    return P
+
+
+LATER = dict(jaksal=jaksal)
 ALL = dict(hwando=hwando, scabbard=scabbard, woldo=woldo, gakgung=gakgung, bowstring=bowstring, arrow=arrow, mallet=mallet, brush=brush, kite=kite)
 
 
@@ -451,6 +527,28 @@ def bake_ao(m_all, rays=20, dist=.12):
         out[i] = 1 - s / rays
     for m, a, b in zip(m_all, o[:-1], o[1:]):
         m.ao = out[a:b]
+
+
+def one(out, name, size=1024, density=1700):
+    """a later weapon in files of its own"""
+    import importlib
+    ps = LATER[name]()
+    for m in ps:
+        m.normals()
+    bake_ao(ps)
+    for m in ps:
+        m.dim = getattr(m, 'dim_force', None) or paint.mesh_dim(m)
+    k = paint.pack(ps, size, size, density)
+    img, _ = paint.render(ps, size, size)
+    paint.save_rgba(img, f'{out}/{name}.png')
+    w = Writer()
+    m = concat(ps)
+    ao = np.concatenate([p.ao for p in ps])
+    c = np.stack([ao, np.full(len(ao), .55), np.zeros(len(ao)), np.ones(len(ao))], 1)
+    d = dict(v=m.v, n=np.vstack([p.n for p in ps]), uv=np.vstack([p.uv for p in ps]), f=m.f, c=c)
+    w.j['scenes'][0]['nodes'] = [w.node(name=name, mesh=w.mesh(name, [w.primitive(d, w.material(name))], None))]
+    w.save(f'{out}/{name}.glb')
+    print(name, 'tris', len(m.f), 'atlas scale', round(k, 2))
 
 
 def main(out):
@@ -487,4 +585,8 @@ def main(out):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    if len(sys.argv) > 2:
+        for n_ in sys.argv[2].split(','):
+            one(sys.argv[1], n_)
+    else:
+        main(sys.argv[1])

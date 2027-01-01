@@ -1,5 +1,5 @@
 class_name Roster
-## The five companions: numbers, move lists and texts.
+## The companions: numbers, move lists and texts.
 ## A move: a = clip, s = clip speed, hit = [[clip time, power, kind, size, extra], ...], end = clip time from which the next input is taken, stop = clip time where it ends,
 ## go = [clip time from, to, metres per second], fx = slash arcs [clip time, tilt degrees, yaw sweep, size]
 
@@ -54,9 +54,20 @@ const WHO := {
 			{a = "staff2", s = 1.0, hit = [[0.34, 0.6, "wave", 13.0, 0]], end = 0.58, stop = 0.79, go = [0.1, 0.3, 2.0], fx = [[0.24, -14, 1, 1.2]]},
 			{a = "two1", s = 1.3, hit = [[0.47, 0.75, "wave", 14.0, -9], [0.50, 0.75, "wave", 14.0, 9]], end = 0.85, stop = 1.2, go = [0.2, 0.5, 2.0], fx = [[0.36, 8, 1, 1.35]]},
 			{a = "two2", s = 1.35, hit = [[0.70, 1.5, "ring", 3.6, 0, "down"]], end = 1.15, stop = 1.6, go = [0.4, 0.7, 4.0], fx = [[0.58, 78, 1, 1.5]]}],
-		charge = {a = "two2", s = 1.2, hit = [[0.70, 2.2, "wave", 20.0, 0, "push"]], end = 1.15, stop = 1.6, go = [0.4, 0.7, 4.0], fx = [[0.58, 78, 1, 1.8]]}}}
+		charge = {a = "two2", s = 1.2, hit = [[0.70, 2.2, "wave", 20.0, 0, "push"]], end = 1.15, stop = 1.6, go = [0.4, 0.7, 4.0], fx = [[0.58, 78, 1, 1.8]]}},
+	yeoul = {ko = "여울", title = "물마을의 막내 해녀", about = "열 길 물속에서 전복과 눈을 맞추는 물마을의 막내 해녀. 웃음소리가 뱃고동만 하고, 숨은 고래만큼 길다. 바다가 저를 키웠으니 바다 편이란다.",
+		blow = "작살 다섯 물결", blow_d = "작살로 빠르게 찌르고 휘감아 퍼 올린다. 길게 모았다 놓으면 작살을 던져 꿰뚫고, 줄을 당겨 다시 꿰뚫는다.", el = 4, weapon = "jaksal", hp = 880.0, atk = 27.0, scale = 1.0, cost = 65.0,
+		skill = "물숨", skill_d = "땅속을 물처럼 헤엄쳐 나아가다 물기둥과 함께 솟구칩니다. 길게 누르면 더 멀리 갑니다.", cd = 7.0,
+		burst = "큰너울", burst_d = "집채만 한 너울을 일으켜 앞의 모든 것을 쓸고 가다 부서뜨립니다.", bcd = 17.0,
+		combo = [
+			{a = "spear1", s = 1.75, hit = [[0.31, 0.72, "line", 3.9, 1.0]], end = 0.56, stop = 0.95, go = [0.14, 0.34, 7.0], fx = [[0.22, 0, 0, 1.35]], from = 0.08},
+			{a = "stab", s = 1.7, hit = [[0.36, 0.72, "line", 3.9, 1.0]], end = 0.62, stop = 1.05, go = [0.12, 0.40, 6.0], fx = [[0.25, 0, 0, 1.35]], from = 0.10},
+			{a = "staff2", s = 1.05, hit = [[0.34, 0.78, "arc", 3.3, 110]], end = 0.58, stop = 0.79, go = [0.1, 0.36, 5.0], fx = [[0.24, -12, -1, 1.4]]},
+			{a = "staff1", s = 1.85, hit = [[0.63, 0.62, "ring", 3.2], [0.95, 0.68, "ring", 3.3]], end = 1.40, stop = 2.0, go = [0.4, 1.0, 3.5], fx = [[0.5, 4, 1, 1.5], [0.82, -5, 1, 1.5]]},
+			{a = "golf", s = 2.2, hit = [[1.38, 1.55, "tide", 3.3, 115, "up"]], end = 1.95, stop = 2.6, go = [0.9, 1.42, 7.0], fx = [[1.24, -66, -1, 1.7]], from = 0.72}],
+		charge = {a = "hurl", s = 1.35, hit = [[0.58, 1.9, "hurl", 30.0, 0, "push"]], end = 0.95, stop = 1.3, go = [0.30, 0.55, 4.0], fx = [], from = 0.16, flip = true}}}
 const ORDER := ["hani", "danhwi", "mujin", "eunbyeol", "seolha"]        # the wheel: wood, fire, earth, metal, water
-const LATER := []                # who joins in the later lands
+const LATER := ["yeoul"]         # who joins in the later lands
 
 static func all() -> Array:
 	## everybody there is, the two of an element side by side

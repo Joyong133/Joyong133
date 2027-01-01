@@ -78,6 +78,7 @@ class M:
         self.ao = None
         self.over = False      # hangs over the legs: never drawn behind its real depth (see build.py)
         self.push = None       # how much deeper it is drawn (see layers)
+        self.front = False     # glass in a frame and the like: stays at its real depth (see layers)
         self.tucked = None     # shoulders under a sleeve (see tuck)
         self.loose = False     # swings on its own chain: leaves no baked shade on what is behind it
         self.kw = kw           # painter arguments
@@ -429,6 +430,9 @@ def layers(parts, reach=.03, step=.15, grow=.03):
     t = Bvh(np.vstack([m.v for m in top]), np.vstack([m.f + k for m, k in zip(top, o)])).t
     for i, m in enumerate(top):
         r, k = np.zeros(len(m.v)), cKDTree(m.v)
+        if m.front:
+            m.push = r
+            continue
         d, q = k.query(m.v, min(14, len(m.v)))
         if (((m.n[q] * m.n[:, None]).sum(-1) < -.5) & (d < .022)).any(1).mean() > .3:
             m.push = r

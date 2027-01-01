@@ -1,5 +1,5 @@
 class_name Gear
-## Weapons on the five companions: worn on the back or hip, drawn into the hand for a fight, the bow bent by script.
+## Weapons on the companions: worn on the back or hip, drawn into the hand for a fight, the bow bent by script.
 
 const D := PI / 180.0
 
@@ -27,6 +27,8 @@ static func dress(m: CharModel, n: String) -> void:
 			g.main = m.hold("mallet"); g.rest = _worn(m, "mallet", "UpperChest", _back(Vector3(-0.06, -0.26, 0.215), -36.0))
 		"mujin":
 			g.main = m.hold("brush"); g.rest = _worn(m, "brush", "UpperChest", _xf(Vector3(0.0, -0.08, 0.175), Vector3(0, 0, 150)))
+		"yeoul":
+			g.main = m.hold("jaksal"); g.rest = _worn(m, "jaksal", "UpperChest", _back(Vector3(-0.015, -0.16, 0.155), 31.0))
 	m.set_meta("gear", g); draw(m, false)
 
 static func _worn(m: CharModel, w: String, bone: String, xf: Transform3D) -> MeshInstance3D:
@@ -38,6 +40,11 @@ static func draw(m: CharModel, on: bool) -> void:
 	var g: Dictionary = m.get_meta("gear", {})
 	if g.is_empty(): return
 	g.main.visible = on; g.rest.visible = not on
+
+static func turn(m: CharModel, on: bool) -> void:
+	## the grip for a throw: the point looks out of the other side of the fist
+	var g: Node3D = mainhand(m)
+	if g: g.transform = CharModel.GRIP_R * (Transform3D(Basis(Vector3.BACK, PI), Vector3.ZERO) if on else Transform3D.IDENTITY)
 
 static func mainhand(m: CharModel) -> Node3D:
 	return m.get_meta("gear", {}).get("main")

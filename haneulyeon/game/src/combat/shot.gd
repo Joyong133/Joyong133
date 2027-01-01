@@ -1,5 +1,5 @@
 class_name Shot extends Node3D
-## Anything that flies: arrows, ink waves, fire balls from masks, thrown rocks.
+## Anything that flies: arrows, ink waves, fire balls from masks, thrown rocks, the harpoon that comes back on its line.
 
 static var live: Array[Shot] = []
 var v := Vector3.ZERO
@@ -18,6 +18,9 @@ var _trail := 0.0
 var _q := PhysicsRayQueryParameters3D.new()
 var boom := 0.0
 var dmg := 0.0
+var back := 0                 # 1: turns round at the end, 2: on its way home
+var _line: MeshInstance3D
+static var out: Shot          # the weapon that has left the hand
 
 static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 	var s := Shot.new()
@@ -31,6 +34,11 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 		"wave":
 			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; m.material_override = Fx.mat(0, c, 0.42, 1.4); m.extra_cull_margin = 1.0; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
 		"fire": s._glow(c, 0.60); s._glow(Color.WHITE, 0.25); s._tail(c, 1.5, 2.6)
+		"jaksal":
+			var a := CharModel.weapon("jaksal"); a.rotation.x = -PI / 2; a.position.z = 0.9; a.scale = Vector3.ONE * 1.12; s.add_child(a); s._glow(c, 0.55); s._tail(c, 2.6, 1.9); out = s; s.back = 1
+			var l := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.011; cy.bottom_radius = 0.011; cy.height = 1.0; cy.radial_segments = 4; cy.rings = 0; cy.cap_top = false; cy.cap_bottom = false; l.mesh = cy
+			var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color("f3e6c8"); l.material_override = lm; l.top_level = true; l.extra_cull_margin = 4.0; s.add_child(l); s._line = l; s._rope()
+			if s.by is Hero: Gear.mainhand(s.by.model).visible = false
 		"rock":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
 			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
@@ -49,9 +57,25 @@ func _aim() -> void:
 func _ready() -> void:
 	_q.collision_mask = 1
 
+func _rope() -> void:
+	if _line == null or not (by is Hero) or by.model.hand_r == null: return
+	var a: Vector3 = by.model.hand_r.global_position; var b := global_position + global_basis.z * 1.7; var d := b - a; var L := d.length()
+	_line.visible = L > 0.3
+	if L > 0.3: _line.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d / L)) * Basis.from_scale(Vector3(1, L, 1)), (a + b) * 0.5)
+
+func _home() -> void:
+	## the line goes tight, the way back strikes once more
+	back = 2; life = 2.0; _hit.clear(); drop = 0.0; home = 0.0; Sfx.play("whoosh", global_position, -4.0); v = -v
+
 func tick(dt: float) -> void:
 	life -= dt
-	if life <= 0.0: end(); return
+	if life <= 0.0:
+		if back == 1: _home()
+		else: end(); return
+	if back == 2:
+		var q: Vector3 = (by.chest() if by is Hero else global_position) - global_position; v = q.normalized() * 30.0
+		if q.length() < 0.9 or q.length() < v.length() * dt: G.rumble("right", 0.45, 0.06); Sfx.play("grab", global_position, -4.0); end(); return
+		var w := global_position + v * dt; _touch(global_position, w); global_position = w; basis = Basis.looking_at(-v.normalized(), Vector3.UP if absf(v.normalized().y) < 0.98 else Vector3.RIGHT); _rope(); return
 	v.y -= drop * dt
 	if home > 0.0:
 		var t: Node3D = G.hero if foe else by.target if by is Hero else null
@@ -62,8 +86,12 @@ func tick(dt: float) -> void:
 	if not h.is_empty(): b = h.position
 	_touch(a, b)
 	if not is_inside_tree() or life <= 0.0: return
-	global_position = b; _aim()
-	if not h.is_empty(): Fx.hit(b, G.ELEM[el].col if el >= 0 else Color.WHITE); end(); return
+	global_position = b; _aim(); _rope()
+	if not h.is_empty():
+		Fx.hit(b, G.ELEM[el].col if el >= 0 else Color.WHITE)
+		if back == 1: _home()
+		else: end()
+		return
 	_trail -= dt
 	if _trail <= 0.0: _trail = 0.05; Fx.motes(b, G.ELEM[el].col if el >= 0 else Color(0.8, 0.8, 0.8), 0, 0.35, 0.05, 0.25, 0.0)
 
@@ -87,10 +115,15 @@ func end() -> void:
 			if G.hero.global_position.distance_to(global_position) < boom: G.hero.damage(dmg, self, "heavy")
 		else: Hit.area(by, global_position, boom, power, el, "push")
 	life = -2.0; live.erase(self); queue_free()
+	if out == self:
+		out = null
+		if by is Hero and is_instance_valid(by) and by.models.has("yeoul"): Gear.draw(by.models["yeoul"], by.cur == "yeoul" and by._armed > 0.0)
 
 static func tick_all(dt: float) -> void:
 	for s in live.duplicate(): if is_instance_valid(s) and s.life > -1.0: s.tick(dt)
 
 static func clear() -> void:
+	if is_instance_valid(out): out.end()
+	out = null
 	for s in live: if is_instance_valid(s): s.queue_free()
 	live.clear()

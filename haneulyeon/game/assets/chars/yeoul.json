@@ -1,0 +1,172 @@
+{
+"name": "yeoul",
+"shine": "#e0aa82",
+"springs": [
+{
+"name": "goreum0",
+"root": "goreum0_0",
+"end": "goreum0_2",
+"stiffness": 0.55,
+"drag": 0.45,
+"gravity": 0.8
+},
+{
+"name": "goreum1",
+"root": "goreum1_0",
+"end": "goreum1_2",
+"stiffness": 0.55,
+"drag": 0.45,
+"gravity": 0.8
+},
+{
+"name": "rope0",
+"root": "rope0_0",
+"end": "rope0_2",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "rope1",
+"root": "rope1_0",
+"end": "rope1_2",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "wrap0",
+"root": "wrap0_0",
+"end": "wrap0_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap1",
+"root": "wrap1_0",
+"end": "wrap1_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap2",
+"root": "wrap2_0",
+"end": "wrap2_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap3",
+"root": "wrap3_0",
+"end": "wrap3_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap4",
+"root": "wrap4_0",
+"end": "wrap4_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap5",
+"root": "wrap5_0",
+"end": "wrap5_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap6",
+"root": "wrap6_0",
+"end": "wrap6_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "wrap7",
+"root": "wrap7_0",
+"end": "wrap7_4",
+"stiffness": 0.95,
+"drag": 0.45,
+"gravity": 0.6,
+"collide": "legs",
+"radius": 0.012
+},
+{
+"name": "tailL",
+"root": "tailL_0",
+"end": "tailL_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.7
+},
+{
+"name": "tailR",
+"root": "tailR_0",
+"end": "tailR_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.7
+},
+{
+"name": "tewak",
+"root": "tewak_0",
+"end": "tewak_3",
+"stiffness": 1.1,
+"drag": 0.5,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "braid",
+"root": "braid_0",
+"end": "braid_5",
+"stiffness": 0.55,
+"drag": 0.5,
+"gravity": 0.7,
+"collide": "back",
+"radius": 0.03
+},
+{
+"name": "sideR",
+"root": "sideR_0",
+"end": "sideR_4",
+"stiffness": 0.75,
+"drag": 0.4,
+"gravity": 0.45
+},
+{
+"name": "sideL",
+"root": "sideL_0",
+"end": "sideL_4",
+"stiffness": 0.75,
+"drag": 0.4,
+"gravity": 0.45
+}
+]
+}

@@ -298,3 +298,99 @@ def cloudlet(sh, x, y, s, cols=('#fff6ea', '#f3b9a8', '#e0705c'), flip=1):
         sp = np.abs(rr - r * (.30 + .42 * ((a + np.pi) / (2 * np.pi))))
         g = np.maximum(g, aa(sp - .0006 / s, e) * (rr < r * .86))
     _gold(sh, ii, g)
+
+
+def _inside(px, py, P):
+    """which points lie in the closed polygon P"""
+    out = np.zeros(len(px), bool)
+    for a, b in zip(P, np.roll(P, -1, 0)):
+        k = (a[1] > py) != (b[1] > py)
+        x = a[0] + (py - a[1]) / (b[1] - a[1] + 1e-12) * (b[0] - a[0])
+        out ^= k & (px < x)
+    return out
+
+
+def breaker(sh, x, y, s, cols=('#1e5f9a', '#2fb6bd', '#a5ebe2'), foam='#ffffff', flip=1, gold=True):
+    """a great wave with a curling head, standing on y; s = its height"""
+    from mesh import spline
+    ii = sh.near(x, y + s * .4, s * 1.9)
+    if not len(ii):
+        return
+    u, v = (sh.u[ii] - x) * flip / s, (sh.v[ii] - y) / s
+    e = E / s
+    top = spline([(-1.55, 0, 0), (-.95, .13, 0), (-.40, .50, 0), (.02, .86, 0), (.42, 1.0, 0), (.74, .86, 0), (.82, .60, 0), (.66, .45, 0), (.50, .55, 0)], 60)[:, :2]
+    low = spline([(.50, .55, 0), (.36, .66, 0), (.20, .52, 0), (.14, .26, 0), (.34, .06, 0), (.80, 0, 0)], 30)[:, :2]
+    P = np.vstack([top, low[1:]])
+    a = _inside(u, v, P)
+    d = np.full(len(u), 9.)
+    for p, q in zip(P[:-1], P[1:]):
+        w = q - p
+        h = np.clip(((u - p[0]) * w[0] + (v - p[1]) * w[1]) / max(w @ w, 1e-9), 0, 1)
+        d = np.minimum(d, np.hypot(u - p[0] - w[0] * h, v - p[1] - w[1] * h))
+    k = np.maximum(a * 1., aa(d, e))
+    # bands of water run with the back of the wave
+    g = np.clip(d / .34, 0, 1)
+    c = lerp(C(cols[2]), C(cols[1]), smooth(.0, .45, g)[:, None])
+    c = lerp(c, C(cols[0]), smooth(.45, 1., g)[:, None])
+    _sub(sh, ii, c, k)
+    for r, w in ((.085, .012), (.165, .010), (.245, .008)):
+        _sub(sh, ii, foam, aa(np.abs(d - r) - w, e) * a * (v > .05) * .85)
+    _sub(sh, ii, foam, aa(d - .030, e) * (k > 0) * (v > .02))
+    # foam breaks from the head in round drops
+    for cx, cy, r in ((.44, 1.00, .075), (.60, .965, .080), (.745, .86, .085), (.815, .715, .075), (.79, .57, .062), (.70, .47, .050), (.96, .80, .030), (.93, .58, .026), (1.03, .68, .020), (.26, .96, .060)):
+        _sub(sh, ii, foam, aa(np.hypot(u - cx, v - cy) - r, e))
+    if gold:
+        _gold(sh, ii, aa(np.abs(d - .034) - .0007 / s, e) * ~a * (v > .03) * (u < .30))
+
+
+def fishy(sh, x, y, s, ang=0., cols=('#ff8a68', '#ffd9c0', '#ffffff'), flip=1):
+    """a round little fish, s = body length"""
+    ii = sh.near(x, y, s * .9)
+    if not len(ii):
+        return
+    p, q = _loc(sh, ii, x, y, ang)
+    p, q = p / s, q * flip / s
+    e = E / s
+    w = .235 * np.sin(np.pi * np.clip((.5 - p) / .86, 0, 1) ** .78)
+    body = np.where((p < .5) & (p > -.36), np.abs(q) - w, 9)
+    t = np.clip((-.26 - p) / .26, 0, 1)
+    tail = np.where((p < -.24) & (p > -.52), np.abs(q) - (.045 + .19 * t) + .10 * smooth(.6, 1., t) * (np.abs(q) < .06), 9)
+    fin = np.maximum(np.abs(p - .02) - .17, np.maximum(q - .31 - .10 * p, -q + .15))
+    sub = np.maximum(np.abs(p + .02) - .10, np.maximum(-q - .29, q + .14))
+    d = np.minimum(np.minimum(body, tail), np.minimum(fin, sub))
+    _sub(sh, ii, cols[0], aa(d, e))
+    _sub(sh, ii, cols[1], aa(np.maximum(body + .05, q + .01), e))
+    sc = aa(np.abs(np.hypot(((p * 9 + .5 * (np.floor(q * 11) % 2)) % 1 - .5), (q * 11) % 1) - .48) - .06, .05) * (body < -.03) * (p < .22)
+    _sub(sh, ii, cols[2], sc * .7)
+    _sub(sh, ii, cols[2], aa(np.hypot(p - .33, q - .05) - .052, e))
+    _sub(sh, ii, '#1b2340', aa(np.hypot(p - .335, q - .05) - .030, e))
+    _gold(sh, ii, aa(np.abs(d + .0002) - .0006 / s, e))
+
+
+def scallop(sh, x, y, r, rot=90., cols=('#ff9a7c', '#fff1e4'), n=9):
+    """a fan shell, its hinge at (x, y), opening towards rot"""
+    ii = sh.near(x, y, r * 1.25)
+    if not len(ii):
+        return
+    p, q = _loc(sh, ii, x, y, rot)
+    a, d = np.arctan2(q, p), np.hypot(p, q)
+    f = np.abs(((a / np.radians(132) * n + .5) % 1) - .5) * 2
+    rim = r * (.94 + .06 * (1 - f ** 2)) * (1 - .16 * (np.abs(a) / np.radians(66)) ** 2.2)
+    k = np.maximum(aa(d - rim, E) * (np.abs(a) < np.radians(66)), aa(np.maximum(np.abs(q) - r * .24, np.abs(p - r * .04) - r * .10), E))
+    col = lerp(C(cols[0]), C(cols[1]), smooth(.15, 1., d / r)[:, None]) * (1 - .22 * smooth(.55, 1., f))[:, None]
+    _sub(sh, ii, col, k)
+    _gold(sh, ii, np.maximum(aa(np.abs(d - rim) - .0006, E) * (np.abs(a) < np.radians(66)), aa((1 - f) * d * .09 - .0005, E) * (d < rim) * (d > r * .2) * (np.abs(a) < np.radians(62)) * .8))
+
+
+def seastar(sh, x, y, r, rot=0., cols=('#ff7d5c', '#ffc9a8')):
+    """a soft five-armed star"""
+    ii = sh.near(x, y, r * 1.2)
+    if not len(ii):
+        return
+    p, q = _loc(sh, ii, x, y, rot)
+    a, d = np.arctan2(p, q), np.hypot(p, q)
+    k = np.abs(((a / (2 * np.pi) * 5) % 1) - .5) * 2
+    rim = r * lerp(.36, 1., k ** 2.1)
+    _sub(sh, ii, lerp(C(cols[1]), C(cols[0]), smooth(.0, .9, d / r)[:, None]), aa(d - rim, E))
+    _sub(sh, ii, cols[1], aa((1 - k) * d - .0009, E) * (d < rim * .88) * .8)
+    _gold(sh, ii, aa(np.abs(d - rim) - .00055, E))

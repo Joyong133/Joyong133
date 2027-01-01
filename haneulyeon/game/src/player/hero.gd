@@ -1,5 +1,5 @@
 class_name Hero extends CharacterBody3D
-## The character the player moves: walking, climbing, gliding, swimming and fighting. Five companions share this body.
+## The character the player moves: walking, climbing, gliding, swimming and fighting. All companions share this body.
 
 enum {GROUND, AIR, GLIDE, CLIMB, SWIM, DASH, ATTACK, HURT, DEAD, MANTLE, BUSY}
 const NAMES := ["ground", "air", "glide", "climb", "swim", "dash", "attack", "hurt", "dead", "mantle", "busy"]
@@ -62,6 +62,7 @@ var _tail: Array = []
 var buffs := {}                   # name -> [seconds, value]
 var _slope := 0.0
 var _inside := false              # first person
+var _flip := false                # weapon turned round in the fist
 var _lift := 0.0                  # raises the model to the surface while it swims flat
 
 func _ready() -> void:
@@ -92,9 +93,12 @@ func swap(n: String, quiet := false) -> bool:
 	if n == cur or not n in team or (not quiet and (_swap > 0.0 or state in [DEAD, HURT, MANTLE, BUSY])): return false
 	if hp[n] <= 0.0: return false
 	var old := model
+	if state == ATTACK:                                       # leave the move while it still belongs to the one who made it
+		if is_instance_valid(Shot.out): Shot.out.end()
+		_state(GROUND if is_on_floor() else AIR); _mv = {}; _air = 0.0
 	model = _model(n); cur = n; model.visible = true; model.process_mode = Node.PROCESS_MODE_INHERIT
 	if old: old.visible = false; old.process_mode = Node.PROCESS_MODE_DISABLED
-	if state in [ATTACK, DASH]: _state(GROUND if is_on_floor() else AIR)
+	if state == DASH: _state(GROUND if is_on_floor() else AIR)
 	_step = 0; _buf = ""; _swap = 0.8; _aim = false; _pose()
 	model.play("idle_fight" if state == GROUND else "air", 0.0)
 	Gear.draw(model, _armed > 0.0)
@@ -123,6 +127,9 @@ func _pose() -> void: if model: model.rotation = Vector3(0, face, 0)
 func _state(s: int) -> void:
 	if s != state: _t = 0.0
 	if state == GLIDE and s != GLIDE: kite.visible = false
+	if state == ATTACK and s != ATTACK and model:
+		if not model.visible: model.visible = true                # came up again, whatever ended the dive
+		if _flip: _flip = false; Gear.turn(model, false)
 	if s in [GROUND, SWIM, CLIMB, GLIDE]: _top = global_position.y
 	state = s
 
@@ -428,15 +435,15 @@ func _try_swim() -> void:
 func _swim(dt: float) -> void:
 	var l := G.world.water(global_position.x, global_position.z); var w := _wish()
 	if l < -90.0: _state(AIR); return
-	var fast := G.ctl.on("dash") and stam > 0.0
+	var diver := cur == "yeoul"; var fast := G.ctl.on("dash") and (stam > 0.0 or diver)        # the sea does not tire her
 	_turn(w, 5.0, dt)
-	var v := fwd() * (w.length() * (4.2 if fast else 2.7))
+	var v := fwd() * (w.length() * ((6.6 if fast else 4.0) if diver else (4.2 if fast else 2.7)))
 	velocity.x = G.damp(velocity.x, v.x, 4.0, dt); velocity.z = G.damp(velocity.z, v.z, 4.0, dt)
 	velocity.y = clampf((l - 1.26 + sin(_t * 1.8) * 0.04 - global_position.y) * 5.0, -3.0, 3.0)
-	if w.length() > 0.2: spend((11.0 if fast else 3.0) * dt)
-	else: stam = minf(stam + 5.0 * dt, stam_max)
+	if w.length() > 0.2 and not diver: spend((11.0 if fast else 3.0) * dt)
+	else: stam = minf(stam + (16.0 if diver else 5.0) * dt, stam_max)
 	move_and_slide()
-	model.play("swim" if w.length() > 0.2 else "swim_idle", 0.3, 1.5 if fast else 1.0)
+	model.play(("swim_fast" if fast else "swim") if w.length() > 0.2 else "swim_idle", 0.3, 1.5 if fast else 1.0)
 	_lift = G.damp(_lift, 0.46 if w.length() > 0.2 else 0.0, 4.0, dt)
 	_foot += velocity.length() * dt
 	if _foot > 1.5: _foot = 0.0; Fx.ripple(Vector3(global_position.x, l + 0.02, global_position.z)); Sfx.play("splash_s", global_position, -12.0)
@@ -492,6 +499,8 @@ func _combo() -> void:
 
 func start(m: Dictionary) -> void:
 	arm()
+	if is_instance_valid(Shot.out): Shot.out.end()        # the harpoon is back in the hand
+	if _flip != m.get("flip", false): _flip = not _flip; Gear.turn(model, _flip)
 	_mv = m; _mt = 0.0; _hits = 0; _fxs = 0
 	if target and is_instance_valid(target):
 		var d := target.global_position - global_position; d.y = 0
@@ -503,6 +512,7 @@ func start(m: Dictionary) -> void:
 	model.play(m.a, 0.07, m.s, m.get("from", 0.0), true)
 
 func _attack(dt: float) -> void:
+	if _mv.has("own"): _mv.own.call(self, dt); return          # a move that does everything itself
 	var k0: float = _mv.get("from", 0.0) + _mt * _mv.s; _mt += dt; var k: float = _mv.get("from", 0.0) + _mt * _mv.s
 	var f := fwd(); var g: Array = _mv.go; var sp := 0.0
 	if k > g[0] and k0 < g[1]:
