@@ -233,6 +233,8 @@ def gull():
 
 ITEMS = dict(chest0=lambda: chest(0), chest1=lambda: chest(1), chest2=lambda: chest(2), lid0=lambda: chest(0, True), lid1=lambda: chest(1, True), lid2=lambda: chest(2, True),
              star=star, hoop=hoop, lantern=A.stone_lantern, brazier=brazier, basket=basket, songi=songi, tangerine=tangerine, fallen=fallen, tewak=tewak, dolphin=dolphin, gull=gull, stump=stump)
+from props_north import ITEMS as NORTH  # noqa: E402
+ITEMS.update(NORTH)
 
 if __name__ == '__main__':
     from pack import Pack

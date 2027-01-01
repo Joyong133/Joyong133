@@ -843,6 +843,44 @@ def cook():                                             # iron pot, steam
     return i
 
 
+@icon
+def fish():                                             # smelt from under the ice
+    t = np.linspace(0, np.pi, 60)
+    i = Ic().poly(np.r_[np.c_[-np.cos(t) * .74 - .14, -.34 * np.sin(t) ** .8], np.c_[np.cos(t) * .74 - .14, .34 * np.sin(t) ** .8]]).poly([(.46, 0), (.98, -.40), (.86, 0), (.98, .40)], .84)
+    i.poly([(-.20, -.30), (.10, -.62), (.26, -.24)], .80).poly([(-.10, .30), (.08, .54), (.22, .24)], .80)
+    i.line([(-.44, -.24), (-.36, 0), (-.44, .24)], .05, .60).disc(-.64, -.06, .07, .35)
+    return i.line([(-.16, -.08), (.02, -.08)], .05, .66).line([(.02, .08), (.20, .08)], .05, .66)
+
+
+@icon
+def claw():                                             # the tiger's claw, capped with silver
+    t = np.linspace(0, 1, 40)
+    o = np.c_[-.52 + 1.30 * t, -.10 + 1.02 * t ** 2.1]
+    q = np.c_[-.20 + .98 * t, -.52 + 1.44 * t ** 1.5]
+    i = Ic().poly(np.r_[o, q[::-1]]).poly(np.r_[o, (o * .55 + q * .45)[::-1]], .80)
+    i.poly([(-.62, -.02), (-.14, -.60), (-.34, -.78), (-.84, -.22)], .70).line([(-.56, -.06), (-.12, -.58)], .07, .95)
+    return i.ring(-.66, -.62, .15, .07, .9)
+
+
+@icon
+def bell():                                             # the bell of the hermitage
+    i = Ic().ring(0, -.80, .14, .08, .84).poly([(-.16, -.66), (.16, -.66), (.46, -.50), (.56, .10), (.64, .62), (-.64, .62), (-.56, .10), (-.46, -.50)])
+    i.poly([(.10, -.66), (.16, -.66), (.46, -.50), (.56, .10), (.64, .62), (.26, .62), (.24, .0)], .80).line([(-.50, -.20), (.50, -.20)], .06, .60, cap=False).line([(-.60, .40), (.60, .40)], .06, .60, cap=False)
+    i.disc(0, .10, .13, .62)
+    for s in (-1, 1):
+        i.line([(s * .84, -.10), (s * .92, .16), (s * .84, .42)], .07, .8)
+    return i.disc(0, .76, .11, .9)
+
+
+@icon
+def sled():                                             # a child's sledge running downhill
+    i = Ic().poly([(-.80, -.34), (.56, .18), (.48, .36), (-.88, -.16)]).line([(-.72, -.14), (-.80, .14)], .08, .78).line([(.20, .20), (.10, .48)], .08, .78)
+    i.line([(-.98, .02), (.44, .60), (.74, .58), (.88, .34)], .10, .90).line([(.50, .20), (.80, -.10), (.60, -.50)], .05, .7)
+    for x, y in ((-.52, .62), (-.16, .82), (-.84, .46)):
+        i.poly(star(4, .13, .05, x=x, y=y), .9)
+    return i
+
+
 ORDER = ['wood', 'fire', 'earth', 'metal', 'water', 'sword', 'seed', 'coin',
          'hani_skill', 'danhwi_skill', 'mujin_skill', 'eunbyeol_skill', 'seolha_skill', 'food', 'kite', 'stamina',
          'dragon', 'danhwi_burst', 'mujin_burst', 'eunbyeol_burst', 'seolha_burst', 'chest', 'lantern', 'race',
@@ -853,7 +891,8 @@ ORDER = ['wood', 'fire', 'earth', 'metal', 'water', 'sword', 'seed', 'coin',
          'hwando', 'woldo', 'brush', 'mallet', 'gakgung', 'shield', 'heart', 'check',
          'up', 'forge', 'eye', 'sail', 'isle', 'close', 'star', 'flower',
          'yeoul_skill', 'yeoul_burst', 'jaksal', 'hojin_skill', 'hojin_burst', 'chong', 'dodam_skill', 'dodam_burst',
-         'twin', 'bari_skill', 'bari_burst', 'fan', 'gangrim_skill', 'gangrim_burst', 'great', 'cook']
+         'twin', 'bari_skill', 'bari_burst', 'fan', 'gangrim_skill', 'gangrim_burst', 'great', 'cook',
+         'fish', 'claw', 'bell', 'sled']
 
 if __name__ == '__main__':
     from multiprocessing import Pool

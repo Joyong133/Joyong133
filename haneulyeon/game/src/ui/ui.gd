@@ -12,7 +12,7 @@ const NAMES := ["wood", "fire", "earth", "metal", "water", "sword", "seed", "coi
 	"hwando", "woldo", "brush", "mallet", "gakgung", "shield", "heart", "check",
 	"up", "forge", "eye", "sail", "isle", "close", "star", "flower",
 	"yeoul_skill", "yeoul_burst", "jaksal", "hojin_skill", "hojin_burst", "chong", "dodam_skill", "dodam_burst",
-	"twin", "bari_skill", "bari_burst", "fan", "gangrim_skill", "gangrim_burst", "great", "cook"]
+	"twin", "bari_skill", "bari_burst", "fan", "gangrim_skill", "gangrim_burst", "great", "cook", "fish", "claw", "bell", "sled"]
 const FACES := ["hani", "danhwi", "mujin", "eunbyeol", "seolha", "bari", "gangrim", "dodam", "hojin", "yeoul"]
 const GOLD := Color("efcf8c")
 const CREAM := Color("fdf4e0")
