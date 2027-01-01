@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
-NAMES = ['leaf', 'fan', 'star', 'needle', 'blossom', 'bamboo', 'willow', 'birch', 'canola', 'camellia', 'palm', 'glow']
+NAMES = ['leaf', 'fan', 'star', 'needle', 'blossom', 'bamboo', 'willow', 'birch', 'canola', 'camellia', 'palm', 'glow', 'fir', 'frost', 'berry', 'plume']
 T, SS = 512, 2
 N = T * SS
 
@@ -121,10 +121,65 @@ def frond(P, x0, y0, ang, L, bend, n, wid, r, b0):
         a += bend / n
 
 
+def needle1(X, Y):
+    """one short needle with a light back"""
+    q = np.clip(X, 0, 1)
+    w = .115 * np.sin(np.pi * (.12 + .80 * q)) ** .6
+    return ss(.03, -.03, np.abs(Y) - w) * (X > 0) * (X < 1), q * .16 + ss(.05, .0, np.abs(Y)) * .10 - .04
+
+
+def stick(X, Y):
+    return ss(.055, .025, np.abs(Y)) * (X > -.01) * (X < 1.01), Y * 0
+
+
+def spray(P, x0, y0, ang, L, r, b0, wid, step=.0105, size=.052, fat=.030):
+    """a conifer twig seen from above: a stem with a dense comb of needles on both sides"""
+    c, s_ = np.cos(ang), np.sin(ang)
+    P.put(x0, y0, L, ang, lambda X, Y: (ss(fat, fat * .4, np.abs(Y)) * (X > 0) * (X < 1), Y * 0), .42, .10)
+    n = int(L / step)
+    for i in range(n):
+        t = i / n
+        w = size * (1.0 - .55 * t ** 3) * wid
+        x, y = x0 + c * L * t, y0 + s_ * L * t
+        for s in (-1, 1):
+            P.put(x, y, w * (.85 + .3 * r.random()), ang + s * (1.02 - .42 * t) + r.normal() * .10, needle1, b0 + .16 * t + (.05 if s < 0 else -.04) + r.random() * .09, (r.random() - .5) * .10)
+    P.put(x0 + c * L, y0 + s_ * L, size * wid * .8, ang, needle1, b0 + .20)
+
+
+def rime(P, x0, y0, ang, L, r, lvl, b):
+    """a frozen twig: dark wood inside, thick white frost that grew against the wind"""
+    n = max(int(L / .020), 3)
+    a, x, y = ang, x0, y0
+    pts = []
+    for i in range(n):
+        pts.append((x, y, a))
+        x, y = x + np.cos(a) * L / n, y + np.sin(a) * L / n
+        a += r.normal() * .09
+    for i, (x, y, a) in enumerate(pts):                                  # the feathery frost first, then the twig
+        t = i / n
+        for s in (-1, 1):
+            P.put(x, y, (.040 + .012 * lvl) * (1.05 - .45 * t) * (.8 + .4 * r.random()), a + s * (.85 + .25 * r.random()), lambda X, Y: (ss(.20, .10, np.abs(Y) + .10 * X) * (X > -.05) * (X < 1), X * .10), b + .05 * (s < 0) + r.random() * .06, -.035)
+    if lvl > 0:
+        for i in range(2, n - 1, 2 if lvl == 2 else 3):
+            x, y, a = pts[i]
+            s = 1 if (i // 2) % 2 else -1
+            rime(P, x, y, a + s * (.62 + .25 * r.random()), L * (.50 - .22 * i / n) * (.8 + .4 * r.random()), r, lvl - 1, b + .03)
+    for x, y, a in pts[:-1]:
+        P.put(x, y, L / n * 1.4, a, lambda X, Y: (ss(.13, .05, np.abs(Y)) * (X > -.1) * (X < 1), Y * 0), .64 if lvl == 2 else .72, -.03)
+
+
+GA_ = np.pi * (3 - 5 ** .5)
+
+
+def berry(X, Y):
+    q = np.hypot(X, Y)
+    return ss(.03, -.03, q - .5), .08 - .30 * ss(.22, .5, q) - .22 * ss(-.15, .5, Y) + .50 * ss(.20, .07, np.hypot(X + .16, Y + .20))
+
+
 def cluster(name, seed):
     P = Paint(seed)
     r = P.r
-    n, s, fn, mid, b0, b1 = SPEC[name]
+    n, s, fn, mid, b0, b1 = SPEC.get(name, (0, 0, None, 0, 0, 0))
     if name == 'willow':
         for k in range(8):
             x = .09 + .82 * (k + .5) / 8 + (r.random() - .5) * .05
@@ -136,6 +191,72 @@ def cluster(name, seed):
         return P.done()
     if name == 'palm':                                                   # one big frond, root at the left edge
         frond(P, .03, .62, -.42, 1.02, .95, 34, .30, r, .52)
+        return P.done()
+    if name == 'fir':                                                    # a flat bough, root at the left edge: two combs of twigs along one stem
+        b = lambda t: .5 + .030 * np.sin(t * 3.0)
+        tw = []
+        for i in range(15):
+            t = .05 + .84 * i / 14
+            for s_ in (-1, 1):
+                L = (.40 * np.sin(np.pi * min(.20 + t * .78, 1.)) ** .75) * (.90 + .16 * r.random())
+                tw.append((.02 + .86 * t, b(t), s_ * (.98 - .42 * t) + r.normal() * .04, L, t))
+        for k, (x, y, a, L, t) in enumerate(tw):
+            spray(P, x, y, a, L, r, .50 + .16 * t + r.random() * .05, 1.)
+        for i in range(24):
+            t = i / 24
+            P.put(.015 + .88 * t, b(t), .05, np.arctan(.09 * np.cos(t * 3.0)), stick, .40, .12)
+        spray(P, .55, b(.62), .01, .42, r, .66, 1.05)
+        return P.done()
+    if name == 'frost':
+        for k in range(17):                                               # twigs from several places, long and short: no doily
+            a = k * GA_ + r.normal() * .3
+            q = .17 * r.random() ** .5
+            x, y = .5 + np.cos(a * 1.7) * q, .5 + np.sin(a * 1.7) * q
+            rime(P, x, y, a, (.27 + .17 * r.random()) * (1.06 - .5 * max(np.cos(a) * (x - .5) + np.sin(a) * (y - .5), 0) / .17), r, 2, .78 + .08 * r.random())
+        return P.done()
+    if name == 'plume':                                                  # the silky head of silver grass: root at the left edge, strands that lean over to one side
+        hair = lambda X, Y: (ss(.085, .02, np.abs(Y + .10 * X * X)) * (X > 0) * (X < 1), X * .10)
+        P.put(.0, .5, .30, 0, lambda X, Y: (ss(.030, .012, np.abs(Y)) * (X > 0) * (X < 1), Y * 0), .62, .05)
+        for k in range(30):
+            t = k / 29
+            x, y, a = .05 + .34 * t, .5 + .012 * r.normal(), (1 if k % 2 else -1) * (.62 - .48 * t) * (.65 + .5 * r.random())
+            L = (.50 + .16 * r.random()) * (1 - .22 * t)
+            n = int(L / .013)
+            b = .78 + .16 * r.random()
+            for i in range(n):
+                q = i / n
+                for s in (-1, 1):
+                    P.put(x, y, .046 * (1.1 - .55 * q) * (.8 + .4 * r.random()), a + s * (.34 + .22 * r.random()), hair, b + .10 * q - .07 * (s > 0), .02)
+                x, y = x + np.cos(a) * L / n, y + np.sin(a) * L / n
+                a += (.10 - a * .9) * L / n * 3.4 + r.normal() * .03
+        return P.done()
+    if name == 'birch':                                                  # small leaves in loose sprays, light and dark mixed: no rosettes
+        from scipy.ndimage import gaussian_filter as gf
+        lum = gf(r.normal(size=(64, 64)), 5, mode='wrap')
+        lum = lum / np.abs(lum).max()
+        for k in range(9):
+            a = r.random() * 6.28
+            P.put(.5 + .06 * r.normal(), .5 + .06 * r.normal(), .38, a, lambda X, Y: (ss(.018, .006, np.abs(Y + .07 * np.sin(X * 5 + k))) * (X > 0) * (X < 1), Y * 0), .46, .10)
+        bun = [(.5 + np.cos(k * GA_ + .4) * .275 * ((k + .5) / 15) ** .5, .5 + np.sin(k * GA_ + .4) * .275 * ((k + .5) / 15) ** .5, .07 + .075 * r.random(), r.random() * 6.28) for k in range(15)]
+        for i in range(430):
+            bx_, by_, br, a0 = bun[r.integers(0, 15)]
+            a, q = r.random() * 6.28, br * r.random() ** .6 * 1.25
+            x, y = bx_ + np.cos(a) * q, by_ + np.sin(a) * q
+            b = .79 + .24 * lum[int(np.clip(y, 0, .99) * 64), int(np.clip(x, 0, .99) * 64)] + (r.random() - .5) * .20
+            P.put(x, y, .060 * (.75 + .5 * r.random()), a0 + r.normal() * .9, small, b, (r.random() - .5) * .10)
+        return P.done()
+    if name == 'berry':                                                  # bunches like those of the rowan, on thin bare twigs
+        C_ = [(.5 + np.cos(k * GA_) * .36 * ((k + .4) / 13) ** .5, .5 + np.sin(k * GA_) * .36 * ((k + .4) / 13) ** .5) for k in range(13)]
+        for k, (x, y) in enumerate(C_):
+            L, a = np.hypot(x - .5, y - .5), np.arctan2(y - .5, x - .5)
+            P.put(.5, .5, max(L, .02), a, lambda X, Y: (ss(.040, .018, np.abs(Y + .10 * np.sin(X * 4))) * (X > 0) * (X < 1), Y * 0), .30, .05)
+        for k in range(9):
+            a = k * 2 * np.pi / 9 + r.normal() * .2
+            P.put(.5, .5, .44, a, lambda X, Y: (ss(.026, .010, np.abs(Y + .08 * np.sin(X * 5 + k))) * (X > 0) * (X < 1), Y * 0), .32, .05)
+        for x, y in reversed(C_):
+            for j in range(11):
+                a, d = j * GA_ + x * 9, .070 * ((10 - j + .3) / 11) ** .5
+                P.put(x + np.cos(a) * d, y + np.sin(a) * d * .9, .050 + .010 * r.random(), 0, berry, .66 + .10 * r.random() + .10 * (j / 11), (r.random() - .5) * .10)
         return P.done()
     if name not in ('needle', 'canola'):                                 # thin twigs hold the cluster together
         for k in range(7):
@@ -180,13 +301,17 @@ def lance2(X, Y):
     return ss(.015, -.015, np.abs(Y) - w) * (X > 0) * (X < 1), q * .12 + np.where(Y < 0, .07, -.05)
 
 
-if __name__ == '__main__':
+if __name__ == '__main__':                      # cards.py <out.png> [names]: with names only those pictures are painted again, the others stay
     from multiprocessing import Pool
+    todo = sys.argv[2:] or NAMES
     with Pool(4) as p:
-        L = p.starmap(cluster, [(n, 11 + i) for i, n in enumerate(NAMES)])
+        new = dict(zip(todo, p.starmap(cluster, [(n, 11 + NAMES.index(n)) for n in todo])))
+    old = np.asarray(Image.open(sys.argv[1]).convert('RGBA')) / 255. if len(sys.argv) > 2 else None
+    L = [new[n] if n in new else old[i * T:(i + 1) * T] for i, n in enumerate(NAMES)]          # new names belong at the end of NAMES
     A = (np.vstack(L) * 255 + .5).astype(np.uint8)
     Image.fromarray(A, 'RGBA').save(sys.argv[1])
     bg = np.array([.52, .66, .80])
-    sheet = np.hstack([l[..., :3] * [.62, .92, .42] * l[..., 3:] + bg * (1 - l[..., 3:]) for l in L])
+    tone = dict(fir=(.36, .62, .52), frost=(1.2, 1.24, 1.3), berry=(1.2, .30, .26), plume=(1.28, 1.20, 1.02))
+    sheet = np.hstack([l[..., :3] * tone.get(n, [.62, .92, .42]) * l[..., 3:] + bg * (1 - l[..., 3:]) for n, l in zip(NAMES, L)])
     Image.fromarray((np.clip(sheet, 0, 1) * 255).astype(np.uint8)).resize((280 * len(L), 280), Image.LANCZOS).save(sys.argv[1].replace('.png', '_sheet.png'))
     print([round(float(l[..., 3].mean()), 2) for l in L])

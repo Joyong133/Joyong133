@@ -108,6 +108,10 @@ g_night={
 "type": "float",
 "value": 0.0
 }
+g_aurora={
+"type": "float",
+"value": 0.0
+}
 g_sky_mid={
 "type": "color",
 "value": Color(0.55, 0.80, 0.95, 1)

@@ -96,12 +96,13 @@ func _plants(what: String):
 func _terrain():
 	var h := FileAccess.get_file_as_bytes(dir + "/h513.bin").to_float32_array()
 	var rim := FileAccess.get_file_as_bytes(dir + "/r513.bin").to_float32_array()          # metres inside the edge
+	var sink := FileAccess.get_file_as_bytes(dir + "/s513.bin").to_float32_array()
 	var root := Node3D.new(); root.name = "Terrain"
 	const C := 64
 	for cz in 8: for cx in 8:
 		var v := PackedVector3Array(); var any := false
 		for z in C + 1: for x in C + 1:
-			var i := (cz * C + z) * N + cx * C + x; var p := Vector3((cx * C + x) * G - 320.0, h[i], (cz * C + z) * G - 320.0)
+			var i := (cz * C + z) * N + cx * C + x; var p := Vector3((cx * C + x) * G - 320.0, h[i] - sink[i], (cz * C + z) * G - 320.0)
 			if rim[i] > 0.0: any = true
 			else:                          # what would stick out over the edge is pulled back to it
 				var r := Vector2(p.x, p.z).length(); var k := (r + rim[i]) / r; var fx := (p.x * k + 320.0) / G; var fz := (p.z * k + 320.0) / G; var ix := clampi(int(fx), 0, N - 2); var iz := clampi(int(fz), 0, N - 2); fx -= ix; fz -= iz; var q := iz * N + ix
@@ -155,4 +156,8 @@ func _sun():
 	im.convert(Image.FORMAT_RGB8); im.resize(512, 512, Image.INTERPOLATE_BILINEAR)
 	var d := im.get_data(); var o := PackedByteArray(); o.resize(512 * 512)
 	for i in o.size(): o[i] = d[i * 3]
+	if ResourceLoader.exists("res://src/lands/%s.gd" % to.get_base_dir().get_file()) and Land.make(to.get_base_dir().get_file()).cover > 0.0:          # where the snow is trodden away
+		var b := PackedByteArray(); b.resize(512 * 512)
+		for i in b.size(): b[i] = d[i * 3 + 2]
+		ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, b), to + "bare.res", ResourceSaver.FLAG_COMPRESS)
 	print("sunmap ", ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, o), to + "sunmap.res", ResourceSaver.FLAG_COMPRESS))

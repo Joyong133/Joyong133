@@ -1,8 +1,8 @@
 class_name Hero extends CharacterBody3D
 ## The character the player moves: walking, climbing, gliding, swimming and fighting. All companions share this body.
 
-enum {GROUND, AIR, GLIDE, CLIMB, SWIM, DASH, ATTACK, HURT, DEAD, MANTLE, BUSY}
-const NAMES := ["ground", "air", "glide", "climb", "swim", "dash", "attack", "hurt", "dead", "mantle", "busy"]
+enum {GROUND, AIR, GLIDE, CLIMB, SWIM, DASH, ATTACK, HURT, DEAD, MANTLE, BUSY, SLED}
+const NAMES := ["ground", "air", "glide", "climb", "swim", "dash", "attack", "hurt", "dead", "mantle", "busy", "sled"]
 const WALK := 1.9
 const RUN := 4.7
 const SPRINT := 7.4
@@ -131,11 +131,11 @@ func _pose() -> void: if model: model.rotation = Vector3(0, face, 0)
 
 func _state(s: int) -> void:
 	if s != state: _t = 0.0
-	if state == GLIDE and s != GLIDE: kite.visible = false
+	if state in [GLIDE, SLED] and s != state: kite.visible = false
 	if state == ATTACK and s != ATTACK and model:
 		if not model.visible: model.visible = true                # came up again, whatever ended the dive
 		if _flip: _flip = false; Gear.turn(model, false)
-	if s in [GROUND, SWIM, CLIMB, GLIDE]: _top = global_position.y
+	if s in [GROUND, SWIM, CLIMB, GLIDE, SLED]: _top = global_position.y
 	state = s; _bare()
 
 func _wish() -> Vector3:
@@ -167,7 +167,7 @@ func tick(dt: float) -> void:
 	if shield_t > 0.0:
 		shield_t -= dt
 		if shield_t <= 0.0: shield = 0.0; Fx.shield(self, false)
-	if _rest <= 0.0 and state in [GROUND, ATTACK, DASH, BUSY] and stam < stam_max: stam = minf(stam + 34.0 * dt, stam_max)
+	if _rest <= 0.0 and state in [GROUND, ATTACK, DASH, BUSY, SLED] and stam < stam_max: stam = minf(stam + 34.0 * dt, stam_max)
 	if _armed > 0.0:
 		_armed -= dt
 		if _armed <= 0.0: Gear.draw(model, false)
@@ -178,6 +178,7 @@ func tick(dt: float) -> void:
 		GROUND: _ground(dt)
 		AIR: _airborne(dt)
 		GLIDE: _glide(dt)
+		SLED: _sled(dt)
 		CLIMB: _climb(dt)
 		SWIM: _swim(dt)
 		DASH: _dash(dt)
@@ -237,13 +238,18 @@ func _ground(dt: float) -> void:
 	var top := WALK if L < 0.5 else RUN
 	if L > 0.55 and c.on("dash") and _t > 0.05 and stam > 0.0: top = SPRINT; spend(14.0 * dt)
 	if G.world.water(global_position.x, global_position.z) > global_position.y + 0.35: top *= 0.62
+	var grip := 1.0 if Frost.on == null or not Frost.on.slick(global_position) else 0.13
+	if top == SPRINT and Frost.on and is_on_floor() and Frost.on.snow(global_position) and get_floor_normal().dot(w.normalized()) > 0.13:
+		_run += dt
+		if _run > 0.28: _run = 0.0; ride(); return
+	else: _run = move_toward(_run, 0.0, dt)
 	if buffs.has("swift"): top *= 1.15
 	if L > 0.15:
 		_turn(w, 11.0, dt)
 		var v := w.normalized() * top
-		velocity.x = G.damp(velocity.x, v.x, 9.0, dt); velocity.z = G.damp(velocity.z, v.z, 9.0, dt)
+		velocity.x = G.damp(velocity.x, v.x, 9.0 * grip, dt); velocity.z = G.damp(velocity.z, v.z, 9.0 * grip, dt)
 	else:
-		velocity.x = G.damp(velocity.x, 0, 12.0, dt); velocity.z = G.damp(velocity.z, 0, 12.0, dt)
+		velocity.x = G.damp(velocity.x, 0, 12.0 * grip * grip, dt); velocity.z = G.damp(velocity.z, 0, 12.0 * grip * grip, dt)
 	velocity.y = -2.0 if is_on_floor() else velocity.y - GRAV * dt
 	_walk(dt)
 	var sp := Vector2(velocity.x, velocity.z).length()
@@ -284,7 +290,8 @@ func _steps(sp: float, dt: float) -> void:
 		var wl := G.world.water(global_position.x, global_position.z)
 		if wl > global_position.y: Fx.splash(Vector3(global_position.x, wl, global_position.z), 0.4); Sfx.play("splash_s", global_position, -8.0)
 		else:
-			Sfx.play("step", global_position, -14.0 if sp < 2.5 else -9.0)
+			var white := Frost.on and Frost.on.snow(global_position); Sfx.play("crunch" if white else "step", global_position, -14.0 if sp < 2.5 else -9.0)
+			if white: _side = -_side; Frost.on.mark(global_position + Vector3(cos(face), 0, -sin(face)) * 0.085 * _side, face, 0, _side, Vector2(0.14, 0.30))
 			if sp > 6.0: Fx.dust(global_position, 0.5)
 
 func _jump(k := 1.0) -> void:
@@ -360,10 +367,56 @@ func _glide(dt: float) -> void:
 	var d := w.signed_angle_to(f, Vector3.UP) if w.length() > 0.2 else 0.0
 	_slope = G.damp(_slope, clampf(d, -0.8, 0.8), 3.0, dt)
 	_top = global_position.y
-	if is_on_floor(): _state(GROUND); model.play("land", 0.1); return
+	if is_on_floor():
+		if Frost.on and G.ctl.on("dash") and w.length() > 0.5 and Frost.on.snow(global_position): ride(); return
+		_state(GROUND); model.play("land", 0.1); return
 	if G.ctl.hit("jump") and _t > 0.3: _state(AIR); _air = 0.3; model.play("fall", 0.2); return
 	if _t > 0.4: _try_climb(w, dt)
 	_try_swim()
+
+# ------------------------------------------------------------------ on the snow
+var _run := 0.0                   # how long he has been running downhill
+var _side := 1.0
+var _sl := Vector3.ZERO           # speed over the snow, level
+var _trail := 0.0
+var _n := Vector3.UP
+func ride(push := 6.0) -> void:
+	## the kite goes under the feet and becomes a sled
+	_sl = Vector3(velocity.x, 0, velocity.z); if _sl.length() < push: _sl = fwd() * push
+	_state(SLED); _mv = {}; _air = 0.0; _trail = 0.0; _n = get_floor_normal() if is_on_floor() else Vector3.UP; kite.visible = true; _armed = 0.0; Gear.draw(model, false); model.play("rope", 0.15, 0.0, 0.40, true); Sfx.play("kite", global_position); Fx.dust(global_position, 1.2); G.note.emit("sled", null)
+
+func _sled(dt: float) -> void:
+	var w := _wish(); var sp := _sl.length(); var d := _sl / maxf(sp, 0.01); var fl := is_on_floor(); var white := Frost.on and (Frost.on.snow(global_position) or Frost.on.slick(global_position))
+	if fl:
+		_air = 0.0; var n := get_floor_normal(); _sl += Vector3(n.x, 0, n.z) * GRAV * 0.92 * dt; _sl -= d * minf((0.35 + 0.021 * sp * sp if white else 7.0) * dt, sp)
+		if w.length() > 0.2:
+			var a := clampf(d.signed_angle_to(w, Vector3.UP), -1.2, 1.2); _sl = _sl.rotated(Vector3.UP, a * maxf(2.3 - sp * 0.06, 0.9) * dt)
+			if sp < 5.0: _sl += w * 4.0 * dt
+			if d.dot(w) < -0.4: _sl *= exp(-1.3 * dt)
+		velocity = Vector3(_sl.x, -(_sl.x * n.x + _sl.z * n.z) / maxf(n.y, 0.3) - 1.5, _sl.z); _top = global_position.y
+		if G.ctl.hit("jump"): velocity.y = maxf(velocity.y, 0.0) + 5.6; _air = 0.05; floor_snap_length = 0.0; Sfx.play("jump", global_position, -6.0); Fx.dust(global_position, 1.0)
+	else:
+		_air += dt; velocity = Vector3(_sl.x, maxf(velocity.y - GRAV * dt, -24.0), _sl.z)
+		if w.length() > 0.2: _sl = _sl.rotated(Vector3.UP, clampf(d.signed_angle_to(w, Vector3.UP), -1.0, 1.0) * 0.9 * dt)
+		if G.ctl.hit("jump") and _air > 0.18 and stam > 2.0 and global_position.y - _floor_y() > 1.2: floor_snap_length = 0.42; _open_kite(); velocity.x = _sl.x; velocity.z = _sl.z; return
+	var was := fl; move_and_slide(); floor_snap_length = 0.0 if not fl and velocity.y > 0.0 else 0.22
+	if is_on_floor() and not was: Fx.dust(global_position, 1.5); Sfx.play("land", global_position, -6.0); G.rumble("both", 0.4, 0.08)
+	_turn(_sl, 9.0, dt); _n = _n.slerp(get_floor_normal() if is_on_floor() else Vector3(-_sl.x * 0.02, 1.0, -_sl.z * 0.02).normalized(), 1.0 - exp(-9.0 * dt)).normalized(); _slope = G.damp(_slope, clampf(d.signed_angle_to(w, Vector3.UP), -0.7, 0.7) if w.length() > 0.2 and sp > 2.0 else 0.0, 5.0, dt)
+	if is_on_floor():
+		_trail += sp * dt; Sfx.amb("slide", clampf(sp / 13.0, 0.0, 1.0))
+		if _trail > 0.42:
+			_trail = 0.0; var r := Vector3(cos(face), 0, -sin(face)); for q: float in [-0.24, 0.24]: Frost.on.mark(global_position + r * q, face, 1, 1.0, Vector2(0.11, 0.56)) if Frost.on else null
+			if sp > 4.0: for q: float in [-0.7, 0.7]: Fx.motes(global_position + r * q + d * 0.3 + Vector3(0, 0.05, 0), Color(0.96, 0.98, 1.0, 0.9), 0, 0.34, 0.020 + 0.0007 * sp, 0.30 + 0.024 * sp, 0.30, "up", false)        # flecks at both edges, no cloud: the viewer rides right behind
+	if is_on_wall():
+		var wn := get_wall_normal(); var into := -_sl.dot(wn)
+		if into > sp * 0.45 and sp > 2.0:
+			Fx.dust(global_position, 1.6); Sfx.play("land", global_position); G.rumble("both", 0.6, 0.12); _sl += wn * into * 1.25; _sl *= 0.45
+			if into > 9.0: _off(); damage(max_hp() * 0.05, null, "heavy"); return
+	if G.ctl.hit("dash") and _t > 0.3 or (is_on_floor() and sp < 1.7 and _t > 0.7): _off(); return
+	_try_swim()
+	if state != SLED: floor_snap_length = 0.42
+
+func _off() -> void: floor_snap_length = 0.42; velocity = Vector3(_sl.x, -1.0, _sl.z) * 0.6; _state(GROUND if is_on_floor() else AIR); _air = 0.0; _run = -0.6; model.play("idle", 0.2); Fx.dust(global_position, 1.0)
 
 # ------------------------------------------------------------------ climbing
 func _try_climb(w: Vector3, dt: float) -> void:
@@ -596,6 +649,7 @@ func heal(x: float, all := false) -> void:
 
 func eat() -> void:
 	if G.st.food <= 0 or not alive() or hp[cur] >= max_hp(): return
+	if Frost.on: Frost.on.thaw(35.0)
 	G.st.food -= 1; heal(max_hp() * 0.45, true); Fx.heal(self); Sfx.play("eat", global_position); G.note.emit("food", G.st.food)
 
 func at_ease() -> void:
@@ -657,8 +711,13 @@ func _tilt(dt: float) -> void:
 		model.rotation = Vector3(-0.22 - velocity.y * 0.012, face, _slope * 0.55)
 		var l := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("LeftHand")); var r := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("RightHand"))
 		kite.global_transform = Transform3D(Basis(Vector3.UP, face) * Basis(Vector3.RIGHT, -0.10 + 0.03 * sin(_t * 3.0)) * Basis(Vector3.BACK, _slope * 0.5), (l.origin + r.origin) * 0.5)
+	elif state == SLED:
+		var b := Basis(Quaternion(Vector3.UP, _n)) * Basis(Vector3.UP, face); model.basis = (b * Basis(Vector3.BACK, _slope * 0.45) * Basis(Vector3.RIGHT, -0.10)).scaled(Vector3.ONE * info().scale); _lift = 0.05 + 0.03 * sin(_t * 9.0) * clampf(_sl.length() / 10.0, 0.0, 1.0)
+		if model.look: model.look.on = true; model.look.target = global_position + _sl * 2.0 + Vector3(0, 1.3, 0)
+		kite.global_transform = Transform3D(b * Basis(Vector3.BACK, _slope * 0.30) * Basis(Vector3.RIGHT, -0.20), global_position + _n * 0.13) * Transform3D(Basis(), Vector3(0, -0.93, 0.24))          # the sail lies on the snow, its lines under it
 	else: _slope = 0.0
-	if state != SWIM and _deep.is_empty(): _lift = 0.0
+	if state != SLED and model.look and model.look.on and not G.paused and _slope == 0.0: model.look.on = false
+	if state not in [SWIM, SLED] and _deep.is_empty(): _lift = 0.0
 	model.position.y = _lift
 	if state == CLIMB: model.rotation = Vector3(clampf(-_cn.y * 0.9, -0.6, 0.3), face, 0)
 	if _pitch != 0.0: model.rotation = Vector3(_pitch, face, 0)

@@ -14,7 +14,7 @@ import flora as F
 import terrain
 import layout as L
 from place import World
-from export import Scene, light, finish, finish_cards
+from export import Scene, light, sky, finish, finish_cards
 from pack import Pack
 
 WORK, OUT = sys.argv[2], sys.argv[3]
@@ -56,6 +56,10 @@ def shade_chunk(a):
     """light one group of static corners"""
     v, n, rays, dist = a
     return light(v, n, SC, rays, dist, 5, bias=.03, spread=.03)
+
+
+def open_chunk(a):
+    return sky(*a, SC)
 
 
 def terrain_rows(a):
@@ -187,6 +191,10 @@ if __name__ == '__main__':
     with cx.Pool(4) as p:
         o = p.map(shade_chunk, [(S['v'][i:j], S['n'][i:j], 8 if FAST else 20, 2.6) for i, j in rng], chunksize=1)
     vis, ao = np.concatenate([a for a, b in o]), np.concatenate([b for a, b in o])
+    if getattr(L, 'COVER', False):                     # snow lies where the sky is open: kept as a negative wind weight
+        with cx.Pool(4) as p:
+            k = np.concatenate(p.map(open_chunk, [(S['v'][i:j], S['n'][i:j]) for i, j in rng], chunksize=1))
+        S['w'] = np.where(S['w'] > .01, S['w'], -k)
     log('static lit', len(vis) // 3, 'tris')
     P = Pack(WORK)
     tier = np.where(S['r'] > 1.5, 0, np.where(S['r'] > .45, 1, 2))
@@ -307,6 +315,7 @@ if __name__ == '__main__':
     # terrain grid for meshes and collision
     H.astype('f4').tofile(f'{WORK}/h513.bin')
     R.astype('f4').tofile(f'{WORK}/r513.bin')
+    (W.at('ice', X, Z) * 1.2 if 'ice' in W.g else H * 0).astype('f4').tofile(f'{WORK}/s513.bin')          # under ice the picture of the ground lies deeper than the ground one stands on
     names = sorted({(k, v) for k, v, *_ in inst})
     crown = {}                                          # where the leaves are: middle, half height, radius
     for k in FAR + ['giant']:

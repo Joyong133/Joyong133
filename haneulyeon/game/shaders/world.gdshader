@@ -1,13 +1,15 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
-// Everything static: buildings, props, trees, rocks. UV2.x = texture layer (+.5 = glows), UV2.y = wind weight, COLOR = tint / 1.25, COLOR.a = baked sun visibility
+// Everything static: buildings, props, trees, rocks. UV2.x = texture layer (+.5 = glows), UV2.y = wind weight, or below zero how open the sky is above, COLOR = tint / 1.25, COLOR.a = baked sun visibility
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float wind = 1.0;
+uniform float cover = 0.0;       // snow on everything that faces an open sky
 varying vec3 wn;
 varying vec3 wp;
 varying flat float layer;
 varying float glow;
+varying float open_sky;
 
 void vertex() {
 	layer = floor(UV2.x + 0.01);
@@ -17,14 +19,21 @@ void vertex() {
 	float g = g_time * 1.25 + dot(w.xz, vec2(0.10, 0.07));
 	float gust = 0.55 + 0.45 * sin(g * 0.37 + w.x * 0.02);
 	vec3 off = vec3(sin(g + w.y * 0.35) + 0.45 * sin(g * 2.7 + w.z * 1.3), 0.30 * sin(g * 2.1 + w.x * 1.7), 0.7 * cos(g * 0.83 + w.y * 0.3) + 0.35 * sin(g * 3.1 + w.x * 1.1));
-	w += off * UV2.y * gust * 0.16 * wind;
+	w += off * max(UV2.y, 0.0) * gust * 0.16 * wind;
+	open_sky = max(-UV2.y, 0.0) * cover;
 	wp = w;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
 
 void fragment() {
-	vec3 a = texture(tex, vec3(UV, layer)).rgb * COLOR.rgb * 1.25;
+	vec3 t = texture(tex, vec3(UV, layer)).rgb;
+	vec3 a = t * COLOR.rgb * 1.25;
 	vec3 n = normalize(wn);
+	if (open_sky > 0.05) {
+		float q = texture(tex, vec3(wp.xz * 0.31 + wp.y * 0.07, 24.0)).r;                       // it gathers where the stone is flat and stands out
+		float s = smoothstep(0.50, 0.64, n.y * open_sky * 0.92 + (dot(t, vec3(0.34)) - 0.55) * 0.22 + (q - 0.5) * 0.50);
+		a = mix(a, vec3(0.93, 0.95, 1.0) * (0.80 + 0.36 * q) * mix(vec3(0.80, 0.84, 0.95), vec3(1.0), dot(COLOR.rgb, vec3(0.42)) + 0.25), s * (1.0 - glow));
+	}
 	float ndl = dot(n, g_sun_dir);
 	float lit = smoothstep(-0.06, 0.16, ndl) * smoothstep(0.25, 0.75, COLOR.a);
 	float half_l = ndl * 0.5 + 0.5;

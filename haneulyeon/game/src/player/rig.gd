@@ -117,9 +117,9 @@ func follow(hero: Hero, dt: float) -> void:
 	if G.vr:                                      # a viewer who has walked off is let through, slowly pulled along otherwise
 		var o := cam.position - _base; o.y = 0.0
 		if o.length() > 0.7: _base += o.normalized() * (o.length() - 0.7)
-	dist = G.opt.dist * (1.5 if hero.state == Hero.GLIDE else 1.0)
+	dist = G.opt.dist * (1.5 if hero.state == Hero.GLIDE else 1.3 if hero.state == Hero.SLED else 1.0)
 	var t := hero.global_position
-	var k := 30.0 if first else 14.0 if hero.state in [Hero.GLIDE, Hero.DASH] else 9.0
+	var k := 30.0 if first else 14.0 if hero.state in [Hero.GLIDE, Hero.DASH, Hero.SLED] else 9.0
 	_p.x = t.x; _p.z = t.z                       # sideways the rig is locked to the hero: no swimming horizon
 	_p.y = G.damp(_p.y, t.y, k if absf(_p.y - t.y) < 1.2 else 22.0, dt)
 	_place(_p, dt, false)

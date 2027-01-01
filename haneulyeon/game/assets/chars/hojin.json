@@ -1,0 +1,148 @@
+{
+"name": "hojin",
+"shine": "#aebfe4",
+"springs": [
+{
+"name": "scarf0",
+"root": "scarf0_0",
+"end": "scarf0_4",
+"stiffness": 0.42,
+"drag": 0.34,
+"gravity": 0.5,
+"collide": "back"
+},
+{
+"name": "scarf1",
+"root": "scarf1_0",
+"end": "scarf1_4",
+"stiffness": 0.42,
+"drag": 0.34,
+"gravity": 0.5,
+"collide": "back"
+},
+{
+"name": "claw",
+"root": "claw_0",
+"end": "claw_3",
+"stiffness": 0.55,
+"drag": 0.4,
+"gravity": 0.9,
+"collide": "legs"
+},
+{
+"name": "horn",
+"root": "horn_0",
+"end": "horn_3",
+"stiffness": 0.7,
+"drag": 0.45,
+"gravity": 0.9,
+"collide": "legs",
+"radius": 0.03
+},
+{
+"name": "panFR0",
+"root": "panFR0_0",
+"end": "panFR0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panFR1",
+"root": "panFR1_0",
+"end": "panFR1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panFL0",
+"root": "panFL0_0",
+"end": "panFL0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panFL1",
+"root": "panFL1_0",
+"end": "panFL1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panBR0",
+"root": "panBR0_0",
+"end": "panBR0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panBR1",
+"root": "panBR1_0",
+"end": "panBR1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panBL0",
+"root": "panBL0_0",
+"end": "panBL0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "panBL1",
+"root": "panBL1_0",
+"end": "panBL1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "pony",
+"root": "pony_0",
+"end": "pony_4",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.6,
+"collide": "back"
+},
+{
+"name": "tuft",
+"root": "tuft_0",
+"end": "tuft_4",
+"stiffness": 0.55,
+"drag": 0.35,
+"gravity": 0.6
+},
+{
+"name": "beads",
+"root": "beads_0",
+"end": "beads_3",
+"stiffness": 0.5,
+"drag": 0.35,
+"gravity": 0.9
+}
+]
+}

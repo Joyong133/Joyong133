@@ -14,6 +14,7 @@ var dives: Array[Dive] = []
 var raft: Raft
 var life: Wildlife
 var plume: Plume
+var frost: Frost
 
 func build() -> void:
 	var w := G.world; var m := w.marks; var L := G.land
@@ -34,6 +35,7 @@ func build() -> void:
 	for i in m.get("dive", []).size(): var p: Array = m.dive[i]; var q := Dive.new(); add_child(q); q.setup(i, Vector3(p[0], p[1], p[2])); dives.append(q)
 	if m.spot.has("raft") and G.world.moving.has("raft"): raft = Raft.new(); add_child(raft); raft.setup(m.spot.raft, L.ferry)
 	if L.gulls.size() or L.dolphins: life = Wildlife.new(); add_child(life); life.build(L.gulls, L.dolphins)
+	if L.cold: frost = Frost.new(); add_child(frost); frost.build()
 	if L.plume.size(): plume = Plume.new(); add_child(plume); plume.setup(L.plume[0], L.plume[1], L.plume[2])
 	var n: Dictionary = m.npc
 	for k: String in L.folk: person(k, Vector3(n[k][0], n[k][1], n[k][2]), deg_to_rad(n[k][3] + 180.0))
@@ -78,6 +80,7 @@ func tick(dt: float) -> void:
 	for p in dives: p.tick(dt)
 	if raft: raft.tick(dt)
 	if life: life.tick(dt)
+	if frost: frost.tick(dt)
 	var e := G.hero.global_position
 	for p in picks: p.visible = p.global_position.distance_squared_to(e) < 2100.0
 	for c in chests: c.visible = c.global_position.distance_squared_to(e) < 3900.0

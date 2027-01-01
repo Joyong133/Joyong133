@@ -29,21 +29,22 @@ void fragment() {
 	float s6 = pow(clamp(sd * 0.5 + 0.5, 0.0, 1.0), 6.0);
 	vec3 fogc = mix(g_fog_col.rgb, g_fog_sun.rgb, s6);
 	col = mix(col, fogc, hz * 0.9);
-	if (g_night > 0.05) {
+	float open = g_sky_top.a;                      // 0 in a snowstorm: neither stars nor sun
+	if (g_night * open > 0.05) {
 		vec2 q = vec2(az * 220.0 * max(cos(radians(el)), 0.12), el * 0.62);
 		vec2 c = floor(q); vec2 f = fract(q) - 0.5;
 		float r = hash(c);
 		vec2 o = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.6 - 0.3;
 		float tw = 0.65 + 0.35 * sin(g_time * (1.0 + r * 3.0) + r * 40.0);
-		col += vec3(0.85, 0.92, 1.0) * smoothstep(0.10 * r + 0.02, 0.0, length(f - o)) * step(0.72, r) * tw * g_night * clamp(el * 0.06, 0.0, 1.0);
+		col += vec3(0.85, 0.92, 1.0) * smoothstep(0.10 * r + 0.02, 0.0, length(f - o)) * step(0.72, r) * tw * g_night * open * clamp(el * 0.06, 0.0, 1.0);
 	}
 	float disc = smoothstep(0.99930, 0.99950, sd);
-	col += g_sun_col.rgb * (pow(max(sd, 0.0), 90.0) * 0.35 + pow(max(sd, 0.0), 900.0) * 0.5) * mix(1.0, 0.4, g_night);
-	col = mix(col, mix(vec3(1.0, 0.99, 0.94), vec3(0.93, 0.96, 1.0), g_night), disc);
+	col += g_sun_col.rgb * (pow(max(sd, 0.0), 90.0) * 0.35 + pow(max(sd, 0.0), 900.0) * 0.5) * mix(1.0, 0.4, g_night) * open;
+	col = mix(col, mix(vec3(1.0, 0.99, 0.94), vec3(0.93, 0.96, 1.0), g_night), disc * open);
 	vec2 uv = vec2(az + g_time * 0.00022, 1.0 - (el + 6.0) / 72.0);
 	vec2 da = vec2(dFdx(az), dFdy(az)); da -= round(da);      // no seam where the angle wraps
 	vec4 c = textureGrad(clouds, uv, vec2(da.x, dFdx(uv.y)), vec2(da.y, dFdy(uv.y)));
-	float in_ = step(-6.0, el) * step(el, 66.0);
+	float in_ = step(-6.0, el) * step(el, 66.0) * mix(0.25, 1.0, open);
 	col = mix(col, g_cloud_a.rgb, c.b * 0.55 * in_);
 	vec3 cc = mix(g_cloud_b.rgb, g_cloud_a.rgb, c.r);
 	cc += g_sun_col.rgb * 0.10 * s6 * c.r;

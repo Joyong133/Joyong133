@@ -3,12 +3,12 @@ import sys, time
 import glob, importlib, os
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path += glob.glob(here + '/lands/*/')
-import arch, flora, grove
+import arch, flora, grove, winter
 from kit import *
 import extra, harbour
 from export import *
 own = [importlib.import_module(os.path.basename(q)[:-3]) for q in glob.glob(here + '/lands/*/*_kit.py')]
-env = {**{k: getattr(m, k) for m in own + [grove] for k in dir(m)}, **{k: getattr(harbour, k) for k in dir(harbour)}, **{k: getattr(extra, k) for k in dir(extra)}, **{k: getattr(arch, k) for k in dir(arch)}, **{k: getattr(flora, k) for k in dir(flora)}}
+env = {**{k: getattr(m, k) for m in own + [grove, winter] for k in dir(m)}, **{k: getattr(harbour, k) for k in dir(harbour)}, **{k: getattr(extra, k) for k in dir(extra)}, **{k: getattr(arch, k) for k in dir(arch)}, **{k: getattr(flora, k) for k in dir(flora)}}
 env['L'] = lambda K, y: (lambda o: (o.merge(K, T(0, y, 0)), o)[1])(Kit())          # L(piece,height): hang it in the air
 out = {}
 for a in sys.argv[2:]:

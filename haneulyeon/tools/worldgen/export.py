@@ -67,6 +67,19 @@ def light(v, n, scene, ao_rays=20, ao_dist=2.5, sun_rays=4, bias=.02, spread=.03
     return vis[inv], (1 - occ)[inv]
 
 
+def sky(v, n, scene, rays=6, spread=.30):
+    """per corner: how much of the sky straight above is open (1) or roofed (0)"""
+    i, inv = unique_pts(v, n)
+    p, nn = v[i], n[i]
+    k = np.flatnonzero(nn[:, 1] > .15)
+    out = np.zeros(len(p))
+    o = p[k] + nn[k] * .03 + [0, .03, 0]
+    r = np.random.default_rng(3)
+    for _ in range(rays):
+        out[k] += ~scene.hit(o, nz(np.array([0., 1., 0.]) + r.normal(size=o.shape) * spread * [1, 0, 1]))
+    return (out / rays)[inv]
+
+
 def finish(s, vis=None, ao=None):
     """soup dict -> attribute arrays, indexed"""
     k = s['c'][:, 0] >= 0
@@ -90,7 +103,7 @@ def finish(s, vis=None, ao=None):
     return out
 
 
-TURN = {100, 101, 102, 103, 104, 107, 108, 109, 111}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
+TURN = {100, 101, 102, 103, 104, 107, 108, 109, 111, 113, 114}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
 
 
 def finish_cards(s, vis, ao):

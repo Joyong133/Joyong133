@@ -12,6 +12,8 @@ uniform vec3 layers = vec3(16.0, 17.0, 8.0);      // growth, earth, rock
 uniform vec2 beach = vec2(17.0, -1000.0);          // the bare ground below this height (y) shows another layer (x): sand at the sea
 uniform vec2 strata = vec2(0.0, 0.2);               // layers on rock faces: strength, how many per metre
 uniform float glint = 0.0;                        // snow and sand sparkle
+uniform float crisp = 1.5;                         // how clearly the growth layer shows close by
+uniform float ledge = 0.0;                         // snow that lies on the layers of steep rock; walls of ice where the stone is blue
 varying vec3 wp;
 varying vec3 soil;
 varying vec3 stone;
@@ -35,7 +37,7 @@ void fragment() {
 	vec3 a = texture(t_col, uv).rgb;
 	float g = mix(texture(tex, vec3(wp.xz * 0.30, layers.x)).r, 0.5, smoothstep(0.68, 0.48, n.y));       // seen from above a steep face would be smeared: there the rock's own marks shape the growth
 	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
-	a *= mix(1.0, g * 1.5 + 0.25, near) * (0.86 + broad * 0.28);
+	a *= mix(1.0, g * crisp + 1.0 - crisp * 0.5, near) * (0.86 + broad * 0.28);
 	float w = mix(0.30, 0.07, near);
 	float bare = smoothstep(0.5 - w, 0.5 + w, li.b + (0.5 - g) * 0.85 * near);
 	if (bare > 0.004) {
@@ -48,34 +50,54 @@ void fragment() {
 	if (nr.b > 0.02) {
 		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
 		float top = smoothstep(0.72, 0.88, n.y); float fine = near > 0.35 ? smoothstep(0.35, 0.85, near) : 0.0;      // fine: close by, the same chisel marks once more in small
-		vec3 r = vec3(0.0);
+		vec3 r = vec3(0.0); float lz = layers.z; float icy = 0.0; vec3 stn = stone; float band = 0.0;
+		if (ledge > 0.0) {
+			stn = texture(t_soil, vec2(uv.x * 0.5 + 0.5, uv.y)).rgb;
+			icy = smoothstep(0.17, 0.23, stn.b - stn.r + (g - 0.5) * 0.30 + 0.025 * sin(wp.y * 0.9 + 2.0 * sin(wp.x * 0.31 + wp.z * 0.27)));
+			if (icy > 0.5) lz = 25.0;
+			band = wp.y * strata.y + 0.75 * sin(wp.x * 0.061 + 1.7 * sin(wp.z * 0.043)) + 0.55 * sin(wp.z * 0.083 + 1.3 * sin(wp.x * 0.057)) + 0.16 * sin(wp.x * 0.33 + wp.z * 0.29);
+		}
 		if (top < 1.0) {
-			r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), layers.z)).rgb * k.y;
+			r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), lz)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), lz)).rgb * k.y;
 			if (fine > 0.0) r *= mix(vec3(1.0), 0.42 + 1.02 * (texture(tex, vec3(wp.zy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.y), fine);
+			if (ledge > 0.0) {         // a great wall shows great marks: the same strokes four times as large take over with distance
+				vec3 m = texture(tex, vec3(wp.zy * vec2(0.029, -0.033) + 0.21, lz)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.029, -0.033) + 0.21, lz)).rgb * k.y;
+				r = mix(r * (0.62 + 0.80 * dot(m, vec3(0.34))), m, 0.72 * smoothstep(24.0, 120.0, dist));
+			}
 			if (strata.x > 0.0) {      // old flows lie on each other
-				float q = wp.y * strata.y + broad * 1.9; float i = floor(q); float b = q - i;
-				vec3 tone = mix(vec3(1.16, 0.95, 0.84), vec3(0.84, 0.94, 1.06), fract(sin(i * 78.2) * 43.7)) * (0.72 + 0.56 * fract(sin(i * 12.99) * 437.58)) * mix(0.58, 1.0, smoothstep(0.0, 0.09, b) * smoothstep(1.0, 0.84, b));
-				r *= mix(vec3(1.0), tone, strata.x);
+				float q = ledge > 0.0 ? band : wp.y * strata.y + broad * 1.9; float i = floor(q); float b = q - i;
+				vec3 tone = mix(ledge > 0.0 ? vec3(1.06, 1.0, 0.98) : vec3(1.16, 0.95, 0.84), vec3(0.84, 0.94, 1.06), fract(sin(i * 78.2) * 43.7)) * (0.72 + 0.56 * fract(sin(i * 12.99) * 437.58)) * mix(0.58, 1.0, smoothstep(0.0, 0.09, b) * smoothstep(1.0, 0.84, b));
+				r *= mix(vec3(1.0), tone, strata.x * (1.0 - icy));
 			}
 			r *= 1.0 - top;
 		}
 		if (top > 0.0) {
-			vec3 q = texture(tex, vec3(wp.xz * 0.11, layers.z)).rgb;
+			vec3 q = texture(tex, vec3(wp.xz * 0.11, lz)).rgb;
 			if (fine > 0.0) q *= mix(vec3(1.0), 0.42 + 1.02 * texture(tex, vec3(wp.zx * 0.41 + 0.37, layers.z)).rgb, fine);
 			r += q * top;
 		}
 		float h = dot(r, vec3(0.34)) - 0.50;
 		float rk = smoothstep(0.5 - w * 1.4, 0.5 + w * 1.4, nr.b + (h * 1.3 + (0.5 - g) * 0.5) * mix(0.35, 1.0, near));
-		a = mix(a, stone * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk);
+		if (ledge > 0.0) {             // snow on the step of every layer, torn open where the wind gets in
+			float q = fract(band) + h * 0.85;
+			float gap = 0.5 + 0.5 * sin(wp.x * 0.117 + wp.y * 0.21 + 1.6 * sin(wp.z * 0.071)) * sin(wp.z * 0.131 - wp.y * 0.13 + 1.9 * sin(wp.x * 0.053));
+			rk *= 1.0 - ledge * (1.0 - icy * 0.7) * (1.0 - top) * smoothstep(0.50, 0.34, q + gap * 0.55) * smoothstep(0.02, 0.30, n.y + gap * 0.2 - 0.1);
+		}
+		stn = mix(stn, stn * 0.58 + 0.16, icy);
+		a = mix(a, stn * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk);
 	}
 	float ndl = dot(n, g_sun_dir);
 	float lit = smoothstep(0.02, 0.30, ndl) * smoothstep(0.34, 0.66, li.r);
 	vec3 shade = g_shade_col.rgb * mix(0.82, 1.04, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.30 + 0.30 * n.y);
 	vec3 as = mix(a, a * a * 1.5, 0.30) * mix(vec3(0.62, 0.60, 0.76), vec3(1.0), li.g);
-	vec3 col = mix(as * shade, a * g_sun_col.rgb * mix(0.93, 1.07, smoothstep(0.2, 0.95, ndl)) * mix(0.86, 1.0, li.g), lit);
+	vec3 sun = g_sun_col.rgb;
+	if (ledge > 0.0) sun = mix(sun, dot(sun, vec3(0.30, 0.50, 0.20)) * vec3(0.96, 1.0, 1.05), 0.85 * smoothstep(0.10, 0.42, a.b - a.r));      // ice stays blue in a yellow light
+	vec3 col = mix(as * shade, a * sun * mix(0.93, 1.07, smoothstep(0.2, 0.95, ndl)) * mix(0.86, 1.0, li.g), lit);
 	if (glint > 0.0) {
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
-		col += g_sun_col.rgb * glint * near * lit * smoothstep(0.90, 0.99, fract(g * 7.0 + dot(v, vec3(3.1, 5.3, 2.7)))) * (1.0 - bare) * 0.5;
+		vec2 c = floor(wp.xz * 9.0); vec2 r = fract(sin(vec2(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)))) * 4375.85);          // one grain in every cell, a few of them turned to the eye
+		float on = smoothstep(0.965, 1.0, fract(r.x + dot(v, vec3(2.1, 3.3, 1.7)))) * smoothstep(0.34, 0.0, length(fract(wp.xz * 9.0) - 0.25 - 0.5 * r));
+		col += g_sun_col.rgb * glint * lit * on * smoothstep(0.55, 0.95, near) * (1.0 - bare) * (1.0 - smoothstep(0.1, 0.5, nr.b)) * 1.1;
 	}
 	col += a * fx_light(wp, n) * 1.5;
 	ALBEDO = toon_fog(col, wp, CAMERA_POSITION_WORLD);

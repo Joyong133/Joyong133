@@ -70,7 +70,7 @@ def leaves(K, P, D, Nn, size, pal, shape, seed, wind=.5, shade=None, tip=.16, ro
     K.add((v.reshape(-1, 3), f), layer, c.reshape(-1, 3), 180, uv=uv, n=nn, wind=np.repeat(np.broadcast_to(np.asarray(wind, float), (n,)), k) * np.tile(.6 + .4 * q[:, 0], n), coll=False)
 
 
-CARD = dict(leaf=100, fan=101, star=102, needle=103, blossom=104, bamboo=105, willow=106, birch=107, canola=108, camellia=109, palm=110, glow=111)     # layers 100+: cut-out cards from cards.py
+CARD = dict(leaf=100, fan=101, star=102, needle=103, blossom=104, bamboo=105, willow=106, birch=107, canola=108, camellia=109, palm=110, glow=111, fir=112, frost=113, berry=114, plume=115)     # layers 100+: cut-out cards from cards.py
 
 
 def cards(K, P, Nn, size, pal, kind, seed, wind=.5, shade=None, tilt=.30, dome=.10, flat=None, aspect=1., spin=np.pi, cen=None, field=None):
@@ -115,8 +115,8 @@ def area(shape):
     return sum(x(q[b] - q[a], q[c] - q[a]) for a, b, c in tri)
 
 
-def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, wind=.5, top=.20, cs=0, up_=.25, csc=.80, cull=True, layer=WHITE, card=None, cd=1., flat=None, puff=.60):
-    """blobs: (centre, radii). dark core plus a shell of leaf clumps with the given coverage"""
+def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, wind=.5, top=.20, cs=0, up_=.25, csc=.80, cull=True, layer=WHITE, card=None, cd=1., flat=None, puff=.60, bald=None):
+    """blobs: (centre, radii). dark core plus a shell of leaf clumps with the given coverage. bald: no clumps where the surface looks up more than this (snow lies there)"""
     r = np.random.default_rng(seed)
     C = np.array([b[0] for b in blobs], float)
     RR = np.array([np.broadcast_to(np.asarray(b[1], float), (3,)) for b in blobs])
@@ -161,6 +161,8 @@ def foliage(K, blobs, size, cov, pal, core, shape='sprig', seed=0, centre=None, 
             d = nz(d + r.normal(size=d.shape) * .16)
             P = c + d * rad * (.86 + .20 * r.random((n, 1)))
             ok = ~inside(P + d * sz * .10, i, .84) if cull else np.ones(n, bool)
+            if bald is not None:
+                ok &= d[:, 1] < bald
             d, P = d[ok], P[ok]
             cards(K, P, nz(d / rad), sz, pal, card, seed * 31 + i, wind, tilt=.05, dome=0., flat=flat, field=field)
             continue

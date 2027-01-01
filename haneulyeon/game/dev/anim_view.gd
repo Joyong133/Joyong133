@@ -9,6 +9,7 @@ func _ready():
 	var cs := a[0].split("+")
 	var c := CharModel.make(cs[0]); add_child(c)
 	for i in range(1, cs.size()):
+		if cs[i] in ["gear", "rest"]: Gear.dress(c, cs[0]); Gear.draw(c, cs[i] == "gear"); continue
 		var w := cs[i].split(":"); c.hold(w[0], w.size() > 1)
 	c.set_shadow(Vector3.ZERO, Vector3.UP)
 	var ground := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(4, 4); ground.mesh = pm

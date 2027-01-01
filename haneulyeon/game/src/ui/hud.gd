@@ -34,6 +34,9 @@ var _hp_was := -1
 var ring: MeshInstance3D
 var _ring_a := 0.0
 var _ring_g := 1.0
+var chill: MeshInstance3D           # warmth, on the other side of the hero
+var _chill_a := 0.0
+var _chill_g := 1.0
 # prompt, marker
 var prompt: Node3D
 var _p_item: Item
@@ -79,6 +82,7 @@ func _ready() -> void:
 	for e in G.ELEM: cc.append(Vector3(e.col.r, e.col.g, e.col.b))
 	party.material_override.set_shader_parameter("cols", cc)
 	ring = Ui.quad(0.34, 0.34, Ui.mat("ui_ring", {}, 60)); ring.visible = false; add_child(ring); ring.top_level = true
+	chill = Ui.quad(0.34, 0.34, Ui.mat("ui_ring", {}, 60)); chill.visible = false; add_child(chill); chill.top_level = true; var ci := Ui.icon("water", 0.075, Color("dff4ff"), Color(0.05, 0.10, 0.20, 0.85), Color("9fdcff"), 61); chill.add_child(ci); ci.position = Vector3(0.092, -0.215, 0.002); ci.scale.x = -1.0
 	prompt = Node3D.new(); prompt.top_level = true; add_child(prompt); prompt.visible = false
 	goal = Node3D.new(); goal.top_level = true; add_child(goal); goal.visible = false
 	goal_i = Ui.icon("quest", 0.078, Color("ffd257"), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 56); goal.add_child(goal_i); goal_t = Ui.text("", 0.036, Ui.CREAM, "ui", HORIZONTAL_ALIGNMENT_CENTER, 57); goal.add_child(goal_t); goal_t.position.y = -0.064
@@ -116,7 +120,7 @@ func tick(dt: float) -> void:
 	vis = move_toward(vis, 1.0 if show_ and not G.paused else 0.0, dt * 4.0); root.visible = vis > 0.01
 	Ui.set_alpha(root, vis) if vis < 1.0 or _was < 1.0 else null
 	_was = vis
-	_prompt(dt); _goal(dt); _stamina(dt); _messages(dt)
+	_prompt(dt); _goal(dt); _stamina(dt); _cold(dt); _messages(dt)
 	if not root.visible: return
 	_map(); _vitals(dt); _quest(dt); _boss(dt); fps_.visible = G.opt.fps
 	if G.opt.fps and Engine.get_process_frames() % 30 == 0: var hs := G.main.headset; fps_.text = "%d%s" % [roundi(hs.fps if hs else Engine.get_frames_per_second()), "  -%d" % hs.ease if hs and hs.ease > 0 else ""]
@@ -184,6 +188,15 @@ func _stamina(dt: float) -> void:
 	if G.rig.first: at = c.global_position - c.global_basis.z * 1.6 + c.global_basis.x * 0.30 - c.global_basis.y * 0.12
 	var d := c.global_position.distance_to(at); ring.global_transform = Transform3D(c.global_basis.orthonormalized().scaled(Vector3.ONE * clampf(d / 3.0, 0.4, 2.2)), at)
 	var m := ring.material_override; m.set_shader_parameter("val", x); m.set_shader_parameter("ghost", _ring_g); m.set_shader_parameter("alpha", _ring_a); m.set_shader_parameter("col", Color("ffd85e") if x > 0.25 else (Color("ff6a4a") if fmod(clock, 0.4) < 0.2 else Color("ffb070")))
+
+func _cold(dt: float) -> void:
+	var f := Frost.on; var h := G.hero; if f == null: chill.visible = false; return
+	var x := f.of(h.cur) * 0.01; _chill_a = move_toward(_chill_a, 1.0 if (x < 0.995 or f.felt > 0.05) and not G.paused and h.alive() and show_ else 0.0, dt * 3.0); _chill_g = maxf(move_toward(_chill_g, x, dt * 0.5), x); chill.visible = _chill_a > 0.01
+	if not chill.visible: return
+	var c := G.rig.cam; var r := c.global_basis.x; r.y = 0; r = r.normalized(); var at := h.global_position + Vector3(0, 1.05, 0) - r * 0.62
+	if G.rig.first: at = c.global_position - c.global_basis.z * 1.6 - c.global_basis.x * 0.30 - c.global_basis.y * 0.12
+	var d := c.global_position.distance_to(at); var b := c.global_basis.orthonormalized(); chill.global_transform = Transform3D(Basis(-b.x, b.y, b.z).scaled(Vector3.ONE * clampf(d / 3.0, 0.4, 2.2)), at)
+	var m := chill.material_override; m.set_shader_parameter("val", x); m.set_shader_parameter("ghost", _chill_g); m.set_shader_parameter("alpha", _chill_a); m.set_shader_parameter("col", Color("ffb45e") if x > 0.5 else (Color("9fd8ff") if x > 0.25 or fmod(clock, 0.5) < 0.25 else Color("4f8cff"))); Ui.set_alpha(chill.get_child(0), _chill_a)
 
 func _quest(dt: float) -> void:
 	_q_t -= dt

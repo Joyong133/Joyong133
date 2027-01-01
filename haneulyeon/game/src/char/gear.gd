@@ -29,6 +29,9 @@ static func dress(m: CharModel, n: String) -> void:
 			g.main = m.hold("brush"); g.rest = _worn(m, "brush", "UpperChest", _xf(Vector3(0.0, -0.08, 0.175), Vector3(0, 0, 150)))
 		"yeoul":
 			g.main = m.hold("jaksal"); g.rest = _worn(m, "jaksal", "UpperChest", _back(Vector3(-0.015, -0.16, 0.155), 31.0))
+		"hojin":
+			g.main = m.hold("chong", false, Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.0, 0.0)))
+			g.rest = _worn(m, "chong", "UpperChest", _back(Vector3(0.02, -0.16, 0.185), -33.0, 90.0))
 	m.set_meta("gear", g); draw(m, false)
 
 static func _worn(m: CharModel, w: String, bone: String, xf: Transform3D) -> MeshInstance3D:

@@ -33,10 +33,15 @@ var races := []
 var layers := [16.0, 17.0, 8.0]  # detail of the ground: growth, bare soil, rock
 var beach := Vector2(17, -1000)  # detail of the bare ground below a height: layer, height
 var strata := Vector2(0, 0.2)    # layers on rock faces: strength, how many per metre
+var crisp := 1.5                 # how clearly the growth layer shows close by
+var ledge := 0.0                 # snow on the ledges of steep rock, walls of ice where the stone is blue
 var flowers := [["ffffff", "ffd34a"], ["ffc23a", "d9762a"], ["c9a2ff", "fff0a0"], ["ff93b4", "fff0b0"]]       # four small flowers in the grass: petals, heart
 var bloom := 1.0                 # how many of them
 var stalk := 1.0                 # how high they stand
 var glint := 0.0                 # snow and sand that sparkle
+var cover := 0.0                 # snow on roofs, walls and stones
+var cold := false                # a land of snow: Frost rules there
+var ice := -1000.0               # level of the frozen lake
 var turns := {}                  # moving scenery: name -> [axis, radians per second]
 var steam := false               # the wind columns are the breath of a fire below
 var ferry := ["", ""]            # what the raft's two landings are called
@@ -64,6 +69,9 @@ func music(_p: Vector3) -> String: return "field"
 func night() -> String: return "night"
 func battle() -> String: return "battle"
 func air(_p: Vector3) -> Dictionary: return {}      # extra sounds of the place: name -> strength
+func storm(_p: Vector3) -> float: return 0.0        # how hard it snows there, 0..1
+func warmth() -> Array: return []                   # fires and springs that are always warm: [place, radius]
+func smoke(_p: Puffs) -> void: pass                 # more of it than over the chimneys
 func bar(_k: String) -> String: return ""
 func air_of(_p: Vector3, night_: bool, _hour: float) -> Array: return ["flies", 0.35] if night_ else ["petals", 0.25]         # what the wind carries: name in Air.LOOK, amount 0..1
 

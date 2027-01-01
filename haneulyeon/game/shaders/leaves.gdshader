@@ -77,7 +77,7 @@ void fragment() {
 	if (!solid) {
 		float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * 262144.0));
 		cut *= clamp((t.a * (1.0 + lod * 0.20) - 0.46) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
-		if (soft < 0.5 && layer != 10.0) { vec3 g = cross(dFdx(wp), dFdy(wp)); cut *= smoothstep(0.12, 0.34, abs(dot(g, v)) / max(length(g), 1e-9)); }      // cards seen edge-on melt away
+		if (soft < 0.5 && layer != 10.0 && layer != 12.0) { vec3 g = cross(dFdx(wp), dFdy(wp)); cut *= smoothstep(0.12, 0.34, abs(dot(g, v)) / max(length(g), 1e-9)); }      // cards seen edge-on melt away
 		grain = (t.g - 0.74) * 0.55;
 	}
 	vec4 tint = clamp(COLOR, own * 0.55, min(own * 1.6 + 0.02, vec4(1.0)));

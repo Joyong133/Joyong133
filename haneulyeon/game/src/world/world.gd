@@ -43,14 +43,14 @@ func build() -> void:
 	tex = load(DIR + "world_tex.png"); noise = load(DIR + "noise.png")
 	var th := ImageTexture.create_from_image(load(L.path("height.res"))); Fx.ground(th)
 	var tcol: Texture2D = load(L.path("ground_col.png")); var tmask: Texture2D = load(L.path("ground_mask.png"))
-	mat_world = _mat("world", {tex = tex})
+	mat_world = _mat("world", {tex = tex, cover = L.cover})
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(L.path("far.json"))); var hues := PackedVector3Array()
 	for q: Array in far.pal: hues.append(Vector3(q[0], q[1], q[2]))
 	var hues2 := PackedVector3Array()
 	for q: Array in far.get("pal2", []): hues2.append(Vector3(q[0], q[1], q[2]))
 	while hues2.size() < 32: hues2.append(Vector3(0.30, 0.22, 0.18))
 	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues, pal2 = hues2})
-	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
+	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
 	mat_water = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png")})
 	mat_fall = _mat("fall", {noise = noise})
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"
@@ -65,6 +65,8 @@ func build() -> void:
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
 		elif nm in ["w_lava", "d_veins", "d_magma", "d_pool"]: m.material_override = _mat("lava", {tex = tex, noise = noise, shore = 1.0 if nm in ["w_lava", "d_veins"] else 0.0})
 		elif nm == "d_lake": m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), lip = 0.06, mirror = 0.66, bowl = Vector3(marks.spot.crater[0], marks.spot.crater[2], 38.0), shallow = Color("8fd0dc"), deep = Color("2f7fa8")}); m.visible = false
+		elif nm == "w_ice": m.material_override = _mat("ice", {tex = tex, noise = noise, t_h = th, t_col = tcol, t_light = load(L.path("ground_light.png"))})
+		elif nm in ["w_pools", "w_brook"]: m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), shallow = Color("b9eee2"), deep = Color("3fb4c2"), mirror = 0.10 if nm == "w_pools" else 0.0})
 		elif nm.begins_with("w_"): m.material_override = mat_water
 		else: m.material_override = mat_world
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m
@@ -153,15 +155,26 @@ func lit(x: float, z: float) -> bool:
 var pal: Array = Land.DAY               # colours of the hours
 const KEYS := ["g_sun_col", "g_shade_col", "g_amb_col", "g_fog_col", "g_fog_sun", "g_sky_mid", "g_sky_top", "g_cloud_a", "g_cloud_b"]
 
+# the same colours in a snowstorm, by day and by night: everything drowns in one grey
+const STORM := ["c3cde2", "8290b6", "3c4864", "b3c0d8", "c0cade", "a9b8d3", "93a4c4", "bccade", "9babca"]
+const STORM_N := ["7488b2", "465580", "1a2542", "33456a", "3b4d73", "2d3e62", "1f2d4e", "4a5d86", "33456c"]
+var storm := 0.0
+var aurora := 0.0
+
 func set_hour(h: float) -> void:
 	hour = fposmod(h, 24.0)
 	var i := 0
 	while pal[i + 1][0] < hour: i += 1
 	var a: Array = pal[i]; var b: Array = pal[i + 1]
 	var t := smoothstep(0.0, 1.0, (hour - a[0]) / (b[0] - a[0]))
+	var n := lerpf(a[10], b[10], t)
 	for k in KEYS.size():
-		RenderingServer.global_shader_parameter_set(KEYS[k], Color(String(a[k + 1])).lerp(Color(String(b[k + 1])), t))
-	RenderingServer.global_shader_parameter_set("g_night", lerpf(a[10], b[10], t))
+		var c := Color(String(a[k + 1])).lerp(Color(String(b[k + 1])), t)
+		if storm > 0.0: c = c.lerp(Color(STORM[k]).lerp(Color(STORM_N[k]), n), storm * 0.94)
+		if k == 6: c.a = 1.0 - storm
+		RenderingServer.global_shader_parameter_set(KEYS[k], c)
+	RenderingServer.global_shader_parameter_set("g_night", n); RenderingServer.global_shader_parameter_set("g_aurora", aurora * n * (1.0 - storm))
+	RenderingServer.global_shader_parameter_set("g_fog_param", Vector4(lerpf(40.0, 5.0, storm), lerpf(0.0022, 0.026, storm), 0, 0.0))
 	_pal_t = hour
 
 func night() -> bool:

@@ -4,7 +4,7 @@ class_name Air extends Node3D
 const LOOK := {
 	petals = [0, "ffe0ea", "ff9fc4", 0.050, Vector3(0.9, -0.55, 0.35)], ginkgo = [0, "ffe15a", "f0b52c", 0.075, Vector3(0.7, -0.75, 0.3)], maple = [0, "ff7a3a", "d8341e", 0.075, Vector3(0.8, -0.8, 0.3)], green = [0, "b8e27a", "6fb35a", 0.062, Vector3(1.0, -0.5, 0.3)],
 	fluff = [1, "fffaf0", "f6ecd2", 0.045, Vector3(1.7, 0.12, 0.6)], snow = [1, "ffffff", "e4eeff", 0.042, Vector3(0.8, -1.3, 0.4)], flies = [2, "d6ff7a", "ffe27a", 0.060, Vector3(0.12, 0.06, 0.1)], spores = [2, "8fe0ff", "c79bff", 0.065, Vector3(0.15, 0.22, 0.1)],
-	sand = [3, "ffe6b0", "f0c98a", 0.045, Vector3(5.5, -0.15, 1.6)], rain = [4, "cfe4ff", "e8f4ff", 0.060, Vector3(1.2, -13.0, 0.5)], ember = [5, "ffb14a", "ff5a24", 0.045, Vector3(0.5, 0.9, 0.2)], spray = [1, "ffffff", "dff6ff", 0.030, Vector3(2.4, 0.3, 0.8)]}
+	sand = [3, "ffe6b0", "f0c98a", 0.045, Vector3(5.5, -0.15, 1.6)], blizzard = [3, "ffffff", "dce7ff", 0.050, Vector3(9.5, -2.6, 3.4)], rain = [4, "cfe4ff", "e8f4ff", 0.060, Vector3(1.2, -13.0, 0.5)], ember = [5, "ffb14a", "ff5a24", 0.045, Vector3(0.5, 0.9, 0.2)], spray = [1, "ffffff", "dff6ff", 0.030, Vector3(2.4, 0.3, 0.8)]}
 var bits: MultiMeshInstance3D
 var glare: MeshInstance3D
 var beams: MultiMeshInstance3D

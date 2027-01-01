@@ -350,11 +350,15 @@ def l23():      # wind-blown sand, neutral
     return full('#808080') * (1 + (r_ - .5) * .22 + n(5, 5, 234) * .16 + tn(160, 160, 235) * .06 + tn(90, 90, 236) * .04 + w)[..., None]
 
 
-def l24():      # snow: soft hollows and sparkles, neutral
-    h = n(4, 4, 241, 5)
-    t = full('#8a8a8a') * (1 + relief(soft(h, 3) * .010, 1.) * .16 + h * .07)[..., None]
+def l24():      # snow: combed by the wind into soft ripples, shallow hollows between, a few grains that glitter
+    w = fb(2, 2, 241, 3) * .10 + fb(6, 6, 243, 2) * .018
+    ph = (v + .28 * u * 0 + w) * 11 + .9 * np.sin(2 * np.pi * (u + fb(3, 3, 244, 2) * .12))
+    rp = (.5 + .5 * np.sin(2 * np.pi * ph)) ** 1.6                       # sharp crest, long back
+    rp = rp * ss(-.25, .35, fb(3, 4, 245, 3))                            # in places it lies smooth
+    h = soft(fb(4, 4, 246, 4), 3) * .030 + rp * .0052 + soft(fb(20, 20, 247, 3), 1.5) * .0045
+    t = full('#8a8a8a') * (1 + relief(h, 1.) * .17 + fb(3, 3, 248, 3) * .07)[..., None]
     r = np.random.default_rng(242).random((T, T))
-    return t + (soft((r > .9992).astype(float), .55) * 2.2)[..., None]
+    return t + (soft((r > .9993).astype(float), .55) * 1.8)[..., None]
 
 
 def l25():      # ice: deep blue with white cracks

@@ -26,6 +26,7 @@ void vertex() {
 	float s = size * (0.6 + 0.8 * fract(ph * 5.7));
 	if (shape == 3) s *= 0.55 + 0.9 * e; else s *= smoothstep(1.0, 0.55, tt);
 	vec4 vp = VIEW_MATRIX * vec4(w, 1.0);
+	s *= smoothstep(0.25, 1.5, -vp.z);              // nothing bursts right before the eyes
 	if (shape == 1 || shape == 4) {
 		vec3 vel = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * (d * sp * (1.0 - tt) * 2.0 - vec3(0.0, fall * tt, 0.0) + vec3(0.0001));
 		vec2 a = normalize(vel.xy + vec2(0.0001)); vec2 b = vec2(-a.y, a.x);

@@ -497,7 +497,103 @@ def jaksal():
     return P
 
 
-LATER = dict(jaksal=jaksal)
+@painter
+def stock(c, col='#4a1f22', dark='#241016'):
+    """dark red wood polished by three generations of hands, silver stripes let into it"""
+    from characters.hojin import tiger
+    r = lerp(np.tile(C(col), (len(c.s), 1)), C(dark), smooth(.25, .8, fbm(c.s * 7, c.t * 46, 4, 3))[:, None])
+    r = r * (.92 + .16 * vnoise(c.s * 22, c.t * 90, 5))[:, None]
+    r = over(r, '#ffd9b8', smooth(.45, .95, c.n[:, 0] * .5 + c.n[:, 2] * .5) * .10)
+    st = tiger((c.s * 2 % 1) * .11, c.y, .11, .034, 2, .26, .9, .62, .0005) * (band(c.t, .035, .30, .01) + band(c.t, .62, .90, .02))
+    sh = shade_ao(c, r, .5)
+    return lerp(sh, np.array([.90, .95, 1.0]) * (.84 + .2 * vnoise(c.x * 300, c.y * 300, 5))[:, None], st[:, None]), np.maximum(st, .2)
+
+
+@painter
+def gunmetal(c):
+    """blued steel, clouds of silver along it"""
+    n = c.n[:, 2] * .5 + .5
+    r = lerp(C('#1d2435'), C('#7486a8'), smooth(.1, 1., n * .7 + .3 * vnoise(c.s * 8, c.t * 3, 2))[:, None])
+    k = pat_cloud(c.x, c.y, .046, lw=.0009) * (band(c.t, .03, .20, .01) + band(c.t, .46, .60, .01) + band(c.t, .84, .97, .01))
+    for q in (.012, .215, .445, .615, .825, .985):
+        k = np.maximum(k, band(c.t, q - .0035, q + .0035, .0012))
+    return lerp(r, C('#f2f6ff'), np.clip(k, 0, 1)[:, None]), np.where(k > .5, 1., .6)
+
+
+@painter
+def match(c):
+    """slow match: grey cord, its end alive"""
+    k = smooth(.80, .93, c.t)
+    r = lerp(np.tile(C('#b9ab93'), (len(c.s), 1)), C('#ff7a22'), k[:, None])
+    r = lerp(r, C('#ffd070'), (smooth(.93, 1., c.t))[:, None])
+    return r * (1 - .25 * smooth(.5, 1., np.abs(((c.t * 26 + c.s) % 1) - .5) * 2) * (1 - k))[:, None], np.where(k > .3, .75, .1)
+
+
+def chong():
+    """a matchlock: the muzzle looks along +Y, its top along +Z, the right hand lies at the origin"""
+    from characters.hojin import hj_claw, hj_plate                       # registers their painters
+    SV = dict(col='#f2f6ff', dark='#6b7c9e')
+    P = []
+    ys = np.array([-.392, -.385, -.35, -.30, -.25, -.20, -.15, -.10, -.05, .0, .05, .10, .16, .30, .45, .60, .70, .715])
+    zc = np.array([-.088, -.088, -.083, -.073, -.061, -.047, -.033, -.022, -.015, -.012, -.010, -.009, -.008, -.006, -.005, -.004, -.004, -.004])
+    hh = np.array([.020, .037, .041, .042, .040, .034, .027, .0215, .0190, .0185, .0205, .0225, .0215, .0190, .0175, .0165, .0155, .008])
+    ww = np.array([.010, .019, .021, .0215, .0205, .0190, .0175, .0165, .0160, .0160, .0175, .0190, .0185, .0170, .0160, .0150, .0142, .007])
+    a = np.linspace(0, 2 * np.pi, 14, endpoint=False)
+    R = np.stack([np.stack([np.sin(a) * w * (1 + .10 * np.abs(np.cos(a * 2))), np.full(14, y), z + np.cos(a) * h], 1) for y, z, h, w in zip(ys, zc, hh, ww)])
+    P.append(orient_out(loft(R, True, 'stock', share='stk'), np.stack([0 * ys, ys, zc], 1)))
+    a8 = np.linspace(0, 2 * np.pi, 8, endpoint=False) + np.pi / 8
+    by = np.array([.000, .004, .03, .30, .60, .90, .955, .960])
+    br = np.array([.0090, .0168, .0172, .0156, .0142, .0134, .0134, .0100])
+    R = np.stack([np.stack([np.sin(a8) * r, np.full(8, y), .0185 + np.cos(a8) * r], 1) for y, r in zip(by + .03, br)])
+    P.append(orient_out(loft(R, True, 'gunmetal'), np.stack([0 * by, by + .03, 0 * by + .0185], 1)))
+    # the muzzle is a tiger's mouth: rings, four fangs, dark inside
+    P.append(ringlathe([(.0140, 1.072), (.0205, 1.070), (.0235, 1.056), (.0215, 1.034), (.0250, 1.016), (.0225, .992), (.0165, .972), (.0145, .955)], 16, 'metal', lines=3, **SV).xform(t=(0, 0, .0185)))
+    P.append(ringlathe([(0, 1.040), (.0120, 1.041), (.0138, 1.0715)], 12, 'plain', col='#0d1018').xform(t=(0, 0, .0185)))
+    for i in range(4):
+        q = np.pi / 4 + i * np.pi / 2
+        d = np.array([np.sin(q), 0, np.cos(q)])
+        o = np.array([0, 1.066, .0185]) + d * .0180
+        P.append(tube(spline([o, o + d * .004 + [0, .014, 0], o - d * .003 + [0, .030, 0]], 6), np.array([.0054, .0050, .0040, .0027, .0015, .0004]), 6, paint='hj_claw', share='fng'))
+    for sg in (-1, 1):                                                   # ears on the collar behind it
+        P.append(extrude_poly([(-.010, 0), (.010, 0), (.006, .016), (0, .024), (-.006, .016)], .006, .2, paint='metal', share='ear', **SV).xform(R=rot([0, 0, 1], -sg * 38) @ rot([1, 0, 0], 20), t=(sg * .0155, .985, .034)))
+    # bands that hold barrel and wood together
+    for y, rz in ((.205, .0245), (.475, .0225), (.690, .0210)):
+        b = np.stack([np.sin(a) * (.0205 if y < .3 else .0190), np.zeros(14), .0065 + np.cos(a) * (rz + .0065)], 1)
+        R = np.stack([b * [k, 1, 1] + [0, y + d, (k - 1) * 0] for k, d in ((.96, .014), (1.06, .010), (1.06, -.010), (.96, -.014))])
+        P.append(orient_out(loft(R, True, 'metal', share='bnd', lines=2, **SV), np.array([[0, y, .0065]])))
+    # a sleeve of white fur for the left hand, tied with a crimson ribbon
+    for i, y in enumerate(np.linspace(.335, .425, 5)):
+        rn = np.random.RandomState(20 + i)
+        b = np.array([np.stack([np.sin(a) * (.0235 + .0045 * rn.rand(14) + f), np.full(14, y + d), .0055 + np.cos(a) * (.0300 + .0045 * rn.rand(14) + f)], 1) for d, f in ((.016, -.008), (.007, .001), (-.007, .003), (-.018, -.006))])
+        P.append(orient_out(loft(b, True, 'fur', share='fr%d' % (i % 2), col='#f7f9fd', deep='#a3aec8'), np.array([[0, y, .0055]])))
+    b = np.stack([np.sin(a) * .0265, np.full(14, .300), .0055 + np.cos(a) * .0330], 1)
+    P.append(tube(np.vstack([b, b[:1]]), .0058, 6, paint='rope', turns=34, col='#d8485a', dark='#7a1a2c', cap=False))
+    for L, dx in ((.13, .006), (.10, -.004)):
+        P.append(tas(np.array([.022 + dx, .300, -.010]), L, '#d8485a', '#7a1a2c', .0115))
+    # cord round the grip
+    P.append(ringlathe([(.0172, .030), (.0190, .026), (.0200, -.040), (.0184, -.046)], 14, 'cordwrap', col='#c22f40', dark='#6a1526', under='#e9edf6', n=9).xform(s=(1., 1., 1.18), t=(0, -.032, -.018)))
+    # butt: silver cap with three ridges
+    for k, (y, z) in enumerate(((-.366, -.085),)):
+        R = np.stack([np.stack([np.sin(a) * w, np.full(14, yy), z + np.cos(a) * h], 1) for yy, w, h in ((-.404, .004, .012), (-.400, .018, .034), (-.385, .0225, .0405), (-.345, .0235, .0440), (-.335, .0215, .0420))])
+        P.append(orient_out(loft(R, True, 'metal', lines=2, **SV), np.array([[0, -.37, z]])))
+    # side plate with an amber eye, pan, serpentine holding the burning match, trigger and guard
+    P.append(extrude_poly([(-.060, -.010), (-.050, .012), (.030, .016), (.066, .006), (.060, -.010), (.010, -.018)], .0060, .14, paint='metal', **SV).xform(R=rot([0, 1, 0], 90) @ rot([0, 0, 1], 90), t=(.0195, .060, -.002)))
+    P.append(sphere((.0235, .046, -.001), .0080, 12, 8, 'ember_gem', (.7, 1, 1), col='#ffd27a', dark='#c25a1a'))
+    P.append(extrude_poly([(-.016, -.009), (.016, -.009), (.020, .008), (-.020, .008)], .020, .2, paint='metal', **SV).xform(R=rot([0, 1, 0], 90) @ rot([0, 0, 1], 90), t=(.026, .100, .017)))
+    q = spline([(.0285, .018, -.004), (.0300, .034, .016), (.0300, .018, .036), (.0300, .030, .056), (.0300, .060, .060), (.0300, .080, .048)], 16)
+    P.append(tube(q, interp(np.linspace(0, 1, 16), [(0, .0058), (.3, .0050), (.7, .0044), (1, .0052)]), 7, paint='metal', **SV))
+    P.append(tube(spline([q[-1] + [0, -.024, .010], q[-1] + [0, -.006, .002], q[-1] + [0, .012, -.012]], 10), .0042, 6, paint='match'))
+    P.append(tube(spline([q[-1] + [0, -.024, .010], (.034, .010, .050), (.030, -.060, .030), (.022, -.110, .004), (.0185, -.140, -.020)], 20), .0036, 5, paint='rope', turns=40, col='#cfc2a8', dark='#7d6a50'))
+    P.append(tube(spline([(0, .060, -.028), (0, .052, -.050), (0, .020, -.060), (0, -.012, -.050), (0, -.024, -.034)], 14), .0036, 6, paint='metal', **SV))
+    P.append(tube(spline([(0, .018, -.026), (0, .012, -.040), (0, .018, -.052)], 7), .0030, 6, paint='metal', **SV))
+    # sights, ramrod
+    P.append(extrude_poly([(-.006, 0), (.006, 0), (.0025, .012), (-.0025, .012)], .012, .2, paint='metal', **SV).xform(R=rot([1, 0, 0], 90), t=(0, .170, .033)))
+    P.append(tube([(0, .17, -.0285), (0, .80, -.0200)], .0042, 7, paint='bamboo', n=5))
+    P.append(tube([(0, .80, -.0200), (0, .835, -.0195)], .0062, 8, paint='metal', **SV))
+    return P
+
+
+LATER = dict(jaksal=jaksal, chong=chong)
 ALL = dict(hwando=hwando, scabbard=scabbard, woldo=woldo, gakgung=gakgung, bowstring=bowstring, arrow=arrow, mallet=mallet, brush=brush, kite=kite)
 
 

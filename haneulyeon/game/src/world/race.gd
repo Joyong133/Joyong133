@@ -11,11 +11,13 @@ var flag_: MeshInstance3D
 var _arrow: MeshInstance3D
 
 func setup(q: Dictionary) -> void:
-	d = q; mark = "race"; tint = Color("ff9ac0"); reach = 2.2; tall = 1.8; label = "연 경주: %s" % d.ko; start = Vector3(d.from[0], 0, d.from[1]); start.y = Props.top(start.x, start.z); position = start
+	d = q; mark = "race"; tint = Color("ff9ac0"); reach = 2.2; tall = 1.8; label = ("연썰매 경주: %s" if d.get("sled", false) else "연 경주: %s") % d.ko; start = Vector3(d.from[0], 0, d.from[1]); start.y = Props.top(start.x, start.z); position = start
 	var b := Props.make("hoop"); b.scale = Vector3.ONE * 0.42; b.position.y = 1.15; add_child(b); flag_ = b
 	var p := start + Vector3(0, 2.0 + float(d.lift) * 0.0, 0); var y := start.y + 1.2; var last := Vector2(start.x, start.z)
 	for w: Array in d.way:
-		var v := Vector2(w[0], w[1]); y -= v.distance_to(last) * 0.150 * d.drop; last = v; p = Vector3(v.x, maxf(y, G.world.height(v.x, v.y) + 3.2), v.y); rings.append(p)
+		var v := Vector2(w[0], w[1]); y -= v.distance_to(last) * 0.150 * d.drop; last = v; p = Vector3(v.x, maxf(y, G.world.height(v.x, v.y) + 3.2), v.y)
+		if d.get("sled", false): p.y = G.world.height(v.x, v.y) + 1.15          # rings that stand in the snow
+		rings.append(p)
 	add_to_group("race")
 
 func ready_for(_h: Hero) -> bool: return on and not run and known() and (G.quest == null or G.quest.story.foes.is_empty())          # not in the middle of a fight of the story

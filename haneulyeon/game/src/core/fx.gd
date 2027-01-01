@@ -167,7 +167,7 @@ func warn(p: Vector3, r: float, dur: float, c := Color("ff4a30")) -> void:
 	shape(5, "disc", Transform3D(Basis.from_scale(Vector3(r, 1, r)), p + Vector3(0, 0.12, 0)), c, dur, 1.0, 1.0, 1.2, null, 0.0, 5, {hug = _on(p), fill = 1.0})
 
 func dust(p: Vector3, k: float) -> void:
-	motes(p + Vector3(0, 0.08, 0), Color(0.86, 0.80, 0.68, 0.75), 3, 0.5 + 0.2 * k, 0.22 * k, 0.75 * k, -0.12, "flat", false)
+	motes(p + Vector3(0, 0.08, 0), Color(0.95, 0.97, 1.0, 0.85) if Frost.on and Frost.on.snow(p) else Color(0.86, 0.80, 0.68, 0.75), 3, 0.5 + 0.2 * k, 0.22 * k, 0.75 * k, -0.12, "flat", false)
 
 func splash(p: Vector3, k: float) -> void:
 	motes(p, Color(0.80, 0.95, 1.0, 0.9), 4, 0.55, 0.07 * k, 1.1 * k, 1.5 * k, "up", false); ripple(p + Vector3(0, 0.03, 0), k)
