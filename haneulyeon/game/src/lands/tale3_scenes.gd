@@ -17,14 +17,25 @@ func weather_to(k: float, secs: float, north := -1.0) -> void:
 # ------------------------------------------------------------------ stage
 func see(e: Vector3, to: Vector3, low := 0.16) -> void:
 	## the viewer stands there and looks that way
-	var tk: Talk = G.main.talk; tk.eye = e; tk.mid = to; G.rig.stand(e, to - Vector3(0, low, 0)); tk._place()
+	var tk: Talk = G.main.talk; tk.eye = e; tk.mid = to; G.rig.stand(e, to - Vector3(0, low, 0)); tk._place(); _open_up(e)
+func _open_up(e: Vector3) -> void:
+	## as on a stage: whoever would be seen from the side turns a little towards the viewer
+	var c: Dictionary = G.main.talk.cast; var h := G.hero
+	for n: String in c:
+		var m = c[n]; if not is_instance_valid(m) or not m is CharModel or m.has_meta("sit"): continue
+		var q: Npc = Npc.by[n] if Npc.by.has(n) and Npc.by[n].m == m else null; var y: float = h.face if n == h.cur else (q.want if q else m.rotation.y); var d: Vector3 = e - m.global_position; var a := wrapf(atan2(-d.x, -d.z) - y, -PI, PI)
+		if absf(a) < 1.0 or absf(a) > 2.15 or Vector2(d.x, d.z).length() > 6.0: continue
+		y += signf(a) * minf(absf(a) - 1.0, 0.62)
+		if n == h.cur: h.face = y; h._pose()
+		elif q: q.want = y; q.face = y; m.rotation.y = y
+		else: m.rotation.y = y
 func cut(e: Vector3, to: Vector3, s := 0.25) -> void:
 	G.main.talk._want = 0.0; await G.rig.fade(1.0, s); see(e, to); await G.rig.fade(0.0, s)
 
 func put(n: String, p: Vector3, to: Vector3, clip := "") -> CharModel:
 	## somebody of the cast takes another place
 	var tk: Talk = G.main.talk; var m: CharModel = tk.cast.get(n); if m == null: return null
-	p = down(p); var r := yaw_to(p, to); var h := G.hero
+	p = Talk.firm(p, 1.5); var r := yaw_to(p, to); var h := G.hero
 	if n == h.cur: h.global_position = p; h.face = r; h._pose(); h.safe_pos = p; h._shadow()
 	elif Npc.by.has(n) and Npc.by[n].m == m: Npc.by[n].go(p, r); Npc.by[n].held = true
 	else: m.global_position = p; m.rotation.y = r; tk._ground(m)
@@ -33,7 +44,7 @@ func put(n: String, p: Vector3, to: Vector3, clip := "") -> CharModel:
 
 func bring(n: String, p: Vector3, to: Vector3, clip := "idle") -> CharModel:
 	## a villager comes on stage; where he lives is set right when the tale goes on
-	var q: Npc = G.main.places.person(n, down(p), yaw_to(p, to)); q.held = true; q.m.visible = true; q.m.process_mode = Node.PROCESS_MODE_INHERIT; q.m.lod(0); q.m.play(clip, 0.0); G.main.talk.cast[n] = q.m; G.main.talk._crowd(); return q.m
+	p = Talk.firm(p, 1.5); var q: Npc = G.main.places.person(n, p, yaw_to(p, to)); q.held = true; q.m.visible = true; q.m.process_mode = Node.PROCESS_MODE_INHERIT; q.m.lod(0); q.m.play(clip, 0.0); G.main.talk.cast[n] = q.m; G.main.talk._crowd(); return q.m
 
 func sit(n: String, clip := "sit_ground") -> void:
 	var m: CharModel = G.main.talk.cast.get(n)
@@ -79,25 +90,26 @@ func _arrive() -> void:
 		["maru", "아, 그리고 하나만! 눈보라 속에서 누가 이름을 부르거든… 대답하지 말래. 나루지기가 그 말만 하고 문을 닫더라고.", "sorrow"], ["hani", "이름을… 부른다고요?", "surprised"]])
 	var s: Array = G.world.marks.spawn; var p := at(s[0], s[2]); await G.rig.fade(1.0, 0.5); await tk.close(false); G.hero.teleport(p, deg_to_rad(s[3] + 180.0)); G.rig.snap_to(p, G.hero.face); _busy = false; await G.rig.fade(0.0, 0.5); G.hud.toast("3장  흰뫼", "1막  여름 없는 산", "", 4.5)
 
-const EDGE := Vector2(90.0, 262.0)                # one more step and there is only sky
-const VOID := Vector2(84.0, 274.0)
+const EDGE := Vector2(86.8, 268.4)                # one more step and there is only sky
+const VOID := Vector2(81.5, 279.5)
 func _edge(lamp: Node3D) -> void:
 	## a shot out of the storm, and no ground where the light was
 	while _busy: await frame()
 	var p := lamp.global_position; Sfx.play("gun_big", G.hero.global_position, 2.0); Fx.blast(p, Color("fff6e0"), 2.2); Fx.light(p, Color("ffe0a0"), 14.0, 0.4); G.rig.shake = 0.35; G.rumble("both", 0.8, 0.2)
 	for i in 3: Fx.motes(p, Color(0.95, 0.97, 1.0), 3, 1.6, 0.55, 2.4, 0.5, "motes", false)
 	lamp.queue_free(); G.hero.velocity = Vector3.ZERO; G.paused = true; await sec(0.45); await begin("still", 0.2)
-	var tk: Talk = G.main.talk; var f := Vector3(VOID.x - EDGE.x, 0, VOID.y - EDGE.y).normalized(); var s := Vector3(-f.z, 0, f.x); var o := at(EDGE.x, EDGE.y) - f * 0.9; var j := o - f * 5.4 + s * 1.5
+	var tk: Talk = G.main.talk; var f := Vector3(VOID.x - EDGE.x, 0, VOID.y - EDGE.y).normalized(); var s := Vector3(-f.z, 0, f.x); var o := at(EDGE.x, EDGE.y) + f * 0.2; var j := o - f * 4.0 - s * 0.9; snow(0.72, 0.0, true)
 	tk.alias = {hojin = "낯선 사냥꾼"}; put("hani", o, o + f); var m := bring("hojin", j, o + f * 4.0, "rifle_idle"); Gear.draw(m, true); m.set_meta("sit", "rifle_idle"); tk.cast.hani.express("surprised", 0.9)
-	see(o + f * 3.0 - s * 1.15 + Vector3(0, 1.72, 0), o - f * 2.0 + s * 0.5 + Vector3(0, 1.30, 0)); await G.rig.fade(0.0, 0.35)
-	await say([["hojin", "거기 서.", "angry"], ["hojin", "발밑을 봐.", ""]])
-	await cut(o - f * 1.9 + s * 1.3 + Vector3(0, 2.5, 0), o + f * 5.0 - Vector3(0, 3.2, 0)); await say([["hani", "길이… 없어요?!", "surprised"], ["hojin", "한 발만 더 갔으면 하늘이다. …누구 목소리였지?", ""]])
+	see(o + f * 1.9 - s * 0.9 + Vector3(0, 1.50, 0), o - f * 1.6 + s * 0.05 + Vector3(0, 1.38, 0)); await G.rig.fade(0.0, 0.35)
+	await say([["hojin", "거기 서.", "angry"], ["hojin", "발밑을 봐.", ""]]); tk._want = 0.0; await G.rig.fade(1.0, 0.25); snow(0.22, 0.0, true); G.rig.stand(o - f * 0.35 + s * 0.95 + Vector3(0, 1.72, 0), o + f * 3.2 + s * 0.5 - Vector3(0, 0.4, 0)); Sfx.play("whoosh", o + f * 3.0, 0.0, 0.7); await G.rig.fade(0.0, 0.3)
+	for i in 3: Fx.motes(o + f * (2.0 + 0.2 * i) + s * (i - 0.5) * 0.5, Color(0.95, 0.97, 1.0, 0.9), 3, 1.8, 0.35, 0.8, 2.2, "motes", false)
+	await sec(2.4); snow(0.72, 0.0, true); await cut(o + f * 1.9 - s * 0.9 + Vector3(0, 1.50, 0), o - f * 1.6 + s * 0.05 + Vector3(0, 1.38, 0)); await say([["hani", "길이… 없어요?!", "surprised"], ["hojin", "한 발만 더 갔으면 하늘이다. …누구 목소리였지?", ""]])
 	await G.rig.fade(1.0, 0.25); m.remove_meta("sit"); Gear.draw(m, false); var k := o - f * 3.1; put("hani", k, k - f); put("hojin", k - f * 1.65, k, "idle_arms"); var i := 0
 	for n: String in ["seolha", "eunbyeol", "danhwi", "mujin"]: if has(n): tk.add(n, k + f * [0.55, 0.75, 1.5, 1.7][i] + s * [-0.95, 0.65, -0.35, 1.5][i], k - f * 1.65); i += 1
 	see(k - f * 0.5 + s * 2.55 + Vector3(0, 1.50, 0), k - f * 0.55 + Vector3(0, 1.30, 0)); await G.rig.fade(0.0, 0.25)
 	await say([["hani", "할아버지요. …돌아가신 할아버지.", "sorrow"], ["hojin", "제일 듣고 싶은 목소리로 부르거든. 그놈은 제 목소리가 없어서, 남의 걸 훔쳐 쓴다.", ""], ["seolha", "그놈이라니? 사람이야?", ""], ["hojin", "이름을 부르지 마라. 부르면 온다.", "angry"],
 		["hojin", "따라와. 내 발자국만 밟고, 누가 불러도 대답하지 말고.", ""], ["eunbyeol", "저 아저씨 무섭다…", "sorrow"], ["hojin", "들린다.", ""]])
-	await finish(k, yaw_to(k, k - f)); Sfx.music("", 1.5)
+	await finish(k, yaw_to(k, k - f)); snow(0.72, 0.25); Sfx.music("", 1.5)
 
 func _opens() -> void:
 	## the clouds tear, and there lies the valley
@@ -113,6 +125,7 @@ class Pale extends Node3D:
 	func _ready() -> void: rig = JangsanRig.new(); add_child(rig); rig.build(); rig.scale = Vector3.ONE * 1.5; rig.anger = 0.3; rig.fade(1.0)
 	func _process(dt: float) -> void: k = move_toward(k, want, dt * 0.7); rig.tick(0.0, dt); rig.fade(k); rig.gaze = G.rig.head()
 
+const DAON := Vector2(48.4, 35.6)                 # beside the stone tiger on the islet
 func _tiger_child() -> void:
 	## 다온 on her island, and who called her there
 	while _busy: await frame()
@@ -124,31 +137,33 @@ func _tiger_child() -> void:
 	tk._want = 0.0; g.want = 1.0; await sec(1.7); await G.rig.fade(1.0, 0.25); g.queue_free(); snow(f0, 1.0, true); snow(-1.0); see(e, m); await G.rig.fade(0.0, 0.3); Sfx.music("", 1.0)
 	await say([["daon", "…우리 엄마는 나 부를 때 '이리 온' 안 해. '야, 강아지!' 그래.", "sorrow"], ["hojin", "똑똑하군. 네가 이겼다.", "smile"], ["daon", "아저씨, 엄마 데리러 갈 거지? 이거 가져가. 내가 뜬 장갑이야. 못생겨서 나밖에 못 만들어.", ""],
 		["daon", "까동이가 물어다 준 편지에, 엄마는 이제 목소리는 안 믿는댔어. 이거 보여 줘야 돼!", "angry"], ["hani", "꼭 전해 줄게. 약속.", "smile"], ["daon", "썰매도 빌려줄게! 아저씨 집 뒤 언덕에서 타면 진짜 빨라!", "joy", "cheer"]])
+	tk.dark = func(): G.main.places.person("daon", at(DAON.x, DAON.y), yaw_to(at(DAON.x, DAON.y), at(38, 42)))
 	await tk.close(); _busy = false; G.st.flags.l3_mitten = true; G.hud.feed("mend", "코 빠진 장갑", Color("ffd0a0"))
 
 # ------------------------------------------------------------------ 5막  범마루산성
 func _gate() -> void:
 	## she has heard too many voices at this door
-	await begin("still"); var tk: Talk = G.main.talk; var g: Array = G.world.marks.spot.gate; var c := Vector3(g[0], g[1], g[2]); var a := deg_to_rad(g[3]); var f := Vector3(sin(a), 0, cos(a)); var s := Vector3(f.z, 0, -f.x); var o := c + f * 5.6
-	put("hani", o, c); party(o, s, f, c, ["hojin"]); if has("hojin"): tk.add("hojin", o + s * 0.95 - f * 0.25, c)
-	var top := c + f * 1.9 + Vector3(0, 9.0, 0); top.y = Props.top(top.x, top.z, c.y + 9.0); var b := bring("soebi", top, o); (Npc.by["soebi"] as Npc).global_position = top; b.set_meta("sit", "idle_arms"); b.play("idle_arms", 0.0)
-	var e0 := o + f * 2.6 - s * 1.7 + Vector3(0, 1.75, 0); var t0 := top + Vector3(0, 1.0, 0); see(e0, t0.lerp(o + Vector3(0, 1.4, 0), 0.36)); await G.rig.fade(0.0, 0.4)
+	await begin("still"); var tk: Talk = G.main.talk; var g: Array = G.world.marks.spot.gate; var c := Vector3(g[0], g[1], g[2]); var a := deg_to_rad(g[3]); var f := Vector3(sin(a), 0, cos(a)); var s := Vector3(f.z, 0, -f.x); var o := at(-140.9, -89.3); snow(0.42, 0.0, true)
+	var top := c + f * 2.05; top.y = Props.top(top.x, top.z, c.y + 6.3); put("hani", o, top); const BY := {hojin = Vector2(-142.1, -90.4), danhwi = Vector2(-143.4, -89.5), seolha = Vector2(-142.9, -91.7), eunbyeol = Vector2(-144.3, -91.0), mujin = Vector2(-145.4, -90.0), yeoul = Vector2(-145.3, -92.1)}
+	for n: String in BY: if has(n): tk.add(n, at(BY[n].x, BY[n].y), top)
+	var b := bring("soebi", top, o); var sb: Npc = Npc.by["soebi"]; sb.global_position = top; sb.m.set_shadow(top + Vector3(0, 0.02, 0), Vector3.UP, 0.4); b.set_meta("sit", "idle_arms"); b.play("idle_arms", 0.0); see(Vector3(-147.0, c.y + 3.3, -89.4), Vector3(-139.6, c.y + 4.1, -91.2)); await G.rig.fade(0.0, 0.4)
 	await say([["soebi", "거기 멈춰라! 한 발만 더 오면 쏜다!", "angry"], ["hani", "저희는 너와골에서 왔어요! 수상한 사람이 아니에요!", "surprised"], ["soebi", "다들 그렇게 말하지. 어제는 우리 딸 목소리로 문을 두드리더라. 목소리로는 이 문 안 열어.", "angry"], ["hojin", "쇠비. 나다.", ""], ["soebi", "호진이 목소리도 사흘 전에 왔다 갔어. 더 비슷했고.", "angry"]])
-	await cut(o - f * 2.5 + s * 1.5 + Vector3(0, 1.55, 0), o + s * 0.3 + Vector3(0, 1.36, 0)); await say([["hojin", "…", "sorrow"], ["danhwi", "더 비슷했다는데.", "fun"], ["hani", "잠깐만요! 목소리가 아니라, 이걸 봐 주세요.", "surprised", "greet"]])
-	await cut(top + f * 2.0 + s * 1.1 + Vector3(0, 1.50, 0), top + Vector3(0, 1.38, 0)); await say([["soebi", "…그 코 빠진 장갑.", "surprised"], ["soebi", "이렇게 코를 빠뜨리는 애는, 세상에 하나뿐이지.", "sorrow"], ["hani", "다온이가 전해 달래요. 엄마 목소리한테 안 속았다고요.", "smile"], ["soebi", "…그 강아지가.", "sorrow"]])
-	tk._want = 0.0; await G.rig.fade(1.0, 0.3); b.remove_meta("sit"); var q := c + f * 3.6; put("soebi", q, o, "idle"); var e := (q + o) * 0.5 + s * 2.5 + Vector3(0, 1.5, 0); see(e, (q + o) * 0.5 + f * 0.3 + Vector3(0, 1.28, 0)); await G.rig.fade(0.0, 0.3)
+	await cut(at(-139.0, -90.5) + Vector3(0, 1.52, 0), at(-141.6, -89.9) + Vector3(0, 1.38, 0)); await say([["hojin", "…", "sorrow"], ["danhwi", "더 비슷했다는데.", "fun"]])
+	tk._want = 0.0; var ml := Props.make("mitten"); var hand := (tk.cast.hani as CharModel).attach("RightHand"); hand.add_child(ml); ml.scale = Vector3.ONE * 1.25; ml.position = Vector3(0, 0.05, -0.03); await say([["hani", "잠깐만요! 목소리가 아니라, 이걸 봐 주세요.", "surprised", "greet"]])
+	tk._want = 0.0; await G.rig.fade(1.0, 0.25); see(top + s * 1.25 + f * 1.35 + Vector3(0, 1.50, 0), top + Vector3(0, 1.40, 0)); await G.rig.fade(0.0, 0.25); await say([["soebi", "…그 코 빠진 장갑.", "surprised"], ["soebi", "이렇게 코를 빠뜨리는 애는, 세상에 하나뿐이지.", "sorrow"], ["hani", "다온이가 전해 달래요. 엄마 목소리한테 안 속았다고요.", "smile"], ["soebi", "…그 강아지가.", "sorrow"]])
+	tk._want = 0.0; await G.rig.fade(1.0, 0.3); ml.queue_free(); b.remove_meta("sit"); var q := c + f * 3.5; put("soebi", q, o, "idle"); var hq := o + (q - o).normalized() * 0.2; see(at(-139.0, -87.9) + Vector3(0, 1.5, 0), (q + hq) * 0.5 + Vector3(0, 1.34, 0)); await G.rig.fade(0.0, 0.3)
 	await say([["soebi", "들어와! 빨리! 놈들이 너희 뒤를 밟았어!", "angry"], ["hojin", "문을 닫을 틈은 없겠군. 안에서 막는다.", ""]]); await finish(c - f * 9.0, a + PI)
 
 func _by_the_fire() -> void:
 	## night in the fortress. She has carried it for ten years
-	await begin("", 0.5); var tk: Talk = G.main.talk; G.world.set_hour(21.4); snow(0.0, 0.0, true); var c := Vector3(-135.0, 66.0, -116.5); var at_ := func(x: float, z: float) -> Vector3: return c + Vector3(x, 0, z)
-	put("hani", at_.call(1.55, 1.25), c); sit("hani"); bring("soebi", at_.call(-1.75, 0.35), c); sit("soebi"); var l := {hojin = Vector2(-0.35, -1.95), mujin = Vector2(1.95, -0.75), seolha = Vector2(2.95, 0.55), danhwi = Vector2(-2.75, -1.55), eunbyeol = Vector2(1.05, 2.45), yeoul = Vector2(-1.65, 2.05)}
+	await begin("", 0.5); var tk: Talk = G.main.talk; G.world.aurora = 0.0; G.world.set_hour(21.4); snow(0.0, 0.0, true); var c := Vector3(-135.0, 66.0, -116.5); var at_ := func(x: float, z: float) -> Vector3: return c + Vector3(x, 0, z)
+	put("hani", at_.call(1.55, 1.25), c); sit("hani"); bring("soebi", at_.call(-1.75, 0.35), c); sit("soebi"); var l := {hojin = Vector2(-1.25, -1.25), mujin = Vector2(2.25, -1.55), seolha = Vector2(2.95, 0.55), danhwi = Vector2(-2.75, -1.55), eunbyeol = Vector2(1.05, 2.45), yeoul = Vector2(-1.65, 2.05)}
 	for n: String in l: if has(n): tk.add(n, at_.call(l[n].x, l[n].y), c); if n != "danhwi": sit(n)
 	if has("eunbyeol"): sit("eunbyeol", "sleep")
-	see(at_.call(2.6, 3.6) + Vector3(0, 1.75, 0), at_.call(-0.7, -0.7) + Vector3(0, 0.95, 0)); Sfx.music("lullaby", 1.0); await G.rig.fade(0.0, 1.0); await sec(1.6)
+	see(at_.call(2.35, 3.35) + Vector3(0, 1.16, 0), at_.call(-0.7, -0.7) + Vector3(0, 0.95, 0)); Sfx.music("lullaby", 1.0); await G.rig.fade(0.0, 1.0); await sec(1.6)
 	await say([["soebi", "석 달 만에 조용한 밤이군. …다온이는 밥 잘 먹디?", "smile"], ["hani", "두 그릇씩 먹는대요.", "smile"], ["soebi", "내 딸이네.", "joy"], ["soebi", "호진아. 내가 너한테 말 못 한 게 있다. 십 년 전에, 네 아버지를 제일 먼저 찾은 게 나야.", "sorrow"], ["hojin", "…알아. 범한테 당했다고 했지.", ""],
 		["soebi", "그렇게 말한 건 내가 아니라 마을이야. 나는 본 걸 말했다가 미쳤다는 소리를 들을까 봐, 입을 닫았고.", "sorrow"], ["hojin", "뭘 봤는데.", "angry"]])
-	await cut(at_.call(-0.1, 1.5) + Vector3(0, 1.25, 0), at_.call(-1.0, -1.1) + Vector3(0, 0.85, 0)); await say([["soebi", "범이 네 아버지 곁에 엎드려 있었어. 눈이 이만큼 쌓이도록 꼼짝도 않고. …울고 있더라. 소리도 안 내고.", "sorrow"], ["hojin", "범은 안 울어.", "angry"], ["soebi", "나도 그렇게 믿고 싶었다. 그편이 덜 미안하니까.", "sorrow"],
+	await cut(at_.call(0.95, -1.85) + Vector3(0, 0.95, 0), at_.call(-1.5, -0.45) + Vector3(0, 0.84, 0)); await say([["soebi", "범이 네 아버지 곁에 엎드려 있었어. 눈이 이만큼 쌓이도록 꼼짝도 않고. …울고 있더라. 소리도 안 내고.", "sorrow"], ["hojin", "범은 안 울어.", "angry"], ["soebi", "나도 그렇게 믿고 싶었다. 그편이 덜 미안하니까.", "sorrow"],
 		["mujin", "꿩이 놓인 것도 십 년째라 하셨지.", ""], ["hojin", "그만해.", "angry"], ["hojin", "…내일 봉화를 올린다. 그놈한테 직접 물어볼 거야.", ""], ["soebi", "봉화 다섯이 다 이어지면 산길이 열려. 산사람들이 서로 살아 있다고 알리던 불이다. 하나가 꺼지면 다음이 이어 주고.", ""], ["seolha", "혼자서는 켤 수 없는 불이구나.", "smile"]])
 	tk._want = 0.0; await G.rig.fade(1.0, 0.8); G.world.set_hour(6.4); await finish(at_.call(1.6, 2.4), PI); snow(-1.0); Sfx.music("", 1.0)
 
@@ -167,9 +182,10 @@ func _sky() -> void:
 # ------------------------------------------------------------------ 7막  목소리를 훔치는 것
 func _den() -> void:
 	## it sits among the sleepers and hums with a mother's voice
-	await begin("still", 0.4); var tk: Talk = G.main.talk; var c := spot("den"); var o := c + Vector3(0.2, 0, 6.2); put("hani", o, c); if has("hojin"): tk.add("hojin", o + Vector3(1.05, 0, -0.55), c)
-	party(o + Vector3(0, 0, 0.3), Vector3.RIGHT, Vector3.BACK, c, ["hojin"]); var g := Pale.new(); G.main.places.add_child(g); g.global_position = down(c + Vector3(-0.4, 0, -3.4)); g.rig.scale = Vector3.ONE * 1.18; g.rig.rotation.y = 0.0; g.k = 0.0; g.rig.pose = "sit"; g.set_process(false); for i in 20: g.rig.tick(0.0, 0.05)
-	g.rig.fade(0.0); var t := [true]; _keep(g, t); var e := o + Vector3(-1.7, 1.75, 2.3); see(e, c + Vector3(0.3, 1.25, -2.0)); await G.rig.fade(0.0, 0.7)
+	await begin("still", 0.4); var tk: Talk = G.main.talk; var c := spot("den"); var o := c + Vector3(0.2, 0, 4.4); for i in 5: Frozen.put(i, G.main.places)
+	put("hani", o, c); if has("hojin"): tk.add("hojin", o + Vector3(1.05, 0, -0.55), c)
+	party(o + Vector3(0, 0, 0.3), Vector3.RIGHT, Vector3.BACK, c, ["hojin"]); var g := Pale.new(); G.main.places.add_child(g); g.global_position = down(c + Vector3(-0.6, 0, -2.6)); g.rig.scale = Vector3.ONE * 1.42; g.rig.rotation.y = 0.55; g.k = 0.0; g.rig.pose = "sit"; g.set_process(false); for i in 20: g.rig.tick(0.0, 0.05)
+	g.rig.fade(0.0); var t := [true]; _keep(g, t); var e := o + Vector3(-0.58, 1.66, 1.25); see(e, c + Vector3(-0.5, 1.30, -2.0)); await G.rig.fade(0.0, 0.7)
 	await say([["누군가의 목소리", "자장… 자장… 우리 아기…"], ["eunbyeol", "얼음 속에… 사람들이 있어. 다들 자고 있어.", "sorrow"], ["누군가의 목소리", "쉿. 다들 겨우 잠들었는데."]])
 	g.rig.rotation.y = PI; g.rig.pose = ""; g.rig.anger = 0.8; Sfx.play("lure", c, 2.0); await say([["아버지 목소리", "호진아. 춥다. 총 내려놓고 이리 온."], ["hani", "호진 님, 듣지 마세요!", "surprised"], ["아버지 목소리", "많이 컸구나. 아비 좀 안아 다오."]])
 	var hj: CharModel = tk.cast.get("hojin"); var hp := o + Vector3(1.05, 0, -0.55); if hj: Gear.draw(hj, true); hj.set_meta("sit", "rifle_idle"); hj.play("rifle_idle", 0.0)
@@ -178,21 +194,36 @@ func _den() -> void:
 	Sfx.play("gun_big", hp, 3.0); G.rig.shake = 0.4; G.rumble("both", 1.0, 0.25); await sec(0.16); await G.rig.fade(1.0, 0.12, Color(1, 1, 1)); t[0] = false; g.queue_free(); stand_up(); await tk.close(false); G.hero.teleport(o, 0.0); G.rig.snap_to(o, 0.0); _busy = false; G.rig.fade(0.0, 0.5, Color(1, 1, 1))
 
 func _keep(g: Pale, t: Array) -> void:
-	while t[0] and is_instance_valid(g): await frame(); g.rig.tick(0.0, get_process_delta_time())
+	while t[0]:
+		await frame()
+		if is_instance_valid(g): g.rig.tick(0.0, get_process_delta_time())
+		else: return
 
 func _voices() -> void:
 	## every voice goes home; then the ice gives back the sleepers
 	await begin("still", 0.6); var tk: Talk = G.main.talk; var c := spot("den"); var o := c + Vector3(0.0, 0, 3.0); put("hani", o, c + Vector3(-0.3, 0, -6)); if has("hojin"): tk.add("hojin", o + Vector3(1.25, 0, 0.25), c + Vector3(0, 0, -6))
 	party(o + Vector3(0, 0, 0.4), Vector3.RIGHT, Vector3.BACK, c + Vector3(0, 0, -6), ["hojin"]); see(o + Vector3(-1.5, 1.6, -2.7), o + Vector3(0.35, 1.45, 0.2)); await G.rig.fade(0.0, 0.8); var go := [true]; _lights(c, go); await sec(0.8)
 	await say([["할아버지 목소리", "하늬야, 바람 좋다. 연 띄우자꾸나."], ["hani", "…네, 할아버지.", "smile"], ["아버지 목소리", "형님… 들리시오? 우리 호진이… 부탁하오. 겁이 많은 아이요."], ["hojin", "형님…? 누구한테 하는 말이야.", "surprised"]]); go[0] = false; tk._want = 0.0
-	await G.rig.fade(1.0, 0.4); G.rig.stand(c + Vector3(0.5, 3.2, 8.0), c + Vector3(-0.2, 1.2, -6.0)); await G.rig.fade(0.0, 0.4); var mv: Dictionary = G.world.moving; Sfx.music("lullaby", 1.0)
-	for i in 5:
-		var n: Node3D = mv.get("ice%d" % i); if n == null: continue
-		var p := down(spot("ice%d" % i), 0.6); Sfx.play("ice_break", p, 0.0, 0.9 + 0.06 * i); Fx.blast(p + Vector3(0, 1.0, 0), Color("bfe6ff"), 2.4); Fx.motes(p + Vector3(0, 1.3, 0), Color(0.95, 0.97, 1.0, 0.9), 3, 2.0, 0.5, 1.2, -0.9, "up", false); n.visible = false; G.rig.shake = 0.15; await sec(0.5)
-	G.st.flags.l3_awake = true; await sec(0.9); await G.rig.fade(1.0, 0.5); var k := o + Vector3(0.2, 0, -0.4); bring("kkadong", k + Vector3(-1.35, 0, -1.55), k); see(k + Vector3(1.9, 1.5, -2.5), k + Vector3(-0.1, 1.28, -0.1)); await G.rig.fade(0.0, 0.4)
-	await say([["깨어난 심마니", "으… 어르신? 저희가 얼마나 잤습니까?"], ["eunbyeol", "살아 있어! 다 살아 있어!", "joy", "cheer"], ["danhwi", "다들 불 앞으로. 천천히 녹여.", ""], ["kkadong", "깍. …까악.", "", "greet"], ["eunbyeol", "옛날이야기를 해 주겠대. 사냥꾼 하나가 눈밭에서 범을 만났는데, 무서워서 그만 '형님!' 하고 불렀대.", "fun"],
+	await G.rig.fade(1.0, 0.4); Sfx.music("lullaby", 1.0); for i in 5: Frozen.put(i, G.main.places)
+	var p1 := spot("ice1"); var d1 := c - p1; d1.y = 0; d1 = d1.normalized(); var s1 := Vector3(-d1.z, 0, d1.x); G.rig.stand(p1 + d1 * 2.6 + s1 * 0.75 + Vector3(0, 1.55, 0), p1 + Vector3(0, 1.25, 0)); await G.rig.fade(0.0, 0.5); await sec(1.9); _thaw(1); await sec(2.6)
+	await G.rig.fade(1.0, 0.35); G.rig.stand(c + Vector3(0.6, 2.2, 3.4), c + Vector3(-0.4, 1.0, -7.0)); await G.rig.fade(0.0, 0.35); await sec(0.4)
+	for i: int in [3, 2, 0, 4]: _thaw(i); await sec(0.55)
+	G.st.flags.l3_awake = true; await sec(1.6); await G.rig.fade(1.0, 0.5); for i in Frozen.all.keys(): Frozen.all[i].queue_free()
+	var k := o; if tk.cast.has("hojin"): put("hojin", o + Vector3(0.75, 0, 1.05), k + Vector3(0, 0, -2.0), "idle_arms")
+	bring("kkadong", k + Vector3(-1.75, 0, -1.15), k); bring("makdong", k + Vector3(-0.55, 0, -2.0), k); sit("makdong"); bring("solne", k + Vector3(0.50, 0, -2.35), k); sit("solne"); tk.alias = {makdong = "깨어난 심마니"}; see(k + Vector3(2.55, 1.22, -1.55), k + Vector3(-0.5, 1.02, -0.95)); await G.rig.fade(0.0, 0.4)
+	await say([["makdong", "으… 어르신? 저희가 얼마나 잤습니까?", "sorrow"], ["eunbyeol", "살아 있어! 다 살아 있어!", "joy", "cheer"], ["danhwi", "다들 불 앞으로. 천천히 녹여.", ""], ["kkadong", "깍. …까악.", "", "greet"], ["eunbyeol", "옛날이야기를 해 주겠대. 사냥꾼 하나가 눈밭에서 범을 만났는데, 무서워서 그만 '형님!' 하고 불렀대.", "fun"],
 		["mujin", "호랑이 형님… 나도 그림으로 그린 적이 있소. 범이 제가 정말 사람의 형인 줄 알고, 평생 어머니께 고기를 갖다 드렸다는.", ""], ["eunbyeol", "'근데 그 범은 바보가 아니라서, 거짓말인 줄 알았대. 알면서도 좋았대.' …래.", "smile"], ["hojin", "…거짓말.", "angry"], ["kkadong", "깍깍.", ""], ["eunbyeol", "'그럼 솔바위에 가 봐, 느림보야.'", "fun"]])
-	G.main.places.person("kkadong", P("kkadong"), Y("kkadong")); await finish(o, 0.0); Sfx.music("", 1.5)
+	tk._want = 0.0; await G.rig.fade(1.0, 0.3); stand_up(); tk.cast.erase("makdong"); tk.cast.erase("solne"); _diggers(); G.main.places.person("kkadong", P("kkadong"), Y("kkadong")); await finish(o, 0.0); Sfx.music("", 1.5)
+
+func _thaw(i: int) -> void:
+	## one of the sleepers comes back
+	var p := spot("ice%d" % i); Sfx.play("ice_break", p, 0.0, 0.9 + 0.06 * i); Fx.blast(p + Vector3(0, 1.1, 0), Color("bfe6ff"), 2.2); Fx.light(p + Vector3(0, 1.6, 0), Color("ffe6b0"), 7.0, 1.2); G.rig.shake = 0.12; Frozen.ice(i, false)
+	for k in 2: Fx.motes(p + Vector3(0, 0.5 + 0.9 * k, 0), Color(0.90, 0.96, 1.0, 0.9), 3, 2.0, 0.42, 1.2, -0.6, "up", false)
+	if Frozen.all.has(i): Frozen.all[i].wake()
+const HOME := {makdong = Vector2(-6.0, 181.2), solne = Vector2(-4.9, 184.6)}
+func _diggers() -> void:
+	## the two who were awake first live with the old man of the ginseng
+	var fire := at(-3.5, 181.9); for n: String in HOME: var p := at(HOME[n].x, HOME[n].y); G.main.places.person(n, p, yaw_to(p, fire)).held = false
 
 func _lights(c: Vector3, go: Array) -> void:
 	## the stolen voices rise like embers that do not burn
@@ -204,7 +235,9 @@ func _grave() -> void:
 	await begin("still", 0.5); var tk: Talk = G.main.talk; G.world.set_hour(17.9); var g := spot("grave"); var a := deg_to_rad(float(G.world.marks.spot.grave[3])); var f := Vector3(sin(a), 0, cos(a)); var s := Vector3(f.z, 0, -f.x); var o := g + f * 3.5; put("hani", o - s * 0.9, g); if has("hojin"): tk.add("hojin", o + s * 0.35 - f * 0.35, g)
 	var i := 0
 	for n: String in ["seolha", "mujin", "eunbyeol", "danhwi"]: if has(n): tk.add(n, o + s * [-2.1, 1.75, -1.35, 2.65][i] + f * [0.15, 0.35, 1.1, 1.0][i], g); i += 1
-	see(g - f * 0.6 + s * 2.9 + Vector3(0, 1.7, 0), o + Vector3(0, 1.25, 0)); await G.rig.fade(0.0, 0.8)
+	G.rig.stand(g + f * 0.75 + s * 1.15 + Vector3(0, 1.42, 0), g - f * 1.5 + Vector3(0, 0.62, 0)); var hid := tk.cast.values(); for m: CharModel in hid: m.visible = false
+	await G.rig.fade(0.0, 0.9); await sec(2.6); await G.rig.fade(1.0, 0.35); for m: CharModel in hid: m.visible = true
+	see(g + f * 1.05 + s * 1.5 + Vector3(0, 1.52, 0), o + Vector3(0, 1.32, 0)); await G.rig.fade(0.0, 0.4)
 	await say([["hojin", "꿩이다. …오늘 잡은 거야.", "surprised"], ["seolha", "여기 눈이 움푹해. 커다란 게 오래 누워 있던 자리야. …아주 오래.", "sorrow"], ["hani", "매일 밤 여기 누워서, 무덤에 눈이 쌓이지 않게 막아 준 거예요.", "sorrow"], ["hojin", "이 발톱… 아버지 유품이라 차고 다녔어. 범한테서 빼앗은 거라고.", ""],
 		["mujin", "뽑힌 발톱이 아니오. 끝에 은을 입혀 끈을 달았구려. 이건… 선물이오.", ""], ["eunbyeol", "보름달마다 꿩. '밥은 먹고 다니냐' 였네.", "smile"]])
 	var hp := o + s * 0.35 - f * 0.35; await cut(hp - f * 1.9 - s * 1.0 + Vector3(0, 1.50, 0), hp + Vector3(0, 1.40, 0)); await say([["danhwi", "석 달 전에 바람이 끊겼을 때, 산이 통째로 얼 뻔했어. 그런데 마을은 멀쩡했지.", ""], ["hani", "추위를… 혼자 다 마신 거예요. 마을이 얼지 않게. 호진 님이 얼지 않게.", "sorrow"], ["hojin", "…십 년을 쫓아다녔다. 총을 들고.", "sorrow"]])

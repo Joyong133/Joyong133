@@ -67,10 +67,10 @@ func stand(p: Vector3, to: Vector3) -> void:
 	free = true; _stand = [p, to]; var d := to - p; var y := atan2(-d.x, -d.z)
 	if G.vr: _base = cam.position; yaw = y - head_yaw(); basis = Basis(Vector3.UP, yaw); position = p - basis * cam.position
 	else: yaw = y; basis = Basis(Vector3.UP, yaw); cam.position = _base; cam.rotation = Vector3(atan2(d.y, Vector2(d.x, d.z).length()), 0, 0); position = p - basis * _base
-	_vig.visible = false
+	_vig.visible = false; G.world.trees.stage = [p, to]; G.world.trees.refresh(p, to - p)          # nothing grows between the viewer and the faces
 
 func release(y := INF) -> void:
-	free = false; var h := G.hero
+	free = false; G.world.trees.stage = []; var h := G.hero
 	_stand = []; _orbit = head_yaw(); _swinging = false
 	if y != INF: yaw = y - _orbit
 	_p = h.global_position; _place(_p, 0.0, true); _last = position; G.ctl.look = Vector2.ZERO

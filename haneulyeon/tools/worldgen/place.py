@@ -119,7 +119,8 @@ class Stage:
 
 
 def lamps(W, S, mk, dyn=None):
-    """light after dark: every glowing part of the scenery becomes one soft sprite"""
+    """light after dark: every glowing part of the scenery becomes one soft sprite. And the places where a fire burns"""
+    mk['fire'] = [[round(float(x), 2) for x in (*(M_ @ [*q[:3], 1.])[:3], q[3] * np.cbrt(abs(np.linalg.det(M_[:3, :3]))))] for K, M_ in S for q in K.fires]
     P = []
     for K, M_ in S + [v for k, v in (dyn or {}).items() if k == 'ship']:
         for q in K.p:

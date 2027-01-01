@@ -23,6 +23,10 @@ var _light_t := 0.0
 var _light_d := 1.0
 var _light_c := Color.BLACK
 var _light_p := Vector4.ZERO
+var ember_p := Vector4.ZERO      # the fire or lamp nearby, set by air.gd
+var ember_c := Color.BLACK
+var _shown_p := Vector4.ZERO
+var _shown_c := Color.BLACK
 
 func _ready() -> void:
 	_noise = load("res://assets/world/noise.png"); _tex = {noise = _noise, shapes = load("res://assets/fx/fx_shapes.png"), circles = load("res://assets/fx/fx_circles.png"), spirits = load("res://assets/fx/fx_spirits.png")}
@@ -49,9 +53,11 @@ func _process(dt: float) -> void:
 		if k >= 1.0: l.visible = false; _nums.append(l); _nl.remove_at(i); continue
 		l.position += q[2] * dt; q[2].y -= 3.4 * dt
 		l.scale = Vector3.ONE * q[3] * (1.0 + 0.7 * maxf(0.0, 1.0 - k * 7.0)); l.modulate.a = smoothstep(1.0, 0.7, k); l.outline_modulate.a = l.modulate.a
+	var lc := ember_c; var lp := ember_p
 	if _light_t > 0.0:
-		_light_t -= dt; var a := clampf(_light_t / _light_d, 0.0, 1.0)
-		RenderingServer.global_shader_parameter_set("g_fx_col", _light_c * a); RenderingServer.global_shader_parameter_set("g_fx_light", _light_p)
+		_light_t -= dt; var f := _light_c * clampf(_light_t / _light_d, 0.0, 1.0)
+		if f.r + f.g + f.b > (lc.r + lc.g + lc.b) * 0.7: lc = f; lp = _light_p          # a flash outshines the lamp
+	if lc != _shown_c or lp != _shown_p: _shown_c = lc; _shown_p = lp; RenderingServer.global_shader_parameter_set("g_fx_col", lc); RenderingServer.global_shader_parameter_set("g_fx_light", lp)
 
 func rehearse(h: Node3D, p: Vector3) -> void:
 	## one of everything and enough of the common ones: fills the pools and gets the shaders compiled
@@ -69,7 +75,7 @@ func clear() -> void:
 	for q: Array in _nl: q[0].visible = false; _nums.append(q[0])
 	_nl.clear()
 	for n in _loose: if is_instance_valid(n): n.queue_free()
-	_loose.clear(); _light_t = 0.0; RenderingServer.global_shader_parameter_set("g_fx_col", Color.BLACK)
+	_loose.clear(); _light_t = 0.0; ember_c = Color.BLACK
 	if is_instance_valid(_shell): _shell.visible = false
 
 func light(p: Vector3, c: Color, r := 7.0, sec := 0.35) -> void:
@@ -226,6 +232,11 @@ func _keep(kind: int, mesh: String, c: Color, t: float, gain: float) -> MeshInst
 func glow(size: float, c: Color, gain := 0.9) -> MeshInstance3D:
 	## a star of light that stays; the caller adds it to the tree
 	var n := _keep(3, "quad", c, 0.35, gain); n.scale = Vector3.ONE * size * 0.5; return n
+
+func soft(size: float, c: Color, day := 0.35, far := 120.0) -> MultiMeshInstance3D:
+	## a round glow without rays, for a fire or a lantern; the caller adds it to the tree
+	var n := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _mesh.quad; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); mm.set_instance_color(0, c); mm.set_instance_custom_data(0, Color(randf(), 0, 0))
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/halo.gdshader"); m.set_shader_parameter("day", day); m.set_shader_parameter("far", far); n.multimesh = mm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = size; n.scale = Vector3.ONE * size * 0.5; return n
 
 func dome(r: float, c: Color) -> MeshInstance3D:
 	var n := _keep(4, "shell", c, 0.5, 1.0); n.scale = Vector3.ONE * r; return n

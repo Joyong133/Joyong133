@@ -103,6 +103,12 @@ def finish(s, vis=None, ao=None):
     return out
 
 
+def finish_clear(s, vis, ao):
+    """clear ice: number of the facet, its width, how deep in a corner it lies"""
+    s = dict(s, c=np.c_[s['c'][:, 0], s['c'][:, 1], np.clip(ao, 0, 1)], l=np.zeros(len(vis)))
+    return finish(s, vis)
+
+
 TURN = {100, 101, 102, 103, 104, 107, 108, 109, 111, 113, 114}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
 
 

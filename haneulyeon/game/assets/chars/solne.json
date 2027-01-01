@@ -1,0 +1,85 @@
+{
+"name": "solne",
+"shine": "#b99178",
+"springs": [
+{
+"name": "skirt0",
+"root": "skirt0_0",
+"end": "skirt0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt1",
+"root": "skirt1_0",
+"end": "skirt1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt2",
+"root": "skirt2_0",
+"end": "skirt2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt3",
+"root": "skirt3_0",
+"end": "skirt3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt4",
+"root": "skirt4_0",
+"end": "skirt4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt5",
+"root": "skirt5_0",
+"end": "skirt5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "skirt6",
+"root": "skirt6_0",
+"end": "skirt6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "kerch0",
+"root": "kerch0_0",
+"end": "kerch0_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
+},
+{
+"name": "kerch1",
+"root": "kerch1_0",
+"end": "kerch1_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
+}
+]
+}

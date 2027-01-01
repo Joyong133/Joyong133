@@ -27,6 +27,8 @@ const WHO := {
 	soebi = {ko = "산성지기 쇠비", idle = "hammer", alt = ["idle_arms"], voice = 1.00},
 	mukeon = {ko = "묵언스님", idle = "pray", alt = ["listen", "idle_b"], voice = 0.62},
 	mani = {ko = "어인마니", idle = "idle_arms", alt = ["confused", "listen", "greet"], voice = 0.72},
+	makdong = {ko = "심마니 막동", idle = "idle_arms", alt = ["greet", "idle_b", "scratch"], voice = 0.90},
+	solne = {ko = "심마니 솔네", idle = "idle", alt = ["listen", "greet", "interact"], voice = 1.12},
 	dongja = {ko = "동자삼", idle = "idle", alt = ["greet", "dance_a", "cheer", "confused"], voice = 1.95, perch = 0.55},
 	kkadong = {ko = "까동", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.86, perch = 0.62, scale = 0.78}}
 static var by := {}
@@ -51,7 +53,7 @@ func setup(k: String, p: Vector3, y: float, gear := true) -> Npc:
 	elif WHO[k].has("scale"): m.scale = Vector3.ONE * float(WHO[k].scale)
 	if k == "sori": tall = 1.55
 	tall = WHO[k].get("tall", tall); perch = WHO[k].get("perch", 0.0)
-	if perch > 0.0: stone = Props.make("stump"); add_child(stone); m.position.y = perch; tall = perch + 1.05
+	if perch > 0.0: stone = Props.make("perch" if G.land.cover > 0.0 else "stump"); add_child(stone); stone.scale.y = perch / 0.50; m.position.y = perch; tall = perch + 1.05
 	m.rotation.y = y; m.play(idle, 0.0, 1.0, randf() * 2.0); _t = randf_range(5.0, 12.0)
 	return self
 

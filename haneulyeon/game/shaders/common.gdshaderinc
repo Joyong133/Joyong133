@@ -7,7 +7,7 @@ global uniform vec4 g_fog_col : source_color;     // horizon fog
 global uniform vec4 g_fog_sun : source_color;     // fog towards the sun
 global uniform vec4 g_fog_param;    // x start, y density, z height falloff base, w height strength
 global uniform float g_time;
-global uniform vec4 g_fx_light;     // xyz position, w radius  (spell flashes, lanterns near the player)
+global uniform vec4 g_fx_light;     // xyz position, w radius  (spell flashes; below zero: a fire or lantern near the player)
 global uniform vec4 g_fx_col : source_color;
 global uniform float g_night;       // 0 day .. 1 night
 
@@ -34,8 +34,9 @@ vec3 toon_fog(vec3 col, vec3 wp, vec3 cam) { return grade(fog_only(col, wp, cam)
 vec3 fx_light(vec3 wp, vec3 n) {
 	vec3 d = g_fx_light.xyz - wp;
 	float r = length(d);
-	float a = clamp(1.0 - r / max(g_fx_light.w, 0.001), 0.0, 1.0);
-	return g_fx_col.rgb * a * a * (0.45 + 0.55 * max(dot(n, d / max(r, 0.001)), 0.0));
+	float a = clamp(1.0 - r / max(abs(g_fx_light.w), 0.001), 0.0, 1.0);
+	a *= a; if (g_fx_light.w < 0.0) a /= 1.0 + 1.9 * a * a;          // a steady light does not burn out what lies right under it
+	return g_fx_col.rgb * a * (0.45 + 0.55 * max(dot(n, d / max(r, 0.001)), 0.0));
 }
 
 float screen_door(vec2 p) {                 // ordered 4x4 pattern, 0..1

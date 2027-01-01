@@ -107,7 +107,7 @@ func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
 	if h.state != Hero.GROUND: h._state(Hero.GROUND)
 	if h.cur != "hani" and spots.has("hani"): _back = h.cur; h.hp.hani = maxf(h.hp.hani, 1.0); h.swap("hani", true)
 	for n: String in spots:
-		var p: Vector3 = spots[n][0]; p.y = _floor(p, p.y + 1.2); var f: Vector3 = spots[n][1] - p; var r := atan2(-f.x, -f.z)
+		var p: Vector3 = firm(spots[n][0]); var f: Vector3 = spots[n][1] - p; var r := atan2(-f.x, -f.z)
 		if n == h.cur: h.global_position = p; h.face = r; h._pose(); h.safe_pos = p; Gear.draw(h.model, false); h._armed = 0.0; h._shadow(); h.model.play("idle", 0.0); cast[n] = h.model
 		elif Npc.by.has(n) and not n in h.team: _over(n, p, r)
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
@@ -130,8 +130,20 @@ func _actor(n: String) -> CharModel:
 
 func add(n: String, p: Vector3, look_at_: Vector3) -> CharModel:
 	## an extra companion at a place of our choosing
-	var a := _actor(n); p.y = _floor(p, p.y + 1.2); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); _crowd(); return a
+	var a := _actor(n); p = firm(p); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); _crowd(); return a
 
+static func firm(p: Vector3, up := 1.2) -> Vector3:
+	## a place to stand near p: not on top of a stump, a post or a boulder. y = what one stands on there
+	var y0 := _floor(p, p.y + up); var free_ := func(q: Vector3, y: float) -> bool:
+		var n := 0
+		for i in 6: var a := i * TAU / 6.0 + 0.3; n += 1 if absf(Props.top(q.x + cos(a) * 0.62, q.z + sin(a) * 0.62, y + 0.5) - y) < 0.34 else 0
+		return n >= 3
+	if free_.call(p, y0): return Vector3(p.x, y0, p.z)
+	for r: float in [0.45, 0.75, 1.05, 1.4]:
+		for i in 8:
+			var a := i * TAU / 8.0; var q := p + Vector3(cos(a) * r, 0, sin(a) * r); var y := _floor(q, p.y + up)
+			if y < y0 + 0.2 and absf(y - p.y) < 1.6 and free_.call(q, y): return Vector3(q.x, y, q.z)
+	return Vector3(p.x, y0, p.z)
 static func _floor(p: Vector3, y: float) -> float:
 	## what one stands on, not what lies under a gap between two planks
 	return maxf(Props.top(p.x, p.z, y), maxf(Props.top(p.x + 0.11, p.z + 0.07, y), Props.top(p.x - 0.07, p.z + 0.11, y)))
@@ -247,7 +259,9 @@ func _look(who: String) -> void:
 		m.look.on = t != null and t != m
 		if t: m.look.target = (t.global_position + Vector3(0, t.eyes * t.scale.x, 0)).lerp(G.rig.head(), 0.30)      # faces stay half open to the viewer
 
+var _hushed := false
 func tick(dt: float) -> void:
+	if open != _hushed: _hushed = open; for r in G.main.places.races: r.visible = not open and (r.shown() or r.run)          # no rings in the picture
 	## runs on real time while the game is paused
 	if _mover:
 		_hold -= dt

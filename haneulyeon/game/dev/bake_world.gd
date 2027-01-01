@@ -156,7 +156,8 @@ func _sun():
 	im.convert(Image.FORMAT_RGB8); im.resize(512, 512, Image.INTERPOLATE_BILINEAR)
 	var d := im.get_data(); var o := PackedByteArray(); o.resize(512 * 512)
 	for i in o.size(): o[i] = d[i * 3]
-	if ResourceLoader.exists("res://src/lands/%s.gd" % to.get_base_dir().get_file()) and Land.make(to.get_base_dir().get_file()).cover > 0.0:          # where the snow is trodden away
+	var src := FileAccess.get_file_as_string("res://src/lands/%s.gd" % to.get_base_dir().get_file()); var cv := RegEx.create_from_string("\\bcover = ([0-9.]+)").search(src)          # the script itself cannot be used here: no autoloads
+	if cv and float(cv.get_string(1)) > 0.0:          # where the snow is trodden away
 		var b := PackedByteArray(); b.resize(512 * 512)
 		for i in b.size(): b[i] = d[i * 3 + 2]
 		ResourceSaver.save(Image.create_from_data(512, 512, false, Image.FORMAT_L8, b), to + "bare.res", ResourceSaver.FLAG_COMPRESS)

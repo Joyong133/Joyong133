@@ -6,7 +6,7 @@ from mesh import *
 from garment import *
 from paint import painter, C, cloth, over, band, shade_ao, strokes, gild, pat_wave, pat_flower, pat_dots, pat_cloud, pat_rhomb, vnoise, fbm, ridge, aa
 from characters.common import *
-from characters.npc import jeogori, chima, baji, shoes, hair_bun, side_locks, beard, iris_of, box_, straw, RISE
+from characters.npc import jeogori, chima, baji, shoes, hair_bun, side_locks, beard, topknot, iris_of, box_, straw, RISE
 from characters.isle import kerchief, whiskers, basket, knit, sprig, is_apron, is_wicker, is_edge
 from characters.yeoul import facing
 from embroidery import Sheet, blossom, leaf
@@ -808,7 +808,102 @@ def rope_belt(c):
     return shade_ao(c, r, .5), .15
 
 
-ALL = dict(gudeul=gudeul, daon=daon, soebi=soebi, mukeon=mukeon, mani=mani)
+# ================================================================ two who followed the voice and were given back
+def makdong(out):
+    """막동: 젊은 심마니. 누빈 저고리에 사슴가죽 배자, 머리에는 무명 수건"""
+    ch = Char('makdong', 'Male', skin='#e0a684', seed=52, face=dict(skin='#e0a684', brow='#2c1d1a', lash='#2a1a18', eye_h=.92, eye_w=1.02, eye_tilt=-1., jaw=1.0, blush_k=.55, blush='#dd7c60', lip='#c07a66', fringe=.25, fringe_k=.2, age=.10))
+    B, rig, H = ch.body, ch.rig, ch.head
+    ch.skin_area(['torso'], lambda v: v[:, 1] - 1.28); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.66 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .50)
+    n0 = len(ch.parts)
+    jeogori(ch, '#a4623a', '#f3e6cf', '#f3e6cf', 'slim', gorm=False)
+    quilted(ch, n0, col='#a9663c', hem=.034, trim='#6a3a2a', seed=5, w=.0155, stitch='#f2d3a4')
+    warm_legs(ch, '#59687c', '#a9663c', w=.018, stitch='#b9cbe0', seed=8)
+    fur_boots(ch, '#6a4630', WOLF, .33, '#e9d3a8')
+    sk = skirt(B.ring_y(1.10, 54, .016, convex=1.), [1.10, 1.05, .98, .90, .84], [0, .008, .020, .034, .042], paint='no_nubi', col='#a9663c', deep='#7a4426', w=.018, hem=.026, trim='#6a3a2a', stitch='#f2d3a4', seed=6, wave=.012)
+    ring_chains(rig, 'bell', 'Hips', sk, 6, 3, legs=.62, span=.25, top=.20, stiffness=1.2, drag=.5, gravity=.5, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#5a3222', size=(48, 48)))
+    fur_vest(ch, 'no_hide', HARE, 1.060, .046, .030, '#4a2c20', .150, .0120, col='#8d5c3a', deep='#5a3826', spots=False)
+    belt = np.array([B.ring_y(y, 44, o, convex=1.) for y, o in ((1.140, .034), (1.136, .041), (1.118, .043), (1.100, .041), (1.096, .034))])
+    ch.add(loft(belt, True, 'rope_belt', flip=True), 'torso')
+    f = B.ring_y(1.118, 96, .050, convex=1.)
+    # a pouch of plaited bark with one root in it, a small pick at the other side
+    k = f[66]
+    for m in basket(.105, .070, .120, 1.10, 18, paint='no_bark'):
+        ch.add(m.xform(R=rot([0, 1, 0], -58), t=k + [-.030, -.135, -.014]), bone='Hips')
+    ch.add(tube([k, k + [-.026, -.030, -.014]], .0036, 5, paint='rope', turns=8, col='#e9d3a8', dark='#8a6434'), bone='Hips')
+    g = k + [-.030, -.020, -.014]
+    for d in ((.020, .060, .004), (-.018, .052, .010), (.002, .070, -.012)):
+        ch.add(tube(spline([g, g + np.array(d) * .6, g + np.array(d)], 5), [.0060, .0052, .0040, .0028, .0014], 6, paint='plain', col='#e6cf9a', share='rt'), bone='Hips')
+    R_ = rot([0, 1, 0], 82) @ rot([1, 0, 0], 7)
+    for m in (tube([(0, .05, 0), (0, -.22, 0)], [.0095, .0110], 8, paint='is_wood'), tube(spline([(-.080, -.018, 0), (-.045, .020, 0), (0, .034, 0), (.045, .022, 0)], 12), [.002, .005, .008, .010, .0115, .012, .012, .012, .0115, .011, .0105, .008], 7, paint='no_iron')):
+        ch.add(m.xform(R=R_, t=f[26] + [.016, -.020, 0]), bone='Hips')
+    # a knitted scarf from the village, hair pulled up and a cloth tied round it
+    a = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    n1 = np.array([0, 1.478, .010])
+    P = n1 + np.stack([np.sin(a) * .082, .012 * np.cos(a), np.cos(a) * .080 - .004], 1)
+    ch.add(fur_ring(P, .0260, 9, 30, bump=.07, seed=3, paint='no_knit', cols=('#3f6a8a', '#e9dcc0', '#3f6a8a')), 'torso')
+    h = ch.hair
+    h.cap(RISE, .006)
+    h.sweep(RISE, None, (180, 74), .012, 15, edge=.14)
+    topknot(ch, 76, .026, .050)
+    for q in (-1, 1):
+        h.fringe([(q * 14, 46, q * 22, 30, q * 27, 1.640, .012), (q * 30, 42, q * 50, 20, q * 60, 1.600, .011)], lift=.012, tuck=.010)
+    lo = [(-180, -22), (-130, -12), (-90, 8), (-50, 29), (0, 37), (50, 29), (90, 8), (130, -12)]
+    head_band(ch, lo, .038, .019, 60, 'no_kerch')
+    b = H.at(168, -20, .034)[0]
+    for sg in (-1, 1):
+        ch.add(hang(rig, 'tie' + ('L' if sg < 0 else 'R'), 'Head', [b, b + [sg * .014, -.035, .010], b + [sg * .024, -.085, .012]], np.interp(np.linspace(0, 1, 14), [0, .3, 1], [.018, .030, .034]), 2, (0, 0, 1), 'no_kerch', spring=dict(stiffness=.7, drag=.45, gravity=.6)))
+    ch.finish(out, iris_of('brown'), dict(root='#1c1414', mid='#3a2620', tip='#5c3e30', shine='#a98a74', dark=np.array([.58, .55, .58])), atlas=1024, density=560, hair_size=(256, 512))
+
+
+def solne(out):
+    """솔네: 심마니. 솜 둔 저고리에 짧은 치마, 털배자, 머리에는 목화 무늬 머릿수건"""
+    ch = Char('solne', 'Female', long=True, skin='#eeb999', seed=53, face=dict(skin='#eeb999', brow='#3a2420', lash='#2a1818', eye_h=.98, eye_w=1.02, eye_tilt=-2., jaw=1.0, cheek=1.02, blush_k=.75, blush='#e88670', lip='#cf7264', fringe=.30, fringe_k=.3, age=.18))
+    B, rig, H = ch.body, ch.rig, ch.head
+    ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
+    n0 = len(ch.parts)
+    jeogori(ch, '#8c5a84', '#fbf0dc', '#5a3250', 'slim', gorm=False, hemy=1.10, off=.011)
+    quilted(ch, n0, col='#96608c', hem=.030, trim='#fbf0dc', seed=6, w=.0155, stitch='#f0cfe6')
+    warm_legs(ch, '#6a5a50', '#96608c', top=1.02, w=.017, stitch='#d9c6b4', seed=9)
+    fur_boots(ch, '#7a5236', HARE, .32, '#e9d3a8')
+    ys = [1.16, 1.11, 1.03, .93, .82, .71, .61]
+    sk = skirt(B.ring_y(1.16, 64, .016, convex=1.), ys, [0, .012, .034, .062, .086, .104, .114], clear=lambda y: B.ring_y(y, 64, .030, convex=1.) if y > .87 else None, paint='no_nubi', col='#4c7466', deep='#2f5046', w=.019, hem=.034, trim='#e0b25a', stitch='#a9cfc0', seed=7, wave=.014)
+    ring_chains(rig, 'skirt', 'Hips', sk, 7, 4, legs=.55, span=.30, top=.16, stiffness=1., drag=.5, gravity=.6, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#24403a', size=(48, 48)))
+    fur_vest(ch, 'no_nubi', BADGER, 1.090, .036, .0235, '#5a2c20', thick=.0100, flat=True, col='#c98a3e', pat=True, patc='#fff0cc', w=.016, stitch='#ffe6b0', seed=9)
+    belt = np.array([B.ring_y(y, 40, o, convex=1.) for y, o in ((1.152, .028), (1.148, .034), (1.134, .036), (1.120, .034), (1.116, .028))])
+    ch.add(loft(belt, True, 'rope_belt', flip=True), 'torso')
+    k = B.ring_y(1.118, 48, .036, convex=1.)[14]
+    for m in basket(.120, .085, .110, 1.10, 20, paint='no_bark'):
+        ch.add(m.xform(R=rot([0, 1, 0], 62), t=k + [.040, -.130, -.010]), bone='Hips')
+    ch.add(tube([k, k + [.034, -.028, -.010]], .0036, 5, paint='rope', turns=8, col='#e9d3a8', dark='#8a6434'), bone='Hips')
+    c0 = k + [.040, -.022, -.010]
+    for i in range(7):
+        q = i * 2.4
+        ch.add(sphere(c0 + [np.cos(q) * .022 * (i > 0), .004 * (i % 2), np.sin(q) * .020 * (i > 0)], .0120, 8, 6, 'no_berry', share='brr'), bone='Hips')
+    c, _ = hair_bun(ch, True, .85)
+    side_locks(ch.hair)
+    ch.hair.fringe([(0, 55, -14, 40, -22, 1.512, .016), (5, 55, 20, 39, 30, 1.510, .016)], lift=.012, tuck=.010)
+    lo = [(0, 50), (30, 46), (55, 32), (80, 10), (105, -8), (130, -18), (155, -24), (180, -26)]
+    kerchief(ch, lo, paint='no_kerch', h=.024, col='#c8483a', flower='#fff2dc')
+    ch.finish(out, iris_of('brown'), dict(root='#201414', mid='#40281f', tip='#6a4634', shine='#b99178', dark=np.array([.58, .55, .58])), atlas=1024, density=560, hair_size=(256, 512))
+
+
+@painter
+def no_kerch(c, col='#efe3cc', flower=None):
+    """homespun cotton, a small flower here and there"""
+    r = np.tile(C(col), (len(c.s), 1)) * (.90 + .10 * np.sin(c.x / .0016) * np.sin(c.y / .0016) + .10 * fbm(c.x * 60, c.y * 60, 3, 3))[:, None]
+    if flower:
+        w = .030
+        j = np.floor(c.y / w)
+        u, v = ((c.x / w + .5 * (j % 2)) % 1 - .5) * w, (c.y / w % 1 - .5) * w
+        a, d = np.arctan2(v, u), np.hypot(u, v)
+        r = over(r, flower, smooth(.0092, .0080, d / (.72 + .28 * np.abs(np.cos(a * 2.5)))))
+        r = over(r, '#f0b93f', smooth(.0028, .0020, d))
+    return shade_ao(c, r, .5), 0.
+
+
+ALL = dict(gudeul=gudeul, daon=daon, soebi=soebi, mukeon=mukeon, mani=mani, makdong=makdong, solne=solne)
 if __name__ == '__main__':
     for n in (sys.argv[2].split(',') if len(sys.argv) > 2 else ALL):
         ALL[n](sys.argv[1])

@@ -9,8 +9,8 @@ GD="${GODOT:-godot} --path $G --xr-mode off"
 bad() { grep -iE "error|at: |warn" | grep -vE "leaked|at exit|main.tscn|hand_tracking|get_setting" | head -20 || true; }
 imp() { timeout 300 $GD --headless --import 2>&1 | bad; }
 if [ "$1" = shared ]; then
-  $PY tex.py $W/world_tex.png & $PY cards.py $W/leaf_cards.png & $PY sky.py $W & wait
-  cp $W/world_tex.png $W/leaf_cards.png $W/clouds.png $W/noise.png $G/assets/world/
+  $PY tex.py $W/world_tex.png & $PY cards.py $W/leaf_cards.png & $PY sky.py $W & $PY ice_tex.py $W/ice_lake.png & wait
+  cp $W/world_tex.png $W/leaf_cards.png $W/clouds.png $W/noise.png $W/ice_lake.png $G/assets/world/
   $PY imports.py world; imp; exit
 fi
 if [ "$1" = props ]; then $PY props.py $W; $GD --headless --script res://dev/bake_world.gd -- $W props 2>&1 | bad; exit; fi

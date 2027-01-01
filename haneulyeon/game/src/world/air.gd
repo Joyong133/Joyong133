@@ -37,6 +37,36 @@ func build(w: World) -> void:
 		halos = _many(l.size(), _mat("halo"))
 		for i in l.size(): var p: Array = l[i]; halos.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * p[3]), Vector3(p[0], p[1], p[2]))); halos.multimesh.set_instance_color(i, Color(String(p[4])) if p.size() > 4 else Color("ffb060"))
 
+var _lamp := []                  # the light that falls on the people: [place, colour, reach, strength, how much it flickers]
+var _next := []
+var _lk := 0.0
+var _lt := 0.0
+var _lc := 0.0
+func shine(dt: float, w: World, p: Vector3) -> void:
+	## the fire or the lantern next to the hero, or next to whoever stands on stage
+	_lt -= dt; _lc += dt
+	if _lt <= 0.0:
+		_lt = 0.2; _next = []; var best := 0.03; var k: float = w.dark
+		for f in Flame.all:
+			if f.k < 0.3 or not f.is_visible_in_tree(): continue
+			var q := f.global_position; var far := 3.2 + 3.4 * f.size; var d := q.distance_to(p)
+			if d > far: continue
+			var s := lerpf(0.26, 1.0, k) * clampf(0.55 + 0.34 * f.size, 0.6, 1.1); var v := s * (1.0 - d / far) * (1.3 if _lamp.size() and _lamp[0] == q else 1.0)
+			if v > best: best = v; _next = [q, f.hue, far, s, 1.0]
+		if k > 0.05:
+			for a: Array in w.marks.get("glow", []):
+				var q := Vector3(a[0], a[1], a[2]); var d := q.distance_to(p)
+				if d > 5.2: continue
+				var s: float = k * clampf(0.34 + 0.12 * a[3], 0.3, 0.6); var v := s * (1.0 - d / 5.2) * (1.3 if _lamp.size() and _lamp[0] == q else 1.0)
+				if v > best: best = v; _next = [q, Color(String(a[4])) if a.size() > 4 else Color("ffa854"), 5.2, s, 0.25]
+	var same: bool = _next.size() > 0 and _lamp.size() > 0 and _lamp[0] == _next[0]
+	if same: _lamp = _next
+	_lk = move_toward(_lk, 1.0 if same else 0.0, dt * 3.0)
+	if _lk <= 0.0 and not same: _lamp = _next
+	if _lamp.is_empty(): Fx.ember_c = Color.BLACK; return
+	var z: Vector3 = _lamp[0]; var c: Color = _lamp[1]; var e: float = _lamp[3] * _lk * (1.0 + float(_lamp[4]) * (0.07 * sin(_lc * 11.0) + 0.05 * sin(_lc * 19.0 + 1.3)))
+	Fx.ember_p = Vector4(z.x, z.y + 0.25, z.z, -_lamp[2]); Fx.ember_c = Color(c.r, c.g * 0.92, c.b * 0.80) * e
+
 func tick(dt: float, w: World, eye: Vector3, fwd: Vector3) -> void:
 	# what flies about changes only after the old kind has gone
 	_t -= dt

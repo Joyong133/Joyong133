@@ -30,7 +30,7 @@ def build(W):
     village(W, s)
     fortress(W, s)
     # ---------------------------------------------------------------- harbour and waystones
-    harbour.dock(W, S, dyn, mk, free, (134, 214), (142.5, 229))
+    harbour.dock(W, S, dyn, mk, free, (140.5, 237), (147.3, 252.8))
     for k, e in (('lake', 'water'), ('spring', 'earth'), ('birch', 'wood'), ('fort', 'metal'), ('fire', 'fire')):
         x, z = SOTDAE[k]
         y = W.y(x, z)
@@ -41,7 +41,7 @@ def build(W):
     look(A.signpost(3), 121, 200, 134, 214, clear=1)
     for x, z, t, k in ((128.6, 199.5, (134, 214), 0), (121.2, 203.5, (134, 214), 1)):       # two posts greet whoever lands
         look(B.frozen_post(3.4, k), x, z, *t, clear=1.5)
-    for i, (x, z) in enumerate(((139, 206), (128, 219), (141.5, 210))):
+    for i, (x, z) in enumerate(((139, 206), (128, 219), (141.5, 210), (145.4, 231), (135.2, 232.4), (143.4, 222), (133.4, 222.5))):
         put(B.ice_lantern(i), x, z, i * 50)
     look(B.sledge(1, True), 142.5, 203, 120, 190, clear=3)
     # ---------------------------------------------------------------- the fork: cairn of wishes, signpost
@@ -178,7 +178,7 @@ def build(W):
         th_ = [B.shrine_cairn(2.2, i), B.stone_tiger(1.5, i, 1 - 2 * (i % 2)), A.pavilion(4, 1.5), B.standing_stone(3.8, i), B.thorns(i + 90, 7, 2.8, 1.2)][i % 5]
         S.append((th_, T(x + px, y + float(top(np.array([px]), np.array([pz]))[0]) - .1, z + pz, -np.degrees(a) - 90)))
     W.isl = [(x, y, z, R_, i * 2.4 + 2.5) for i, (x, y, z, R_, k, t) in enumerate(isl)]
-    dyn['rim'] = (E.rim(lambda x, z: W.y(x, z), rim_radius, ROCK, '#6d7690', '#dfe6f2', '#e6edf8'), np.eye(4))
+    dyn['rim'] = (E.rim(lambda x, z: W.y(x, z), rim_radius, ROCK, '#6d7690', '#dfe6f2', '#dbe5f8', SNOW), np.eye(4))
     inst = plants(W, free, isl, r)
     # ---------------------------------------------------------------- loose stone
     near = scatter(W, 5600, 5.0, lambda x, z: np.where(W.at('slope', x, z) > .55, .30, .06) * np.where(W.g_rd(x, z) > .05, 0, 1) * np.where(W.at('ice', x, z) > .2, 0, 1) * np.where(W.at('up', x, z) > .5, .45, 1), 91, free, slope=1.4)
@@ -374,7 +374,7 @@ def spots(W, s):
     mk['npc'] |= dict(gudeul=f(-133.4, 89.4, V), daon=f(-119.6, 100.6, (-112, 92)), soebi=f(-148.6, -115.4, (-138, -110)), mukeon=f(203.5, -107.5, (196, -98)), mani=f(-2.5, 178.6, (4, 170)), kkadong=f(203.0, 27.0, (194, 28)), bobusang=f(-103.6, 88.0, V),
                      hojin=f(-127, -120, (-136, -112)))
     mk['npc']['gudeul'][1] += .36
-    mk['spawn'] = f(127.5, 205, (112, 184))
+    mk['spawn'] = f(137.5, 224, (118, 205))
     mk['chest'] = [f(*q, (q[0] + 3, q[1] + 5)) for q in ((139.5, 218), (-88, 148.5), (-148.8, 113), (-46, 148), (57.5, 27.5), (-33, 55.5), (100.5, -52), (-206, -31.5), (-158, 12), (-38, -84), (-43, -111), (-158, -138), (-106, -140), (203, -87.6 - 2.2), (213, 30), (-9, 190),
                                              (114, 24), (99, -108), (-230, 38), (238, 76), (-180, 162), (-90, -70), (22, 218), (211, 3), (80, 117), (88, -168), (-103.5, -163), (176, 46), (-60, -44), (-122, 210))]
 

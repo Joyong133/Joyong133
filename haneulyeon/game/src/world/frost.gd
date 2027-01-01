@@ -103,4 +103,4 @@ func _breathe() -> void:
 func puff(m: CharModel) -> void:
 	var i := m.skel.find_bone("Head"); if i < 0: return
 	var t := m.skel.global_transform * m.skel.get_bone_global_pose(i); var f := -m.global_basis.z.normalized()
-	Fx.motes(t.origin + f * 0.20 + Vector3(0, 0.02, 0), Color(0.94, 0.97, 1.0, 0.30), 3, 1.2, 0.085, 0.26, -0.16, "motes", false)
+	Fx.motes(t.origin + f * 0.20 + Vector3(0, 0.02, 0), Color(0.94, 0.97, 1.0, 0.17), 3, 1.1, 0.062, 0.24, -0.20, "motes", false)

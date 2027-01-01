@@ -51,6 +51,7 @@ func build() -> void:
 	while hues2.size() < 32: hues2.append(Vector3(0.30, 0.22, 0.18))
 	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues, pal2 = hues2})
 	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
+	if L.ledge > 0.0: mat_ground.set_shader_parameter("cracks", load(DIR + "ice_lake.png"))
 	mat_water = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png")})
 	mat_fall = _mat("fall", {noise = noise})
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"
@@ -65,9 +66,11 @@ func build() -> void:
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
 		elif nm in ["w_lava", "d_veins", "d_magma", "d_pool"]: m.material_override = _mat("lava", {tex = tex, noise = noise, shore = 1.0 if nm in ["w_lava", "d_veins"] else 0.0})
 		elif nm == "d_lake": m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), lip = 0.06, mirror = 0.66, bowl = Vector3(marks.spot.crater[0], marks.spot.crater[2], 38.0), shallow = Color("8fd0dc"), deep = Color("2f7fa8")}); m.visible = false
-		elif nm == "w_ice": m.material_override = _mat("ice", {tex = tex, noise = noise, t_h = th, t_col = tcol, t_light = load(L.path("ground_light.png"))})
+		elif nm == "w_ice": m.material_override = _mat("ice", {cracks = load(DIR + "ice_lake.png"), noise = noise, t_h = th, t_col = tcol, t_light = load(L.path("ground_light.png"))})
 		elif nm in ["w_pools", "w_brook"]: m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), shallow = Color("b9eee2"), deep = Color("3fb4c2"), mirror = 0.10 if nm == "w_pools" else 0.0})
 		elif nm.begins_with("w_"): m.material_override = mat_water
+		elif nm[0] == "i" or nm.begins_with("d_") and nm.ends_with("_c"): m.material_override = _ice("crystal")          # blades of clear ice
+		elif nm.begins_with("d_") and nm.ends_with("_g"): m.material_override = _ice("crystal_glass")
 		else: m.material_override = mat_world
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m
 	await _step(0.65); add_child(load(L.path("collision.scn")).instantiate()); await _step(0.67)
@@ -88,6 +91,11 @@ func _mat(sh: String, p: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh)
 	for k in p: m.set_shader_parameter(k, p[k])
 	return m
+
+var _clear := {}
+func _ice(sh: String) -> ShaderMaterial:
+	if not _clear.has(sh): _clear[sh] = _mat(sh, {noise = noise})
+	return _clear[sh]
 
 func _sky() -> void:
 	sky = Node3D.new(); sky.name = "Sky"; add_child(sky)
@@ -160,6 +168,7 @@ const STORM := ["c3cde2", "8290b6", "3c4864", "b3c0d8", "c0cade", "a9b8d3", "93a
 const STORM_N := ["7488b2", "465580", "1a2542", "33456a", "3b4d73", "2d3e62", "1f2d4e", "4a5d86", "33456c"]
 var storm := 0.0
 var aurora := 0.0
+var dark := 0.0                      # how much lamps and fires matter: 0 by day .. 1 by night
 
 func set_hour(h: float) -> void:
 	hour = fposmod(h, 24.0)
@@ -173,7 +182,7 @@ func set_hour(h: float) -> void:
 		if storm > 0.0: c = c.lerp(Color(STORM[k]).lerp(Color(STORM_N[k]), n), storm * 0.94)
 		if k == 6: c.a = 1.0 - storm
 		RenderingServer.global_shader_parameter_set(KEYS[k], c)
-	RenderingServer.global_shader_parameter_set("g_night", n); RenderingServer.global_shader_parameter_set("g_aurora", aurora * n * (1.0 - storm))
+	dark = maxf(n, storm * 0.45); RenderingServer.global_shader_parameter_set("g_night", n); RenderingServer.global_shader_parameter_set("g_aurora", aurora * n * (1.0 - storm))
 	RenderingServer.global_shader_parameter_set("g_fog_param", Vector4(lerpf(40.0, 5.0, storm), lerpf(0.0022, 0.026, storm), 0, 0.0))
 	_pal_t = hour
 
@@ -185,7 +194,8 @@ func tick(dt: float, eye: Vector3, fwd: Vector3, hero: Vector3, still := false) 
 	if not still: hour = fposmod(hour + dt * day_speed, 24.0)
 	if absf(hour - _pal_t) > 0.01: set_hour(hour)
 	RenderingServer.global_shader_parameter_set("g_time", clock)
-	RenderingServer.global_shader_parameter_set("g_hero", Vector4(hero.x, hero.y, hero.z, 0.95))
+	if trees.stage.size() == 2 and hero.y > -900.0: var s0: Vector3 = trees.stage[0]; var s1: Vector3 = trees.stage[1]; var s2 := s0.move_toward(Vector3(s1.x, s0.y, s1.z), 1.1); RenderingServer.global_shader_parameter_set("g_hero", Vector4(s2.x, s0.y, s2.z, 2.3))          # in a scene the grass before the viewer's eyes lies down
+	else: RenderingServer.global_shader_parameter_set("g_hero", Vector4(hero.x, hero.y, hero.z, 0.95))
 	sky.position = Vector3(eye.x, 0, eye.z)
 	if moving.has("ship"):
 		var m: Node3D = moving.ship
@@ -194,4 +204,4 @@ func tick(dt: float, eye: Vector3, fwd: Vector3, hero: Vector3, still := false) 
 	for k: String in G.land.turns:
 		if moving.has(k): moving[k].rotate_object_local(G.land.turns[k][0], dt * G.land.turns[k][1])
 	grass.follow(eye)
-	trees.follow(eye, fwd); trees.open_view(eye, hero + Vector3(0, 1.2, 0), get_process_delta_time()); air.tick(get_process_delta_time(), self, eye, fwd)
+	trees.follow(eye, fwd); trees.open_view(eye, hero + Vector3(0, 1.2, 0), get_process_delta_time()); air.tick(get_process_delta_time(), self, eye, fwd); air.shine(get_process_delta_time(), self, (trees.stage[0] as Vector3).move_toward(trees.stage[1], 3.0) if trees.stage.size() == 2 else hero + Vector3(0, 1.0, 0))

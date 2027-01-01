@@ -25,6 +25,7 @@ var _far: ShaderMaterial
 var giant: Array = []
 var crown := {}              # leaves of a tree at size 1: middle, half height, radius
 const REACH := 6.0
+var stage: Array = []        # [where the viewer stands, what the viewer looks at] in a scene: nothing grows between them
 var _crown: Array = []       # per kind, null for low plants
 var _slots: Array = []       # trees that make room for the view: [index, radius now, seconds to stay, place]
 var _look := 0.0
@@ -118,9 +119,18 @@ func refresh(eye: Vector3, fwd: Vector3) -> void:
 	while not _queue.is_empty(): follow(eye, fwd)
 	_commit()
 
+func _in_the_way(p: Vector3, r := 0.0) -> bool:
+	## in a scene: between the viewer and the faces. r = how far the leaves reach
+	var e: Vector3 = stage[0]; var v := Vector2(stage[1].x - e.x, stage[1].z - e.z); var L := v.length(); var q := Vector2(p.x - e.x, p.z - e.z)
+	if q.length() < 2.3 + r: return true
+	if L > 14.0 or L < 0.1: return q.length() < 2.8 + r
+	v /= L; var a := q.dot(v); return a > -0.5 and a < L + 0.9 + r and absf(q.cross(v)) < 0.7 + a * 0.62 + r
+
 func _cell(l: PackedInt32Array) -> void:
+	var scene_ := stage.size() == 2
 	for i in l:
 		var p := pos[i]; var k := kind[i]
+		if scene_ and _in_the_way(p, _crown[k][2] * scl[i] * 0.8 if _crown[k] != null else 0.0): continue
 		var dx := p.x - _c.x; var dz := p.z - _c.z; var dy := p.y - _c.y
 		var d := sqrt(dx * dx + dz * dz)
 		if d > r1[k] * quality: continue

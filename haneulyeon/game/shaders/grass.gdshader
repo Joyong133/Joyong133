@@ -29,7 +29,7 @@ void vertex() {
 	float push = (1.0 - smoothstep(0.0, g_hero.w, length(away))) * step(abs(o.y - g_hero.y), 1000.0);
 	sway += normalize(away + vec2(0.001)) * push * 0.42 * t;
 	v.xz += sway;
-	v.y *= 1.0 - push * 0.45 * t;
+	v.y *= 1.0 - push * (g_hero.w > 2.0 ? 0.92 : 0.45 * t);
 	float h = textureLod(t_h, uv * (512.0 / 513.0) + 0.5 / 513.0, 0.0).r;
 	wp = vec3(o.x, h - 0.03, o.z) + v;
 	vec3 base = textureLod(t_col, uv, 1.0).rgb;

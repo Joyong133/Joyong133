@@ -31,14 +31,17 @@ func _people(i: int) -> void:
 	var pl: Places = G.main.places
 	for k in ["gudeul", "mukeon", "mani", "kkadong"]: pl.person(k, P(k), Y(k))
 	if i <= 7 or i >= 13: pl.person("daon", P("daon"), Y("daon"))
-	elif i >= 10: pl.person("daon", at(47, 33), yaw_to(at(47, 33), at(38, 42)))
+	elif i >= 10: pl.person("daon", at(DAON.x, DAON.y), yaw_to(at(DAON.x, DAON.y), at(38, 42)))
 	else: pl.dismiss("daon")
 	if i >= 18: pl.person("soebi", P("soebi"), Y("soebi"))
 	if i == 4 and not has("hojin"): pl.person("hojin", at(HALL.x, HALL.y), PI * 1.5)
 	for k in 3: if i <= 5 and not G.flag("l3_plug%d" % k): _stop_up(k)
 	for b in Beacon.all_: b.on = i == 22 or b.lit
 	if i >= 19: _fort()
-	if G.flag("l3_awake"): for k in 5: if G.world.moving.has("ice%d" % k): G.world.moving["ice%d" % k].visible = false
+	for k in 5:
+		if G.flag("l3_awake"): Frozen.ice(k, false)
+		else: Frozen.put(k, pl)
+	if G.flag("l3_awake"): _diggers()
 
 func _stop_up(k: int) -> void: Plug.put(PLUGS[k], 1.0, func(): _runs(k))
 func _runs(k: int) -> void:
@@ -87,7 +90,7 @@ func main(l: QuestLine) -> void:
 			["hani", "다온이 엄마는 어디 계신데요?", ""], ["gudeul", "쇠비라고, 저 위 범마루산성을 지키는 대장장이란다. 눈사태로 길이 끊겨서 석 달째 못 내려왔어.", "sorrow"], ["seolha", "그럼… 밖에서 부른 건, 엄마가 아니야.", "surprised"], ["hojin", "눈사람부터 본다. 발자국이 눈에 덮이기 전에.", "angry"]], ["hojin", "seolha"]); l.next()
 	if l.i == 9: l.ko = "3막  호랑이 장갑"; await _search(l); l.next()
 	if l.i == 10: l.ko = "3막  호랑이 장갑"; await _on_the_ice(l); l.next()
-	if l.i == 11: l.ko = "3막  호랑이 장갑"; l.to("다온이에게 가자", at(47, 33)); pl.person("daon", at(47, 33), yaw_to(at(47, 33), at(38, 42))); await reach(at(47, 33), 9.0, 6.0); await calm(); await _tiger_child(); l.next()
+	if l.i == 11: l.ko = "3막  호랑이 장갑"; var z := at(DAON.x, DAON.y); l.to("다온이에게 가자", z); pl.person("daon", z, yaw_to(z, at(38, 42))); await reach(z, 9.0, 6.0); await calm(); await _tiger_child(); l.next()
 	if l.i == 12:
 		l.ko = "3막  호랑이 장갑"; l.to("거울못 솟대에 불을 밝히자", S("lake")); await lit("lake"); await sec(4.0); await calm(); G.main.talk.dark = func(): pl.person("daon", P("daon"), Y("daon"))
 		await scene("daon", [
@@ -117,7 +120,7 @@ func main(l: QuestLine) -> void:
 		var c := spot("den"); l.ko = "7막  목소리를 훔치는 것"; l.to("푸른틈 안쪽, 자장가가 들리는 곳으로 가자", c); await reach(c, 10.0, 7.0); await calm(); await _den(); l.to("목소리를 돌려받자", c); await _white_one(c, 11.0, 0.0); await sec(3.2); l.next()
 	if l.i == 26: l.ko = "7막  목소리를 훔치는 것"; l.to("얼음 속에서 잠든 사람들에게 가자", spot("den")); await reach(spot("den"), 12.0, 7.0); await calm(); await _voices(); G.main.gain_exp(300); l.next()
 	if l.i == 27:
-		var g := spot("grave"); l.ko = "8막  큰아버지"; l.to("솔바위의 무덤으로 올라가 보자", g); G.hud.hint([["jump", "범마루산성 뒤의 바람기둥을 타고 높이 오르면 솔바위까지 날아갈 수 있습니다."]], "", 22.0); var box := [false]; var c := Clue.put(down(g + Vector3(0.1, 0, 1.55)), "무덤 앞에 놓인 것", func(): box[0] = true, "pheasant", 1.15, 0.6); c.tall = 0.8
+		var g := spot("grave"); l.ko = "8막  큰아버지"; l.to("솔바위의 무덤으로 올라가 보자", g); G.hud.hint([["jump", "범마루산성 뒤의 바람기둥을 타고 높이 오르면 솔바위까지 날아갈 수 있습니다."]], "", 22.0); var box := [false]; var c := Clue.put(down(g + Vector3(-0.15, 0, -1.43)), "무덤 앞에 놓인 것", func(): box[0] = true, "pheasant", 1.15, 0.6); c.tall = 0.8
 		while not box[0]: await sec(0.1)
 		G.hud.hint_done(); await sec(1.1); await calm(); await _grave(); c.queue_free(); l.next()
 	if l.i == 28:
@@ -134,13 +137,13 @@ class Wisp extends Node3D:
 	## a warm lantern nobody carries
 	var goal := Vector3.ZERO
 	var _t := 0.0
-	func _ready() -> void: var m := Props.make("lantern"); add_child(m); m.position.y = -0.25; var g := Fx.glow(3.0, Color("ffb45a"), 1.5); add_child(g)
+	func _ready() -> void: var m := Props.make("lantern"); add_child(m); m.position.y = -0.25; var g := Fx.soft(4.6, Color("ffb04e"), 1.0); add_child(g); var k := Fx.soft(1.6, Color("ffdf9c"), 1.0); add_child(k)
 	func _process(dt: float) -> void:
 		if G.paused: return
 		_t += dt; global_position = global_position.move_toward(goal + Vector3(0.18 * sin(_t * 1.3), 0.14 * sin(_t * 2.1), 0.18 * cos(_t * 0.9)), dt * 6.0); rotation.z = 0.10 * sin(_t * 1.7)
 		if fmod(_t, 0.5) < dt: Fx.motes(global_position, Color("ffcf8a"), 0, 1.3, 0.045, 0.8, -0.3)
 
-const TRAIL := [Vector2(115, 225), Vector2(110, 232), Vector2(104, 240), Vector2(98, 248), Vector2(94, 254), EDGE, VOID]
+const TRAIL := [Vector2(115, 225), Vector2(109, 233), Vector2(103, 241.5), Vector2(97.5, 249.5), Vector2(92, 259), EDGE, VOID]
 const LURES := ["하늬야…", "하늬야, 이리 온.", "연 띄우러 가야지. 바람 좋다.", "옳지, 그래. 잘 온다.", "조금만 더 오너라.", "여기다, 여기.", "다 왔다. 손 잡아라."]
 func _hang(k: int) -> Vector3: var v: Vector2 = TRAIL[k]; return Vector3(v.x, (26.2 if k == 6 else G.world.height(v.x, v.y)) + 1.75, v.y)
 
@@ -171,7 +174,7 @@ func _astray(p: Vector2, to: Vector2) -> void:
 
 func _follow_him(l: QuestLine) -> void:
 	## he goes ahead, and behind one's back they call
-	const WAY := [Vector2(105, 238), Vector2(113, 226), Vector2(121, 212), Vector2(124, 199), Vector2(108, 181), Vector2(96, 172), Vector2(88, 165)]
+	const WAY := [Vector2(96, 252), Vector2(105, 238), Vector2(113, 226), Vector2(121, 212), Vector2(124, 199), Vector2(108, 181), Vector2(96, 172), Vector2(88, 165)]
 	var p := G.hero.global_position; var b := 0
 	for i in WAY.size(): if (WAY[i] as Vector2).distance_to(Vector2(p.x, p.z)) < (WAY[b] as Vector2).distance_to(Vector2(p.x, p.z)): b = i
 	var d: Vector2 = (WAY[b] as Vector2) - Vector2(p.x, p.z); if d.length() < 1.0: d = Vector2(0, -1)
@@ -191,7 +194,8 @@ func _wolves(l: QuestLine) -> void:
 	_busy = true; var tk: Talk = G.main.talk; n = pl.person("hojin", at(86.0, 162.0), 0.0); G.main.calm = 30.0; await tk.stage(n, ["mujin", "eunbyeol"].filter(func(x): return has(x)), true, "hani"); tk.alias = {hojin = "낯선 사냥꾼"}
 	await say([["hojin", "총소리에 놈도 물러났군. 하늘이 열린다.", ""], ["hani", "와… 저기 불빛이 보여요!", "joy"], ["hojin", "너와골. 산사람들이 사는 데다. 제일 큰 집에 불 때는 할멈이 있어.", ""], ["mujin", "그대는 사냥꾼이시오? 총에 새긴 것이… 범의 발톱 자국이구려.", ""]]); tk.alias = {}
 	await say([["hojin", "호진. 범을 쫓는다. 석 달째.", ""], ["hani", "범이요?", "surprised"], ["hojin", "이 산의 주인. 산군이라고들 부르지. …예전엔.", "sorrow"], ["hojin", "먼저 간다. 해 지기 전에 내려와라. 밤에는 그놈 목소리가 더 많아지니까.", ""]])
-	tk.dark = func(): pl.person("hojin", at(HALL.x, HALL.y), PI * 1.5); await tk.close(); Npc.by["hojin"].label = Npc.WHO.hojin.ko; _busy = false
+	tk.dark = func(): pl.person("hojin", at(HALL.x, HALL.y), PI * 1.5)
+	await tk.close(); Npc.by["hojin"].label = Npc.WHO.hojin.ko; _busy = false
 
 # ------------------------------------------------------------------ 2막
 func _three_plugs(l: QuestLine) -> void:
@@ -235,7 +239,7 @@ func _runners(p: Vector3) -> void:
 	if Frost.on: for i in 22: var k := i / 21.0; var q := p + Vector3(28.0 * k, 0, -37.0 * k); Frost.on.mark(at(q.x, q.z), yaw_to(p, p + Vector3(28, 0, -37)), 1, 1.0, Vector2(0.5, 1.9))
 
 func _on_the_ice(l: QuestLine) -> void:
-	var c := at(38, 42); var n: Npc = G.main.places.person("daon", at(47, 33), yaw_to(at(47, 33), c)); n.held = true; l.to("얼음 위에서 들리는 소리를 따라가자", c); var on := [true]; _roar(n, on); await reach(c, 30.0, 8.0); await calm(); G.main.calm = 0.0; l.to("다온이를 에워싼 늑대를 쫓아내자", c)
+	var c := at(38, 42); var z := at(DAON.x, DAON.y); var n: Npc = G.main.places.person("daon", z, yaw_to(z, c)); n.held = true; l.to("얼음 위에서 들리는 소리를 따라가자", c); var on := [true]; _roar(n, on); await reach(c, 30.0, 8.0); await calm(); G.main.calm = 0.0; l.to("다온이를 에워싼 늑대를 쫓아내자", c)
 	G.hud.hint([["dash", "얼음 위에서는 발이 미끄러집니다. 먼저 방향을 잡고 달리세요."], ["atk", "우두머리가 길게 울면 무리가 사나워집니다. 울음을 세게 쳐서 끊으세요."]], "", 24.0); await fight([["alpha", 4], ["wolf", 4], ["wolf", 3]], c, 4.0); on[0] = false; G.hud.hint_done(); n.held = false; await sec(1.4)
 func _roar(n: Npc, on: Array) -> void:
 	const L := ["저리 가! 나 호랑이야! 어흥!", "어흥! 어흐응! 콜록!", "더 크게 할 수도 있어! 어흥!"]; var i := 0
@@ -478,6 +482,8 @@ const SMALL := {
 	soebi = [["문은 등으로 막는 게 아니야. 눈으로 막는 거지.", "그 장갑, 아직 품에 있어. 코가 여섯 군데 빠졌더라."], ["내일은 다온이한테 망치 쥐는 법을 가르칠 거야. 작은 걸로.", "불침번? 이제 범이 서 주잖아."]],
 	mukeon = [["(합장한다.)", "(눈 위에 쓴다. '듣는 것도 말이다.')", "(종을 가리키고, 귀에 손을 댄다.)"], ["…바람이, 곱구나.", "(눈이 녹은 땅에 쓴다. '종이 웃었다.')", "…차 한 잔, 하겠는가."]],
 	mani = [["심봤다! …아니, 도라지네.", "우리 애들 셋이 푸른틈 쪽으로 간 지 한 달이야. 산이 잘 데리고 있겠지…", "산삼은 말이야, 먼저 인사를 해야 나오는 법일세."], ["세 놈이 잠에서 깨더니 밥을 열 그릇씩 먹어! 살림 거덜 나겠어, 허허!", "눈 녹은 자리에서 산나물이 쑥쑥 올라온다네."]],
+	makdong = [["…"], ["꿈에서 어머니가 자꾸 부르시더라고요. 깨 보니 진짜 어머니가 등짝을 때리고 계셨습니다.", "이제 산에서 누가 이름을 부르면 일단 노래부터 합니다. 노래는 못 훔치더라고요.", "한 달을 잤는데도 아침잠은 그대로네요."]],
+	solne = [["…"], ["얼음 속이 무섭지만은 않았어요. 누가 밖에서 밤새 지켜보는 것 같았거든요. …커다랗고 노란 눈이요.", "열매 좀 드릴까요? 눈 녹은 자리마다 빨갛게 익었어요.", "막동이 코 고는 소리에 얼음이 먼저 깨질 줄 알았다니까요."]],
 	dongja = [["흥얼흥얼~", "물은 미지근하게! 볕은 아침에만!"], ["흥얼흥얼~ 봄이 왔네~", "나 싹 났어! 여기, 머리 꼭대기!"]],
 	kkadong = [["깍.", "깍깍. (모자를 고쳐 쓴다.)", "까악! (느림보라고 하는 것 같다.)"], ["깍깍깍! (기분이 좋아 보인다.)", "깍. (새 목도리를 자랑한다.)"]],
 	hojin = [["…볼일 없으면 불 쬐어라."], ["…볼일 없으면 불 쬐어라."]]}

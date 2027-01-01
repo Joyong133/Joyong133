@@ -30,6 +30,7 @@ func build() -> void:
 		var p: Array = m.chest[i]; var c := Chest.new(); add_child(c); var y := Props.top(p[0], p[2], p[1] + 2.5); c.setup(i, 2 if i in L.rich else (1 if near.has(i) or i in L.fine else 0), Vector3(p[0], y, p[2]), deg_to_rad(p[3] + 180.0)); chests.append(c)
 		if near.has(i): c.camp = camps[near[i]]; camps[near[i]].chest = c
 	_seeds(); _food()
+	for a: Array in m.get("fire", []): var f := Flame.new(a[3], Color("ff923c"), true); add_child(f); f.position = Vector3(a[0], a[1], a[2]); f.visibility_range_end = 90.0
 	for q in L.races: var r := Race.new(); add_child(r); r.setup(q); races.append(r)
 	if m.has("lava"): lava = Lava.new(); add_child(lava); lava.build(m.lava)
 	for i in m.get("dive", []).size(): var p: Array = m.dive[i]; var q := Dive.new(); add_child(q); q.setup(i, Vector3(p[0], p[1], p[2])); dives.append(q)

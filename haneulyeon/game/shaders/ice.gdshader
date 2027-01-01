@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
 // The frozen lake: cracks that go down into blue dark, snow blown over it, and the mountains standing on their heads in it. COLOR.r = how far from the shore
-uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cracks : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/worldgen/ice_tex.py: open cracks, the walls below them, old cracks and bubbles, frost
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D t_h : filter_linear;
 uniform sampler2D t_col : source_color, filter_linear;
@@ -26,29 +26,31 @@ void fragment() {
 	vec2 p = wp.xz;
 	float near = clamp(1.0 - dist / 130.0, 0.0, 1.0);
 	float sun = smoothstep(0.34, 0.66, texture(t_light, p / 640.0 + 0.5).r);
-	vec2 par = v.xz / max(v.y, 0.20);                                 // what lies deeper slides under what lies above
-	float c0 = dot(texture(tex, vec3(p * 0.064, 25.0)).rgb, vec3(0.34));
-	float c1 = dot(texture(tex, vec3((p - par * 0.42) * 0.097 + 0.37, 25.0)).rgb, vec3(0.34));
-	vec4 m = texture(noise, (p - par * 1.5) * 0.0085);
+	vec2 par = v.xz / max(v.y, 0.34);                                 // what lies deeper slides under what lies above
+	vec4 k0 = texture(cracks, p * 0.046);
+	float wall = texture(cracks, (p - par * 0.10) * 0.046).g;
+	float old = texture(cracks, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * (p - par * 0.42) * 0.071 + 0.37).b;
+	vec4 m = texture(noise, (p - par * 0.7) * 0.0085);
 	vec4 s1 = texture(noise, p * 0.0125 + 0.21);
 	vec4 s2 = texture(noise, p * 0.049);
 	float broad = mix(m.r, m.b, 0.5);
-	vec3 a = mix(vec3(0.045, 0.235, 0.40), vec3(0.27, 0.62, 0.75), smoothstep(0.40, 0.66, broad));
-	a = mix(a, vec3(0.50, 0.82, 0.92), smoothstep(0.80, 0.97, c1) * 0.60);
-	a *= 0.82 + 0.34 * c1;
-	a = mix(a, vec3(0.88, 0.97, 1.0), smoothstep(0.82, 0.985, c0) * mix(0.35, 0.85, near));
+	vec3 a = mix(vec3(0.085, 0.300, 0.450), vec3(0.270, 0.560, 0.700), smoothstep(0.36, 0.68, broad));
+	a = mix(a, vec3(0.44, 0.74, 0.86), old * 0.62);
+	a = mix(a, vec3(0.52, 0.84, 0.93), wall * 0.78);
+	a = mix(a, vec3(0.66, 0.84, 0.93), k0.a * 0.60);                     // frost
+	a = mix(a, vec3(0.93, 0.98, 1.0), smoothstep(0.10, 0.55, k0.r) * mix(0.45, 0.92, near));
 	// blown snow: long tongues across the wind, thick at the shore
 	float tongue = texture(noise, vec2(p.x * 0.0062 + p.y * 0.0016, p.y * 0.034 - p.x * 0.009)).b;
 	float q = mix(mix(s1.r, s1.b, 0.5), tongue, 0.55) + (s2.a - 0.5) * 0.20 + 0.20 * smoothstep(0.55, 0.0, inner);
 	float snow = smoothstep(0.555, 0.60, q);
-	float thin = smoothstep(0.47, 0.60, q) * 0.45;
+	float thin = smoothstep(0.455, 0.60, q) * 0.55;
 	vec3 white = vec3(0.90, 0.94, 1.0) * (0.90 + 0.18 * s2.r);
 	float cov = max(snow, thin);
 	a = mix(a, white, cov);
 	vec3 shade = g_shade_col.rgb * 0.98 + g_amb_col.rgb * 0.60;
 	vec3 col = mix(mix(a, a * a * 1.5, 0.30) * shade, a * g_sun_col.rgb, sun);
 	// the sky, and the land against it
-	vec2 rough = (vec2(s2.r, s2.a) - 0.5) * 0.055 + (vec2(c0, c1) - 0.72) * 0.03;
+	vec2 rough = (vec2(s2.r, s2.a) - 0.5) * 0.020;
 	vec3 r = normalize(vec3(-v.x + rough.x, max(v.y, 0.012), -v.z + rough.y));
 	vec3 sky = mix(g_sky_mid.rgb, g_sky_top.rgb, smoothstep(0.0, 0.7, r.y));
 	float fr = 0.05 + 0.80 * pow(1.0 - v.y, 3.2);
@@ -76,7 +78,7 @@ void fragment() {
 			sky = mix(c, g_fog_col.rgb, 1.0 - exp(-at * 0.0026)) * vec3(0.86, 0.94, 1.0);
 		}
 	}
-	col = mix(col, sky, fr * (1.0 - 0.92 * cov) * (0.55 + 0.45 * smoothstep(1.0, 0.7, c0)));
+	col = mix(col, sky, fr * (1.0 - 0.92 * cov) * (1.0 - 0.65 * max(k0.a, k0.r)));
 	// the sun on polished ice, and sparks in the snow
 	float g = max(dot(r, g_sun_dir), 0.0);
 	col += g_sun_col.rgb * sun * (pow(g, 90.0) * 0.55 + pow(g, 14.0) * 0.10) * (1.0 - 0.9 * cov);

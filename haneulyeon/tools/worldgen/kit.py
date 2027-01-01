@@ -8,8 +8,9 @@ from mesh import nz, lerp, smooth, spline, loft, tube, lathe, extrude_poly, sphe
 WHITE, PLANK, PILLAR, PLASTER, TILE, THATCH, STONES, GRANITE, ROCK, DOOR, CLOTH, BARK, MOSS, DANCHEONG, BRICK, WEAVE = range(16)
 LEAF, FAN, STAR, NEEDLE = 18, 19, 20, 21
 BASALT, SAND, SNOW, ICE, BIRCH, GOLD, LOTUS, LAVA_, CINDER, NIGHT = range(22, 32)
+CRYSTAL = 32                                       # clear ice: no picture but a shader of its own (crystal.gdshader). tint = (number of the facet, its width here, -), uv = (side, height from the tip). Glowing = thin enough to see through
 SCALE = {WHITE: 1, PLANK: 1.0, PILLAR: 1.2, PLASTER: 2.5, TILE: 1.2, THATCH: 1.6, STONES: 1.5, GRANITE: 1.2, ROCK: 4.0, DOOR: 1, CLOTH: 1, BARK: 1.0, MOSS: 3., DANCHEONG: .5, BRICK: 1.1, WEAVE: .7, LEAF: 1.9, FAN: 2.1, STAR: 2.0, NEEDLE: 1.5,
-         BASALT: 2.2, SAND: 3., SNOW: 3., ICE: 3., BIRCH: 1.6, GOLD: 1.0, LOTUS: 1.6, LAVA_: 3.2, CINDER: 1.6, NIGHT: 3.}
+         BASALT: 2.2, SAND: 3., SNOW: 3., ICE: 3., BIRCH: 1.6, GOLD: 1.0, LOTUS: 1.6, LAVA_: 3.2, CINDER: 1.6, NIGHT: 3., CRYSTAL: 1.}
 
 
 def hexc(s):
@@ -44,6 +45,7 @@ def facet(v, f, angle):
 class Kit:
     def __init__(self):
         self.p = []
+        self.fires = []                                     # where a flame burns: x, y, z, size. The game lights them
 
     def add(self, m, layer=WHITE, tint='#ffffff', angle=38, xf=None, uv='box', wind=0., coll=True, glow=False, var=0., scale=None, shade=None, n=None):
         """m: M or (v, f). uv: 'box' | 'st' (st * scale) | array. xf: 4x4. shade: per-vertex multiplier"""
@@ -99,6 +101,9 @@ class Kit:
             if tint is not None:
                 q['c'] = q['c'] * hexc(tint)
             self.p.append(q)
+        for x, y, z, s in o.fires:
+            m = np.eye(4) if xf is None else xf
+            self.fires.append((*(m @ [x, y, z, 1.])[:3], s * np.cbrt(abs(np.linalg.det(m[:3, :3])))))
         return self
 
     def soup(self):

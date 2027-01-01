@@ -91,6 +91,8 @@ def campfire(lit=True):
         a = i / 5 * 2 * np.pi
         K.add(tube(np.array([(np.cos(a) * .52, .05, np.sin(a) * .52), (np.cos(a) * .03, .55, np.sin(a) * .03)]), [.075, .05], 6, up=(0, .2, 1)), BARK, '#8a5a3c', 50, coll=False)
     K.add(cyl(.38, .30, .07, 9), WHITE, '#ff7a2a' if lit else '#3a3230', 40, glow=lit, coll=False)
+    if lit:
+        K.fires.append((0, .52, 0, 1.15))
     return K
 
 
@@ -212,7 +214,7 @@ def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plat
     return K, top
 
 
-def rim(height, rim_radius, layer=ROCK, lo='#7d7f96', hi='#efe3cf', turf='#cfc39a'):
+def rim(height, rim_radius, layer=ROCK, lo='#7d7f96', hi='#efe3cf', turf='#cfc39a', top=MOSS):
     """rock wall and hanging underside of the main island"""
     n = 300
     th = np.linspace(0, 2 * np.pi, n + 1)[:-1]
@@ -230,7 +232,7 @@ def rim(height, rim_radius, layer=ROCK, lo='#7d7f96', hi='#efe3cf', turf='#cfc39
         P.append(np.stack([c * q, yy, s * q], 1))
     m = up(loft(np.array(P[:3]), True))
     K = Kit()
-    K.add(m, MOSS, turf, 40, scale=5)
+    K.add(m, top, turf, 40, scale=5)
     m = loft(np.array(P[2:]), True)
     d = (np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]]) * (m.v[m.f].mean(1) - [0, -60, 0])).sum()
     if d < 0:

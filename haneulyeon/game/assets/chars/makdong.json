@@ -1,0 +1,76 @@
+{
+"name": "makdong",
+"shine": "#a98a74",
+"springs": [
+{
+"name": "bell0",
+"root": "bell0_0",
+"end": "bell0_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell1",
+"root": "bell1_0",
+"end": "bell1_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell2",
+"root": "bell2_0",
+"end": "bell2_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell3",
+"root": "bell3_0",
+"end": "bell3_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell4",
+"root": "bell4_0",
+"end": "bell4_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell5",
+"root": "bell5_0",
+"end": "bell5_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "tieL",
+"root": "tieL_0",
+"end": "tieL_1",
+"stiffness": 0.7,
+"drag": 0.45,
+"gravity": 0.6
+},
+{
+"name": "tieR",
+"root": "tieR_0",
+"end": "tieR_1",
+"stiffness": 0.7,
+"drag": 0.45,
+"gravity": 0.6
+}
+]
+}

@@ -155,5 +155,18 @@ def hwaro():
     return K
 
 
-ITEMS = dict(hwacha=B.hwacha, rod=rod, fish=fish, trout=lambda: fish(.34, '#4f7f74', '#f6e9cf', ('#e8743a', '#3f5f6a', '#f2b04a'), '#e8a070'), goldfish=lambda: fish(.38, '#e89a2a', '#ffe9a0', ('#fff4c0', '#d8742a'), '#ffc85a'),
+def perch(h=.50):
+    """a sawn trunk with snow on its shoulder, as high as a small one needs to be looked in the face"""
+    K = Kit()
+    for x, z, r, y, s in ((0, 0, .27, h, 0), (.43, .14, .17, h * .50, 1), (-.20, .40, .13, h * .30, 2)):
+        K.add(cyl(r * 1.10, r, y + .25, 11, x, -.25, z, False), BARK, ('#b08a62', '#a27c58', '#b8936a')[s], 50, uv='box', scale=1.3)
+        for k, (q, c) in enumerate(((1., '#a87a4c'), (.86, '#e2bd86'), (.60, '#cf9f66'), (.52, '#e6c48e'), (.26, '#c9985e'), (.18, '#e2bd86'))):
+            K.add(cyl(r * q, r * q, .010, 11, x, y - .004 + .003 * k, z), WHITE, c, 30)
+    w = hexc('#f5f8ff')
+    for x, y, z, r, q in ((.43, h * .50 + .02, .14, .175, .55), (-.20, h * .30 + .015, .40, .14, .6), (.10, -.03, .30, .36, .42), (-.34, -.04, .04, .30, .40), (.30, -.04, -.20, .32, .42), (-.16, h + .008, .17, .11, .32)):
+        K.add(sphere((x, y, z), r, 12, 6, scale=(1, q, 1)), WHITE, w, 70, wind=np.array(.0))
+    return K
+
+
+ITEMS = dict(perch=perch, hwacha=B.hwacha, rod=rod, fish=fish, trout=lambda: fish(.34, '#4f7f74', '#f6e9cf', ('#e8743a', '#3f5f6a', '#f2b04a'), '#e8a070'), goldfish=lambda: fish(.38, '#e89a2a', '#ffe9a0', ('#fff4c0', '#d8742a'), '#ffc85a'),
              mitten=mitten, pheasant=pheasant, adonis=adonis, bowl=bowl, hwaro=hwaro, sledge=lambda: B.sledge(0, False))

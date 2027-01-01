@@ -196,7 +196,7 @@ def colour(g):
     col = mix(C('#b2c4ea') * one, C('#e4eafa'), k)
     col = mix(col, C('#cfd8ee'), ss(.1, .6, n1) * .35)
     kh, kb, gl = g['kh'], g['kb'], g['gl']
-    col = mix(col, mix(C('#9fd2f2') * one, C('#d8edfb'), np.clip(.5 + n2 * 1.1 + curv * .25, 0, 1)), gl * .85)             # old ice shines through
+    col = mix(col, mix(C('#a2d6ea') * one, C('#dcf1fa'), np.clip(.5 + n2 * 1.1 + curv * .25, 0, 1)), gl * .85)             # old ice shines through
     warm = np.maximum(ss(.25, .8, kh + n2 * .22), ss(5.5, 2.0, g['brook'] + n2 * 2.2) * ss(20.9, 22.4, h))                 # where warm water runs, the ground is green
     moss = mix(C('#5f9a46') * one, C('#a8c65a'), v)
     col = mix(col, moss, warm)
@@ -214,7 +214,7 @@ def colour(g):
     near_ = ss(.0, .16, ndi.gaussian_filter(g['rift'], 9)) * ss(21.5, 24, h)                # soft edges: the picture is coarse, the wall is steep
     near_ = ndi.gaussian_filter(np.maximum(near_, ss(.04, .40, ndi.gaussian_filter(gl, 3))), 2)
     near_ = np.maximum(near_, .16 * ss(78, 46, np.hypot(X - TOP[0], Z - TOP[1] + 6)))                                            # round the court the stone wears more ice
-    rock = mix(rock, mix(C('#62b2ec') * one, C('#a4d9fc'), np.clip(joint * .4 + .35 + n3 * .5, 0, 1)), np.maximum(frozen, near_))
+    rock = mix(rock, mix(C('#58aacb') * one, C('#b0e2f3'), np.clip(joint * .4 + .35 + n3 * .5, 0, 1)), np.maximum(frozen, near_))
     rk = np.where(g['rift'] > .5, rk * .5, rk)
     # ways: trodden snow with earth in the tracks; the floor of the court is swept stone and ice
     rd = np.maximum(g['road'] * (1 - rk * .7), 0)

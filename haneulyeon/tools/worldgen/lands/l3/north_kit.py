@@ -67,17 +67,36 @@ def icicles(K, a, b, n=9, seed=0, L=.5, r_=.035):
         K.add((v, np.array([(j, (j + 1) % 4, 4) for j in range(4)])), WHITE, np.vstack([np.repeat(hexc('#eaf6ff')[None], 4, 0), hexc('#9ed3f4')[None]]), 60, uv=np.zeros((5, 2)), coll=False)
 
 
-def crystal(K, p, h, w, tilt=0., az=0., seed=0, c=('#4f9fd6', '#d9f3ff')):
-    """one blade of ice: six sides and a skewed point"""
+def crystal(K, p, h, w, tilt=0., az=0., seed=0, glass=False, n=6):
+    """one blade of clear ice: six sides and a skewed point. uv = metres from the middle of the facet, metres above the foot; tint = number of the facet, its width there"""
     r = np.random.default_rng(abs(int(seed)) + 900)
-    a = np.arange(6) / 6 * 2 * np.pi + r.random()
-    q = 1 + (r.random(6) - .5) * .35
-    u = np.array([(r.random() - .5) * w * .6, h, (r.random() - .5) * w * .6])
-    v = np.vstack([np.stack([np.cos(a) * w * q * .85, 0 * a - .3, np.sin(a) * w * q * .85], 1), np.stack([np.cos(a) * w * q, h * (.60 + .18 * r.random(6)), np.sin(a) * w * q], 1), u[None]])
-    f = [t for i in range(6) for t in ((i, 6 + (i + 1) % 6, (i + 1) % 6), (i, 6 + i, 6 + (i + 1) % 6))] + [(6 + i, 12, 6 + (i + 1) % 6) for i in range(6)]
-    lo, hi = hexc(c[0]), hexc(c[1])
-    t = np.r_[np.zeros(6), np.full(6, .62), 1.][:, None]
-    K.add((v, np.array(f)), ICE, lo + (hi - lo) * t + .0, 0, xf=T(*p, az, 1., tilt), scale=2.4)
+    a = np.arange(n) / n * 2 * np.pi + r.random()
+    q = 1 + (r.random(n) - .5) * .35
+    top = np.array([(r.random() - .5) * w * .6, h, (r.random() - .5) * w * .6])
+    ring = lambda a_, k, y: np.stack([np.cos(a_) * w * k, y * np.ones(n), np.sin(a_) * w * k], 1)
+    if glass:                                               # a block that grew round somebody: wide at the foot, uneven, blunt
+        R = [ring(a, 1.16 * q, -.3), ring(a + .10 * r.normal(size=n), 1.02 * q + .05 * r.normal(size=n), h * .42 + .10 * r.normal(size=n)), ring(a + .08 * r.normal(size=n), .80 * q + .04 * r.normal(size=n), h * (.80 + .06 * r.random(n)))]
+        top = top * [1.2, 1, 1.2]
+    else:
+        R = [ring(a, .85 * q, -.3), ring(a, q, h * (.60 + .18 * r.random(n)))]
+    v, f, uv, c = [], [], [], []
+    for i in range(n):
+        k = (i + 1) % n
+        no = r.random()
+        for lo, hi in zip(R[:-1], R[1:]):
+            o = len(v)
+            wl, wh = np.linalg.norm(lo[i] - lo[k]), np.linalg.norm(hi[i] - hi[k])
+            v += [lo[i], lo[k], hi[k], hi[i]]
+            uv += [(-wl / 2, lo[i][1]), (wl / 2, lo[k][1]), (wh / 2, hi[k][1]), (-wh / 2, hi[i][1])]
+            c += [(no, wl, 1), (no, wl, 1), (no, wh, 1), (no, wh, 1)]
+            f += [(o, o + 2, o + 1), (o, o + 3, o + 2)]
+            no = (no + .23) % 1
+        o = len(v)
+        v += [hi[i], hi[k], top]
+        uv += [(-wh / 2, hi[i][1]), (wh / 2, hi[k][1]), (0, h)]
+        c += [(no, wh, 1), (no, wh, 1), (no, 0, 1)]
+        f += [(o, o + 2, o + 1)]
+    K.add((np.array(v), np.array(f)), CRYSTAL, np.array(c, float), 0, xf=T(*p, az, 1., tilt), uv=np.array(uv), glow=glass)
 
 
 def thorns(seed=0, n=7, h=3.2, r_=1.5):
@@ -693,13 +712,14 @@ def old_boat(seed=0, L=4.6):
     return K
 
 
-def sleeper(seed=0, h=2.2):
-    """someone who followed the voice: asleep in clear ice, only a dark shape inside"""
+def sleeper(seed=0, h=2.12):
+    """someone who followed the voice: asleep in a block of clear ice (the game puts somebody inside), blades grown round its foot"""
     K = Kit()
-    r = np.random.default_rng(abs(int(seed)) + 26)
-    for i, (x, z, hh, w) in enumerate(((0, 0, h, .52), (.42, -.16, h * .72, .34), (-.45, -.05, h * .62, .32), (.12, -.42, h * .84, .36), (-.22, .30, h * .36, .22), (.38, .30, h * .30, .20))):
-        crystal(K, (x, -.1, z), hh, w, 9 if i else 2, 90 - np.degrees(np.arctan2(z, x + .01)), seed * 11 + i, ('#6fb6e4', '#e9f9ff'))
-    heap(K, 0, 0, .95, .85, .26, seed)
+    crystal(K, (0, 0, 0), h, .69, 2, seed * 77, seed * 11 + 2, True, 7)
+    for i, (a, d, hh, w, t) in enumerate(((95, .92, .50, .22, 16), (150, .98, .80, .26, 12), (205, 1.0, .64, .24, 14), (262, .90, .42, .20, 18), (318, .96, .24, .15, 22), (40, .95, .28, .16, 20))):
+        x, z = np.sin(np.radians(a)) * d * .84, np.cos(np.radians(a)) * d * .84
+        crystal(K, (x, -.1, z), h * hh, w, t, 90 - np.degrees(np.arctan2(z, x)), seed * 11 + i + 3)
+    heap(K, 0, 0, 1.0, .92, .14, seed)
     return K
 
 

@@ -11,6 +11,7 @@ uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 layers = vec3(16.0, 17.0, 8.0);      // growth, earth, rock
 uniform vec2 beach = vec2(17.0, -1000.0);          // the bare ground below this height (y) shows another layer (x): sand at the sea
 uniform vec2 strata = vec2(0.0, 0.2);               // layers on rock faces: strength, how many per metre
+uniform sampler2D cracks : filter_linear_mipmap, repeat_enable;          // flat ice (ice_tex.py), only where there are walls of ice
 uniform float glint = 0.0;                        // snow and sand sparkle
 uniform float crisp = 1.5;                         // how clearly the growth layer shows close by
 uniform float ledge = 0.0;                         // snow that lies on the layers of steep rock; walls of ice where the stone is blue
@@ -37,7 +38,13 @@ void fragment() {
 	vec3 a = texture(t_col, uv).rgb;
 	float g = mix(texture(tex, vec3(wp.xz * 0.30, layers.x)).r, 0.5, smoothstep(0.68, 0.48, n.y));       // seen from above a steep face would be smeared: there the rock's own marks shape the growth
 	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
-	a *= mix(1.0, g * crisp + 1.0 - crisp * 0.5, near) * (0.86 + broad * 0.28);
+	float ic = ledge > 0.0 ? smoothstep(0.0, 0.03, a.g - a.r - 0.5 * (a.b - a.r)) * smoothstep(0.84, 0.95, n.y) * (1.0 - smoothstep(0.1, 0.5, li.b)) : 0.0;          // a floor of old ice
+	a *= mix(1.0, g * crisp + 1.0 - crisp * 0.5, near * (1.0 - ic * 0.9)) * (0.86 + broad * 0.28);
+	if (ic > 0.01) {
+		vec4 k = texture(cracks, wp.xz * 0.061);
+		vec3 d = mix(a * vec3(0.66, 0.84, 0.90), vec3(0.66, 0.89, 0.96), clamp(k.g * 0.75 + k.b * 0.40 + k.a * 0.45, 0.0, 1.0)); d = mix(d, vec3(0.94, 0.985, 1.0), smoothstep(0.10, 0.50, k.r) * 0.9);
+		a = mix(a, d, ic * smoothstep(0.0, 0.3, near));
+	}
 	float w = mix(0.30, 0.07, near);
 	float bare = smoothstep(0.5 - w, 0.5 + w, li.b + (0.5 - g) * 0.85 * near);
 	if (bare > 0.004) {
@@ -47,6 +54,7 @@ void fragment() {
 		e *= 1.0 - 0.22 * near * smoothstep(0.98, 0.55, bare);              // the turf stands a little higher than the way
 		a = mix(a, e, bare);
 	}
+	float cool = ledge > 0.0 ? smoothstep(0.10, 0.42, a.b - a.r) : 0.0;
 	if (nr.b > 0.02) {
 		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
 		float top = smoothstep(0.72, 0.88, n.y); float fine = near > 0.35 ? smoothstep(0.35, 0.85, near) : 0.0;      // fine: close by, the same chisel marks once more in small
@@ -88,14 +96,14 @@ void fragment() {
 			rk *= 1.0 - ledge * (1.0 - icy * 0.7) * (1.0 - top) * smoothstep(0.50, 0.34, q + gap * 0.55) * smoothstep(0.02, 0.30, n.y + gap * 0.2 - 0.1);
 		}
 		stn = mix(stn, stn * 0.58 + 0.16, icy); stn = mix(stn, vec3(0.78, 0.86, 0.96), lip * 0.55); r = mix(r, vec3(dot(r, vec3(0.34)) * 0.5 + 0.36), lip * 0.6);
-		a = mix(a, stn * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk);
+		a = mix(a, stn * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk); cool = mix(cool, max(icy, lip), rk);
 	}
 	float ndl = dot(n, g_sun_dir);
 	float lit = smoothstep(0.02, 0.30, ndl) * smoothstep(0.34, 0.66, li.r);
 	vec3 shade = g_shade_col.rgb * mix(0.82, 1.04, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.30 + 0.30 * n.y);
 	vec3 as = mix(a, a * a * 1.5, 0.30) * mix(vec3(0.62, 0.60, 0.76), vec3(1.0), li.g);
 	vec3 sun = g_sun_col.rgb;
-	if (ledge > 0.0) sun = mix(sun, dot(sun, vec3(0.30, 0.50, 0.20)) * vec3(0.96, 1.0, 1.05), 0.85 * smoothstep(0.10, 0.42, a.b - a.r));      // ice stays blue in a yellow light
+	if (cool > 0.0) { sun = mix(sun, dot(sun, vec3(0.30, 0.50, 0.20)) * vec3(0.96, 1.0, 1.05), 0.85 * cool); as = mix(as, dot(as, vec3(0.30, 0.50, 0.20)) * vec3(0.80, 1.06, 1.10), 0.38 * cool); }      // ice stays blue in a yellow light, and does not turn to ink in the shade
 	vec3 col = mix(as * shade, a * sun * mix(0.93, 1.07, smoothstep(0.2, 0.95, ndl)) * mix(0.86, 1.0, li.g), lit);
 	if (glint > 0.0) {
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wp);

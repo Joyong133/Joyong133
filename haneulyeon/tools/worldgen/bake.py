@@ -14,7 +14,7 @@ import flora as F
 import terrain
 import layout as L
 from place import World
-from export import Scene, light, sky, finish, finish_cards
+from export import Scene, light, sky, finish, finish_cards, finish_clear
 from pack import Pack
 
 WORK, OUT = sys.argv[2], sys.argv[3]
@@ -199,16 +199,24 @@ if __name__ == '__main__':
     P = Pack(WORK)
     tier = np.where(S['r'] > 1.5, 0, np.where(S['r'] > .45, 1, 2))
     col = []
+    clear = S['l'] >= CRYSTAL
     for key, ts in (('g', (0,)), ('g2', (1, 2))):
         for g, t in [(g, t) for g in np.unique(S[key]) for t in ts]:
-            m = (S[key] == g) & (tier == t)
+            m = (S[key] == g) & (tier == t) & ~clear
             if m.any():
                 d = finish({k: v[m] for k, v in S.items()}, vis[m], ao[m])
                 P.mesh(f'c{g:04d}_{t}', d, tier=t)
+    for g, t in [(g, t) for g in np.unique(S['g'][clear]) for t in (0, 1)]:          # clear ice has its own material
+        m = clear & (S['g'] == g) & (np.minimum(tier, 1) == t)
+        if m.any():
+            P.mesh(f'i{g:04d}_{t}', finish_clear({k: v[m] for k, v in S.items()}, vis[m], ao[m]), tier=t)
     for k, (s, M_) in dy.items():
         v, nn = s['v'] @ M_[:3, :3].T + M_[:3, 3], nz(s['n'] @ np.linalg.inv(M_[:3, :3]))
         a, b = light(v, nn, SC, 16, 3., 5, bias=.03) if k not in L.MOVING else (np.ones(len(v)), np.ones(len(v)))
-        P.mesh('d_' + k, finish(s, a, b), xf=M_[:3].T.ravel().round(4).tolist())
+        ic = s['l'] >= CRYSTAL
+        for m, q in ((~ic, ''), (ic & (s['l'] % 1 < .25), '_c'), (ic & (s['l'] % 1 > .25), '_g')):
+            if m.any():
+                P.mesh(f'd_{k}{q}', (finish if q == '' else finish_clear)({a_: v_[m] for a_, v_ in s.items()}, a[m], b[m]), xf=M_[:3].T.ravel().round(4).tolist())
     # far trees: one upright picture each (dev/bake_far.gd paints them), merged per block
     far = {}
     for kind, v, x, y, z, sc in inst:

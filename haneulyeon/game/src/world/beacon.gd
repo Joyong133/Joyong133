@@ -4,7 +4,7 @@ static var all_: Array[Beacon] = []
 var i := 0
 var lit := false
 var flame: Flame
-var halo: MeshInstance3D
+var halo: MultiMeshInstance3D
 var top := Vector3.ZERO                # where the fire burns
 var warm := []
 var _spark: Node3D
@@ -15,8 +15,8 @@ static func count() -> int: return range(5).filter(func(k: int) -> bool: return 
 
 func setup(k: int, m: Array) -> void:
 	i = k; var a := deg_to_rad(m[3]); top = Vector3(m[0], m[1], m[2]); position = top + Vector3(sin(a) * 1.15, -2.35, cos(a) * 1.15); reach = 2.7; tall = 1.5; mark = "fire"; label = "봉화 올리기"; tint = Color("ffb45a"); all_.append(self)
-	flame = Flame.new(3.4, Color("ff8a34"), false); add_child(flame); flame.position = top - position + Vector3(0, 0.9, 0); flame.visibility_range_end = 230.0
-	halo = Fx.glow(9.0, Color("ffa04a"), 0.75); add_child(halo); halo.position = flame.position + Vector3(0, 0.6, 0); halo.visible = false; halo.visibility_range_end = 420.0; warm = [position, 7.5]
+	flame = Flame.new(4.4, Color("ff8a34"), false); add_child(flame); flame.position = top - position + Vector3(0, 1.1, 0); flame.visibility_range_end = 230.0
+	halo = Fx.soft(17.0, Color("ff9a44"), 0.45, 520.0); add_child(halo); halo.position = flame.position + Vector3(0, 0.6, 0); halo.visible = false; halo.visibility_range_end = 520.0; warm = [position, 7.5]
 	if G.flag(flag(i)): _burn(true)
 func _exit_tree() -> void: super(); all_.erase(self)
 
@@ -40,7 +40,7 @@ func send(to: Vector3, sec := 6.0) -> void:
 	_spark = Node3D.new(); G.main.places.add_child(_spark); _spark.global_position = top + Vector3(0, 2.0, 0); var g := Fx.glow(3.0, Color("ffd08a"), 1.2); _spark.add_child(g); _way = [_spark.global_position, to + Vector3(0, 2.0, 0), 0.0, sec]; Sfx.play("whoosh", top, 0.0, 0.8)
 
 func _process(dt: float) -> void:
-	if halo.visible: halo.scale = Vector3.ONE * (4.3 + 0.35 * sin(G.world.clock * 7.0 + i) + 0.25 * sin(G.world.clock * 11.3 + i * 2.0))
+	if halo.visible: halo.scale = Vector3.ONE * (8.5 + 0.5 * sin(G.world.clock * 7.0 + i) + 0.35 * sin(G.world.clock * 11.3 + i * 2.0))
 	if _way.is_empty() or G.paused: return
 	_way[2] += dt; var k: float = _way[2] / _way[3]
 	if k >= 1.0: Fx.blast(_spark.global_position, Color("ffd08a"), 1.6, 1); _spark.queue_free(); _spark = null; _way = []; return
