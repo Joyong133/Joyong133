@@ -846,8 +846,9 @@ def fort_gate(w=10., d=5.4, h=4.6, aw=3.3, ah=3.5):
     for s in (-1, 1):                                            # parapet
         for i in range(5):
             x = (i - 2) * w / 5
-            K.add(bx(w / 5 * .80, .95, .36, x, h + .1, s * (d / 2 - .2)), STONES, STONE, 0, scale=1.4)
-            snow(K, np.array([[(x + a * w * .078, h + 1.05, s * (d / 2 - .2) + z) for a in (-1, -.3, .3, 1)] for z in (-.18, 0, .18)]), .14, i + s)
+            K.add(bx(w / 5 * .66, .95, .36, x, h + .1, s * (d / 2 - .2)), STONES, STONE, 0, scale=1.4)
+            K.add(bx(w / 5 * .36, .30, .30, x + w / 10, h + .1, s * (d / 2 - .2)), STONES, STONE, 0, scale=1.4) if i < 4 else None      # a low sill in the gap
+            snow(K, np.array([[(x + a * w * .064, h + 1.05, s * (d / 2 - .2) + z) for a in (-1, -.3, .3, 1)] for z in (-.18, 0, .18)]), .14, i + s)
     # the tower: three bays, open, red posts, tiled roof with its snow
     bw, bd, y, H = w * .76, d * .58, h + .1, 2.5
     K.add(bx(bw + .5, .22, bd + .5, 0, y, 0, .03), PLANK, '#a8805e', 20)

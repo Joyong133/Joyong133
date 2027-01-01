@@ -50,23 +50,31 @@ def bough(K, root, d, L, droop, w, h, q, pal, k, lift=.16):
             f += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
         V, U, C_, N_, W_ = (np.concatenate(x) for x in (V, U, C_, N_, W_))
         K.add((V, np.array(f)), CARD['fir'], C_, 180, uv=U, n=N_, wind=W_, coll=False, scale=1.)
-    # the snow: a drop that is broad towards the tip, its rim a little uneven
-    ns, nx = ((.08, .32, .58, .80, .94), (-1, -.5, .5, 1)) if q == 0 else ((.15, .60, .94), (-1, 0, 1))
+    # the snow: a thick cushion, broad towards the tip, with a rounded edge that hangs over here and there
+    ns, nx = ((.05, .26, .48, .68, .84, .95), (-1, -.80, -.25, .25, .80, 1)) if q == 0 else ((.15, .60, .94), (-1, 0, 1))
     ns, nx = np.array(ns), np.array(nx)
     c = path(ns)
     a, b = len(ns), len(nx)
     g = np.random.default_rng(k * 31 + int(abs(d[0]) * 997))
-    ww = w * np.interp(ns, (0, .35, .60, .80, .94, 1), (.22, .74, 1., .92, .56, .3))
-    un = 1 + (g.random((a, b)) - .5) * (.34 * np.abs(nx))
-    v = (c[:, None] + side * (nx[None] * un * ww[:, None])[..., None] + np.array([0, 1., 0]) * (h * (1.10 - 1.30 * nx[None] ** 2) * np.interp(ns, (0, .6, .9, 1), (.55, 1.05, .9, .5))[:, None] * (1 + (g.random((a, b)) - .5) * .30))[..., None]).reshape(-1, 3)
+    ww = w * np.interp(ns, (0, .30, .55, .78, .92, 1), (.20, .68, .96, 1., .72, .3))
+    lobe = np.stack([np.interp(np.arange(a), np.arange(0, a + 2, 2)[:(a + 3) // 2], 1 + (g.random((a + 3) // 2) - .5) * .42) for _ in (0, 1)], 1)          # the outline swells and narrows, left and right on their own
+    un = np.where(nx[None] < 0, lobe[:, :1], lobe[:, 1:])
+    hh = h * np.interp(ns, (0, .35, .7, .9, 1), (.50, .95, 1.15, 1.0, .6))[:, None]
+    if q == 0:
+        edge = np.abs(nx)[None] > .9
+        up_ = np.where(edge, -.42 - .5 * g.random((a, b)), np.where(np.abs(nx)[None] > .5, .62, 1.10) * (1 + (g.random((a, b)) - .5) * .22))
+        out = np.where(edge, .93, np.abs(nx)[None])
+    else:
+        up_, out = 1.10 - 1.30 * nx[None] ** 2, np.abs(nx)[None]
+    v = (c[:, None] + side * (np.sign(nx)[None] * out * un * ww[:, None])[..., None] + np.array([0, 1., 0]) * (hh * up_)[..., None]).reshape(-1, 3)
     f = np.array([x for i in range(a - 1) for j in range(b - 1) for x in ((i * b + j, i * b + j + 1, (i + 1) * b + j + 1), (i * b + j, (i + 1) * b + j + 1, (i + 1) * b + j))])
     tip = len(v)
-    v = np.vstack([v, c[-1] + d * L * .075 - [0, h * .75, 0]])
+    v = np.vstack([v, c[-1] + d * L * .070 - [0, h * .55, 0]])
     f = np.vstack([f, [(tip - b + j, tip - b + j + 1, tip) for j in range(b - 1)]])
-    nx_ = np.r_[np.tile(nx, a), 0]
-    n = nz(np.outer(nx_, side) * .75 + np.array([0, 1., 0]) + d * (np.r_[np.repeat(ns, b), 1.3] ** 3)[:, None] * .8)
-    e = np.r_[np.tile(np.abs(nx) ** 2, a), .9][:, None]
-    K.add((v, f), WHITE, hexc(SN) * (1 - e) + hexc('#cfdcf6') * e, 180, uv=np.zeros((len(v), 2)), n=n, wind=WIND + .05 * np.r_[np.repeat(ns, b), 1.], coll=False)
+    nx_ = np.r_[np.tile(np.sign(nx) * np.abs(nx) ** 1.6, a), 0]
+    n = nz(np.outer(nx_, side) * 1.05 + np.array([0, 1., 0]) * (1 - .75 * np.r_[np.tile(np.abs(nx) > .9, a), 0])[:, None] + d * (np.r_[np.repeat(ns, b), 1.25] ** 4)[:, None] * 1.0)
+    e = np.r_[np.tile(np.abs(nx) ** 4, a), .8][:, None]
+    K.add((v, f), WHITE, hexc(SN) * (1 - e) + hexc('#d3dff7') * e, 180, uv=np.zeros((len(v), 2)), n=n, wind=WIND + .05 * np.r_[np.repeat(ns, b), 1.], coll=False)
 
 
 def fir(seed=0, q=0):
@@ -190,16 +198,16 @@ def berries(seed=0, q=0):
     """a bare bush full of red berries that looks out of its snow"""
     K = Kit()
     r = np.random.default_rng(seed + 510)
-    n = (13, 7)[q]
+    n = (17, 8)[q]
     d = nz(np.stack([np.cos(np.arange(n) * GA), .55 + 1.1 * (1 - np.arange(n) / n), np.sin(np.arange(n) * GA)], 1))
     P = d * np.array([.72, .86, .72]) * (.82 + .3 * r.random((n, 1))) + [0, .10, 0]
     for p in P[:(9, 4)[q]]:
         trunk(K, np.array([(0, -.1, 0), p * [.55, .6, .55], p]), .022, .008, 3, '#8a6a62', flare=1.)
-    col = [['#e2322e', '#f0503c', '#c8242c'], ['#ec4a34', '#f46a44', '#d23028']][seed % 2]
-    cards(K, P, d, (.60, .86)[q], col, 'berry', seed + 5, wind=.28, tilt=.06, dome=0., field=lambda v: (nz(v - [0, -.25, 0]), lerp(.86, 1.10, np.clip(v[:, 1], 0, 1))))
+    col = [['#d8282e', '#ec4a3c', '#a91f2c', '#c5222e'], ['#e0402e', '#f2683e', '#b02c28', '#cf3029']][seed % 2]
+    cards(K, P, d, (.50, .76)[q], col, 'berry', seed + 5, wind=.28, tilt=.10, dome=0., field=lambda v: (nz(v - [0, -.25, 0]), lerp(.50, 1.14, np.clip(v[:, 1] * .9 + .25 * np.hypot(v[:, 0], v[:, 2]), 0, 1))))
     cap(K, (0, -.10, 0), np.array([.86, .42, .86]), seed, 1 - q, wind=0., rough=.16)
     for i in range((5, 2)[q]):
-        cap(K, P[i * 2] + [0, .10, 0], np.array([.17, .11, .17]) * (1.1 + .5 * r.random()), seed * 7 + i, 0)
+        cap(K, P[i * 2 + 1] + [0, .07, 0], np.array([.19, .15, .17]) * (1. + .5 * r.random()), seed * 7 + i, 1 - q, wind=.28, rough=.10)
     return K
 
 

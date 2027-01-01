@@ -120,7 +120,7 @@ func main(l: QuestLine) -> void:
 		var c := spot("den"); l.ko = "7막  목소리를 훔치는 것"; l.to("푸른틈 안쪽, 자장가가 들리는 곳으로 가자", c); await reach(c, 10.0, 7.0); await calm(); await _den(); l.to("목소리를 돌려받자", c); await _white_one(c, 11.0, 0.0); await sec(3.2); l.next()
 	if l.i == 26: l.ko = "7막  목소리를 훔치는 것"; l.to("얼음 속에서 잠든 사람들에게 가자", spot("den")); await reach(spot("den"), 12.0, 7.0); await calm(); await _voices(); G.main.gain_exp(300); l.next()
 	if l.i == 27:
-		var g := spot("grave"); l.ko = "8막  큰아버지"; l.to("솔바위의 무덤으로 올라가 보자", g); G.hud.hint([["jump", "범마루산성 뒤의 바람기둥을 타고 높이 오르면 솔바위까지 날아갈 수 있습니다."]], "", 22.0); var box := [false]; var c := Clue.put(down(g + Vector3(-0.15, 0, -1.43)), "무덤 앞에 놓인 것", func(): box[0] = true, "pheasant", 1.15, 0.6); c.tall = 0.8
+		var g := spot("grave"); l.ko = "8막  큰아버지"; l.to("솔바위의 무덤으로 올라가 보자", g); G.hud.hint([["jump", "범마루산성 뒤의 바람기둥을 타고 높이 오르면 솔바위까지 날아갈 수 있습니다."]], "", 22.0); var box := [false]; var c := Clue.put(down(g + Vector3(-0.42, 0, -1.47)), "무덤 앞에 놓인 것", func(): box[0] = true, "pheasant", 1.0, 1.28); c.tall = 0.8
 		while not box[0]: await sec(0.1)
 		G.hud.hint_done(); await sec(1.1); await calm(); await _grave(); c.queue_free(); l.next()
 	if l.i == 28:

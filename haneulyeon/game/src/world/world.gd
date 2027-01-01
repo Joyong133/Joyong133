@@ -50,7 +50,7 @@ func build() -> void:
 	for q: Array in far.get("pal2", []): hues2.append(Vector3(q[0], q[1], q[2]))
 	while hues2.size() < 32: hues2.append(Vector3(0.30, 0.22, 0.18))
 	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues, pal2 = hues2})
-	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
+	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, snow = L.cover, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
 	if L.ledge > 0.0: mat_ground.set_shader_parameter("cracks", load(DIR + "ice_lake.png"))
 	mat_water = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png")})
 	mat_fall = _mat("fall", {noise = noise})
@@ -75,7 +75,7 @@ func build() -> void:
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m
 	await _step(0.65); add_child(load(L.path("collision.scn")).instantiate()); await _step(0.67)
 	var pl: Node3D = load(L.path("plants.scn")).instantiate()
-	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png"), tex = tex})
+	mat_leaf = _mat("leaves", {cards = load(DIR + "leaf_cards.png"), tex = tex, cover = L.cover})
 	for m: MeshInstance3D in pl.get_children():
 		m.mesh.surface_set_material(0, mat_leaf if m.mesh.surface_get_name(0) == "cards" else mat_world)
 		plants[String(m.name)] = m.mesh
@@ -102,19 +102,25 @@ func _sky() -> void:
 	var d := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 100.0; sm.height = 200.0; sm.radial_segments = 32; sm.rings = 16; d.mesh = sm
 	d.material_override = _mat("sky", {clouds = load(DIR + "clouds.png")}); d.material_override.render_priority = -100
 	d.extra_cull_margin = 16000.0; sky.add_child(d)
-	var c := MeshInstance3D.new(); c.mesh = _disc(); c.material_override = _mat("cloudsea", {noise = noise}); c.position.y = -95.0; c.extra_cull_margin = 200.0; sky.add_child(c)
+	_sea()
 
-func _disc() -> ArrayMesh:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const S := 56; const R := 30
-	for r in R + 1:
-		var rad := 2300.0 * pow(float(r) / R, 1.7)
-		for i in S: st.add_vertex(Vector3(cos(i * TAU / S) * rad, 0, sin(i * TAU / S) * rad))
-	for r in R:
-		for i in S:
-			var a := r * S + i; var b := r * S + (i + 1) % S
-			for q in [a, a + S, b, b, a + S, b + S]: st.add_index(q)
-	return st.commit()
+func _sea() -> void:
+	## the clouds below: rings that lie close together where one looks down from the rim, in six slices so that only what is in view is drawn
+	var mat := _mat("cloudsea", {sea = load(DIR + "cloudsea.png"), noise = noise}); var rad: Array[float] = [130.0]
+	while rad[-1] < 2400.0: rad.append(rad[-1] * (1.029 if rad[-1] < 520.0 else 1.052))
+	const S := 36
+	for n in 6:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r in rad.size():
+			for i in S + 1:
+				var w := (n * S + i) * TAU / (S * 6); var gap := rad[r] * 0.032
+				st.set_uv(Vector2(maxf(log(gap * 2048.0 / 1100.0) / log(2.0) - 0.6, 0.0), 0.0)); st.add_vertex(Vector3(cos(w) * rad[r], 0, sin(w) * rad[r]))
+		for r in rad.size() - 1:
+			for i in S:
+				var a := r * (S + 1) + i; var b := a + 1; var q := S + 1
+				for e in [a, a + q, b, b, a + q, b + q]: st.add_index(e)
+		var c := MeshInstance3D.new(); c.mesh = st.commit(); c.material_override = mat; c.position.y = -95.0; add_child(c)
+		c.custom_aabb = c.mesh.get_aabb().merge(AABB(Vector3(c.mesh.get_aabb().position.x, -110, c.mesh.get_aabb().position.z), Vector3(1, 220, 1)))
 
 # ---------------------------------------------------------------- queries
 func height(x: float, z: float) -> float:

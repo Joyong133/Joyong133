@@ -361,6 +361,37 @@ def rock(seed, r=1., flat=.8, n=22):
     return m
 
 
+def boulder(seed, flat=.80):
+    """a field stone of about 1 m: split along a few planes, corners knocked off, every edge worn"""
+    from scipy.spatial import ConvexHull, HalfspaceIntersection
+    g = np.random.default_rng(seed + 9100)
+    big = []
+    while len(big) < 8:                                             # planes that keep away from each other
+        q = nz(g.normal(size=(40, 3)) * [1, .75, 1])
+        big.append(q[0] if not big else q[(q @ np.array(big).T).max(1).argmin()] * .75 + g.normal(size=3) * .22)
+        big[-1] = big[-1] / np.linalg.norm(big[-1])
+    top = nz((np.array([0, 1., 0]) + g.normal(size=3) * [.28, 0, .28])[None])
+    chips = nz(g.normal(size=(7, 3)))
+    N = np.vstack([big, top, [[0, -1., 0]], chips])
+    D = np.r_[.70 + .26 * g.random(8), .60 + .18 * g.random(), .34, 1.02 + .10 * g.random(7)]
+    v = HalfspaceIntersection(np.c_[N, -D], np.zeros(3)).intersections
+    pts = []
+    for n, d in zip(N, D):
+        q = v[np.abs(v @ n - d) < 1e-6]
+        if len(q) > 2:
+            c = q.mean(0)
+            w = np.linalg.norm(q - c, axis=1, keepdims=True)
+            pts.append(c + (q - c) * np.maximum(1 - .085 / np.maximum(w, .05), .25))
+    p = np.concatenate(pts)
+    f = ConvexHull(p, qhull_options='QJ')
+    t = f.simplices.copy()
+    bad = (np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]) * f.equations[:, :3]).sum(1) < 0
+    t[bad] = t[bad][:, ::-1]
+    m = compact(M(p * [1.08 + g.random() * .42, flat * (1 + .35 * g.random()), 1.02 + g.random() * .2], t))
+    m.v[:, 1] -= m.v[:, 1].min() + .05
+    return m
+
+
 def jangseung(female=False):
     """guardian post"""
     K = Kit()

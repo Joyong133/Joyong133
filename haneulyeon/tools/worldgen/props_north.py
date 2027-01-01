@@ -72,27 +72,119 @@ def mitten():
     return K
 
 
+def feather(K, o, d, up_, L, W, cols, bend=.0, tip=.35, n=5, edge=None, curl=0.):
+    """one feather: a narrow blade with a ridge, painted across (edge pale) and along (bars)"""
+    d, up_ = np.asarray(d, float), np.asarray(up_, float)
+    d = d / np.linalg.norm(d)
+    s = np.cross(d, up_)
+    s /= np.linalg.norm(s)
+    u = np.cross(s, d)
+    t = np.linspace(0, 1, n)
+    w = W * np.minimum(1, .45 + t * 2.2) * np.where(t > 1 - tip, np.sqrt(np.clip(1 - ((t - 1 + tip) / tip) ** 2, 0, 1)), 1.)
+    mid = np.asarray(o) + np.outer(t * L, d) + np.outer(-bend * t * t * L, u) + np.outer(curl * t * t * L, s)
+    P = np.stack([mid - np.outer(w, s), mid + np.outer(.16 * w + .0015, u), mid + np.outer(w, s)], 1)
+    c = np.array([hexc(cols[int(k * (len(cols) - 1) / max(n - 1, 1) + .5)]) for k in range(n)])
+    e = hexc(edge) if edge else None
+    C_ = np.stack([c if e is None else c * .25 + e * .75, c, c if e is None else c * .25 + e * .75], 1).reshape(-1, 3)
+    for m in both(sheet(P)):
+        K.add(m, WHITE, C_, 80, coll=False)
+
+
 def pheasant():
-    """장끼: laid down carefully, not a feather out of place"""
+    """장끼: a cock pheasant laid down carefully, not a feather out of place"""
+    from scipy.interpolate import PchipInterpolator
     K = Kit()
-    P = [(-.30, .030, .034, .135), (-.25, .050, .052, .135), (-.19, .042, .046, .120), (-.15, .046, .050, .105), (-.13, .060, .062, .098), (-.05, .105, .090, .095), (.07, .120, .095, .096), (.18, .095, .075, .090), (.28, .050, .042, .085), (.36, .022, .018, .085)]
-    T_ = ['#2f7f66', '#1f6a5c', '#235f74', '#f7f3ea', '#b8532a', '#a8442a', '#c77a35', '#d9a04c', '#c98e48', '#b47c42']
-    body(K, P, T_, 14)
+    r = np.random.default_rng(8)
+    Z = np.array([-.262, -.245, -.215, -.18, -.14, -.09, -.02, .06, .14, .21, .27, .315])            # from the nape to the root of the tail: half width, half height, height of the middle
+    RX = np.array([.030, .038, .044, .050, .066, .090, .109, .112, .096, .068, .042, .020])
+    RY = np.array([.034, .042, .046, .050, .062, .078, .088, .086, .072, .052, .034, .016])
+    Y = np.array([.088, .086, .080, .074, .078, .086, .092, .090, .088, .088, .090, .092])
+    n, sg = 34, 24
+    z = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(Z)), Z)
+    rx, ry, y = (PchipInterpolator(Z, q)(z) for q in (RX, RY, Y))
+    a = np.arange(sg) / sg * 2 * np.pi
+    V = np.stack([np.stack([np.sin(a) * rx[i], y[i] + np.cos(a) * ry[i], np.full(sg, z[i])], 1) for i in range(n)])
+    pal = PchipInterpolator([-.27, -.225, -.20, -.186, -.174, -.160, -.10, 0., .12, .22, .32], np.array([hexc(c) for c in ('#1d6b5c', '#1a5a6e', '#3a4a86', '#f6f2e8', '#f6f2e8', '#9c4430', '#c95a34', '#d9793a', '#eeb25c', '#d6a870', '#a6b39c')]))
+    C_ = np.zeros((n, sg, 3))
+    for i in range(n):
+        for k in range(sg):
+            c = np.clip(pal(z[i]), 0, 1)
+            if z[i] > -.15:                                          # scales: every second corner dark, in steps
+                c = c * (.66 if (k + 2 * (i // 2)) % 4 == 0 and i % 2 == 0 else 1.10 if (k + i) % 2 else 1.)
+                c = lerp(c, hexc('#3c2620'), np.clip(-np.cos(a[k]) - .35, 0, 1) * .8)          # the belly
+            C_[i, k] = c
+    m = loft(V, True, cap=True)
+    K.add(m, WHITE, C_.reshape(-1, 3)[((m.v[:, None] - V.reshape(-1, 3)[None]) ** 2).sum(-1).argmin(1)], 80)
+    # the head rests on its cheek
+    h = np.array([.004, .088, -.286])
+    b = sphere(h, .041, 14, 10, scale=(.84, .92, 1.10))
+    K.add(b, WHITE, lerp(hexc('#175a52'), hexc('#2f9a78'), np.clip((b.v[:, 1:2] - h[1] + .03) / .07, 0, 1)), 80)
     for s in (-1, 1):
-        K.add(sphere((s * .037, .146, -.262), .024, 8, 5, scale=(.5, 1, 1)), WHITE, '#d8263a', 60)
-        K.add(sphere((s * .047, .150, -.262), .0075, 5, 4), WHITE, '#1c1620', 60)
-        W = np.array([[(s * (.098 + .030 * np.sin(u * 3.1)), .125 - q * .075, -.07 + u * .30 + q * .03) for q in np.linspace(0, 1, 4)] for u in np.linspace(0, 1, 6)])
-        col = np.array([hexc(('#c9843c', '#8a5a34', '#dfae62')[(i + j) % 3]) for i in range(6) for j in range(4)])
-        for m in both(sheet(W)):
-            K.add(m, WHITE, col, 60)
-    K.add(cyl(.012, .001, .048, 6), WHITE, '#e8d6a4', 40, xf=T(0, .136, -.298, 0, 1, -96))
-    for i, a in enumerate((-.16, -.05, .05, .16)):                    # the long tail, barred
-        n, L = 9, .62 - .10 * abs(i - 1.5)
-        q = np.linspace(0, 1, n)
-        S_ = np.array([[(np.sin(a) * L * t + w * .022 * (1 - t * .8), .088 + .012 * i * (i - 3) * -.3 - .055 * t * t, .30 + np.cos(a) * L * t) for w in (-1, 1)] for t in q])
-        col = np.repeat([hexc('#c9924c') if k % 2 else hexc('#5d4030') for k in range(n)], 2, 0)
-        for m in both(sheet(S_)):
-            K.add(m, WHITE, col, 60)
+        K.add(sphere(h + [s * .0300, .002, -.010], .020, 10, 7, scale=(.34, .95, 1.10)), WHITE, '#c62a36', 70, coll=False)              # bare red skin round the eye
+        K.add(tube(spline([h + [s * .0372, .006, -.019], h + [s * .0392, .001, -.010], h + [s * .0376, .005, -.001]], 7), .0015, 4), WHITE, '#2a1418', 60, coll=False)    # shut
+        for q in range(3):
+            feather(K, h + [s * .018, .026, .018 + q * .006], [s * .30, .42, 1.], [0, 1, 0], .040 - q * .006, .0045, ['#1d6b5c', '#123f52'], .1)           # the tufts behind the ears
+    K.add(tube(spline([h + [0, .002, -.036], h + [0, -.001, -.052], h + [0, -.010, -.066]], 6), np.array([.0120, .0108, .0086, .0060, .0036, .0012]), 8), WHITE, '#dcc793', 50, coll=False)
+    K.add(tube(np.array([h + [0, -.010, -.036], h + [0, -.012, -.056]]), np.array([.0075, .0025]), 6), WHITE, '#b79f6c', 50, coll=False)
+    # folded wings: three rows of feathers that lie over one another
+    at = lambda zz, an: np.array([np.sin(an) * np.interp(zz, z, rx), np.interp(zz, z, y) + np.cos(an) * np.interp(zz, z, ry), zz])
+    for s in (-1, 1):
+        for row, (z0, a0, a1, m_, L, W, cs, e) in enumerate(((.035, .98, 1.72, 8, .205, .0165, ['#6a4a36', '#8a6444', '#5a3c2c'], '#d8bc8c'), (-.035, .84, 1.66, 8, .125, .0175, ['#8f4a2c', '#b9703a', '#8a5230'], '#e6c48a'), (-.098, .74, 1.60, 7, .095, .0170, ['#9a4128', '#b8562c', '#6a3322'], '#dba35c'))):
+            for i in range(m_):
+                an = lerp(a0, a1, i / (m_ - 1))
+                o = at(z0 + .016 * np.sin(i * 1.7), s * an) * [1, 1, 1]
+                up_ = nz(np.array([[np.sin(s * an) / .11, np.cos(an) / .088, 0]]))[0]
+                feather(K, o + up_ * (.011 - row * .0015 + .004 * (2 - row)), np.array([-s * .10, .05 - .05 * i / m_, 1.]), up_, L * (1 - .05 * abs(i - 3)), W, cs, .05, n=5, edge=e)
+    # the long tail, barred
+    bars = lambda k: ['#caa068' if (j % 3) else '#3f2c26' for j in range(k)]
+    for i, q in enumerate((-4, 4, -3, 3, -2, 2, -1, 1, 0)):
+        L = .68 - .075 * abs(q)
+        feather(K, [q * .0045, .100 + .004 * (4 - abs(q)), .262], [q * .050, .015, 1.], [0, 1, 0], L, .0155 - .0008 * abs(q), bars(22), .085, tip=.6, n=22, edge='#9a6a48' if q % 2 else None)
+    for i in range(7):                                                  # the rump: soft grey-green ones over the roots
+        q = (i - 3) / 3
+        feather(K, [q * .030, .117 - .020 * abs(q), .205], [q * .16, .02, 1.], [q * .5, 1, 0], .115, .0130, ['#8f9c88', '#a9b49a', '#77866f'], .10, edge='#c8cfb4')
+    for s in (-1, 1):                                                   # feet drawn up, tied with a twist of straw
+        f0 = np.array([s * .020, .030, .175])
+        K.add(tube(spline([f0, f0 + [s * .004, -.010, .060], f0 + [s * .002, -.016, .105]], 6), .0052, 6), WHITE, '#a08d74', 50, coll=False)
+        for q in (-.5, 0, .5):
+            K.add(tube(np.array([f0 + [s * .002, -.016, .105], f0 + [s * .002 + q * .034, -.020, .148]]), np.array([.0042, .0012]), 5), WHITE, '#a08d74', 50, coll=False)
+    K.add(tube(np.array([[np.cos(t) * .030, .018 + np.sin(t) * .011, .232 + .004 * np.sin(3 * t)] for t in np.linspace(0, 6.283, 13)]), .0050, 5), WHITE, '#e2c67e', 50, coll=False)
+    return K
+
+
+def quilt(seed=0):
+    """a straw mat and a patchwork quilt over somebody who lies on the back, feet to -Z (the clip "sleep")"""
+    K = Kit()
+    r = np.random.default_rng(seed + 31)
+    K.add(bx(1.04, .034, 2.06, 0, 0, -.13, .012), WEAVE, '#f3dca4', 30, scale=.9, coll=False)          # the mat, bound in red
+    for q in (-1, 1):
+        K.add(bx(1.08, .042, .05, 0, -.002, -.13 + q * 1.03, .01), CLOTH, '#a8443a', 30, coll=False)
+    X = np.linspace(-.60, .60, 25)
+    Z_ = np.linspace(-1.12, .24, 29)
+    x, z = np.meshgrid(X, Z_)
+    w = np.interp(z, [-1.12, -.98, -.86, -.4, -.05, .24], [.17, .19, .17, .16, .19, .21])            # half width of the body below
+    h = np.interp(z, [-1.12, -1.04, -.94, -.80, -.45, -.15, .05, .24], [.10, .26, .31, .20, .19, .24, .25, .27])
+    k = np.clip((np.abs(x) - w) / .20, 0, 1)
+    y = h * (1 - k * k * (3 - 2 * k)) + .055 + .012 * np.sin(x * 21 + 3 * np.sin(z * 5)) * k + .010 * np.sin(z * 17 + x * 9) - .018 * (np.abs(x) > .57)
+    y -= .028 * np.exp(-(x / .06) ** 2) * (z > -.98) * (z < -.35)                                    # it sinks between the legs
+    x = x + .018 * np.sin(z * 9) * k
+    V = np.stack([x, y, z], -1)
+    gx, gz = np.gradient(y, axis=1) / np.gradient(x, axis=1), np.gradient(y, axis=0) / np.gradient(z, axis=0)
+    nn = nz(np.stack([-gx, np.ones_like(y), -gz], -1))
+    pal = ['#b8484a', '#e8c86a', '#4f7f8c', '#f2e6cf', '#7c9a68', '#d98a6a', '#5a5f92', '#e9b9b0', '#a8643c']
+    last = -1
+    for i in range(7):
+        for j in range(6):
+            q = int(r.integers(0, len(pal)))
+            q = (q + 1) % len(pal) if q == last else q
+            last = q
+            a, b = slice(i * 4, i * 4 + 5), slice(j * 4, j * 4 + 5)
+            m = up(sheet(V[a, b]))
+            e = np.minimum.outer([0, 1, 1, 1, 0], [0, 1, 1, 1, 0]).ravel()[:, None]                 # stitched down at the seams
+            K.add(m, CLOTH, hexc(pal[q]) * (.80 + .22 * e), 180, uv='box', scale=.5, n=nn[a, b].reshape(-1, 3), coll=False)
+    P = np.array([(V[-1, j] + [0, .012, -.005]) for j in range(25)])                                  # the white collar turned back over it
+    c = np.stack([P + [0, -.030, .030], P + [0, .020, .020], P + [0, .024, -.020], V[-5] + [0, .024, .010], V[-5] + [0, .002, -.004]])
+    K.add(up(sheet(c)), CLOTH, '#fbf5e8', 180, uv='box', scale=.5, coll=False)
     return K
 
 
@@ -169,4 +261,4 @@ def perch(h=.50):
 
 
 ITEMS = dict(perch=perch, hwacha=B.hwacha, rod=rod, fish=fish, trout=lambda: fish(.34, '#4f7f74', '#f6e9cf', ('#e8743a', '#3f5f6a', '#f2b04a'), '#e8a070'), goldfish=lambda: fish(.38, '#e89a2a', '#ffe9a0', ('#fff4c0', '#d8742a'), '#ffc85a'),
-             mitten=mitten, pheasant=pheasant, adonis=adonis, bowl=bowl, hwaro=hwaro, sledge=lambda: B.sledge(0, False))
+             mitten=mitten, pheasant=pheasant, quilt=quilt, adonis=adonis, bowl=bowl, hwaro=hwaro, sledge=lambda: B.sledge(0, False))

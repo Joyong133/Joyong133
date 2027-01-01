@@ -29,10 +29,15 @@ void fragment() {
 	vec3 t = texture(tex, vec3(UV, layer)).rgb;
 	vec3 a = t * COLOR.rgb * 1.25;
 	vec3 n = normalize(wn);
+	float own = 0.0;
+	if (cover > 0.0 && layer < 0.5) {              // heaped snow: a smooth white body gets the strokes of the snow on the ground
+		own = smoothstep(0.84, 0.93, COLOR.r / max(COLOR.b, 0.01)) * smoothstep(0.97, 0.985, COLOR.b / max(COLOR.r, 0.01)) * step(0.3, COLOR.b);
+		if (own > 0.0) { float w = 1.0 + 3.4 * (texture(tex, vec3(wp.xz * 0.30 + wp.y * vec2(0.23, -0.19), 24.0)).r - 0.542); a *= mix(vec3(1.0), pow(vec3(w), vec3(1.35, 1.05, 0.55)), own * smoothstep(60.0, 12.0, distance(CAMERA_POSITION_WORLD, wp))); }
+	}
 	if (open_sky > 0.05) {
-		float q = texture(tex, vec3(wp.xz * 0.31 + wp.y * 0.07, 24.0)).r;                       // it gathers where the stone is flat and stands out
+		float q = texture(tex, vec3(wp.xz * 0.31 + wp.y * 0.07, 24.0)).r;
 		float s = smoothstep(0.50, 0.64, n.y * open_sky * 0.92 + (dot(t, vec3(0.34)) - 0.55) * 0.22 + (q - 0.5) * 0.50);
-		a = mix(a, vec3(0.93, 0.95, 1.0) * (0.80 + 0.36 * q) * mix(vec3(0.80, 0.84, 0.95), vec3(1.0), dot(COLOR.rgb, vec3(0.42)) + 0.25), s * (1.0 - glow));
+		a = mix(a, vec3(0.93, 0.95, 1.0) * (0.80 + 0.36 * q) * mix(vec3(0.80, 0.84, 0.95), vec3(1.0), dot(COLOR.rgb, vec3(0.42)) + 0.25), s * (1.0 - glow) * (1.0 - own));
 	}
 	float ndl = dot(n, g_sun_dir);
 	float lit = smoothstep(-0.06, 0.16, ndl) * smoothstep(0.25, 0.75, COLOR.a);

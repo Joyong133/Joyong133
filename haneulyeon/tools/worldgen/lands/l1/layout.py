@@ -233,7 +233,7 @@ def build(W):
     for i, (x, z) in enumerate(near[:330]):
         s = (.35 + r.random() ** 3 * 2.4)
         ks = W.at('ks', x, z) > .5
-        K = Kit().add(A.rock(int(i % 14), 1., .75), ROCK, '#d9a988' if ks else '#efe6d6', 28, var=.15)
+        K = Kit().add(A.boulder(int(i % 14)), ROCK, '#d9a988' if ks else '#efe6d6', 40, var=.15)
         put(K, x, z, r.random() * 360, s, dy=-.25 * s)
     spots(W, mk)
     lamps(W, S, mk, dyn)

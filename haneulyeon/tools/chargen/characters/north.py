@@ -819,7 +819,7 @@ def makdong(out):
     quilted(ch, n0, col='#a9663c', hem=.034, trim='#6a3a2a', seed=5, w=.0155, stitch='#f2d3a4')
     warm_legs(ch, '#59687c', '#a9663c', w=.018, stitch='#b9cbe0', seed=8)
     fur_boots(ch, '#6a4630', WOLF, .33, '#e9d3a8')
-    sk = skirt(B.ring_y(1.10, 54, .016, convex=1.), [1.10, 1.05, .98, .90, .84], [0, .008, .020, .034, .042], paint='no_nubi', col='#a9663c', deep='#7a4426', w=.018, hem=.026, trim='#6a3a2a', stitch='#f2d3a4', seed=6, wave=.012)
+    sk = skirt(B.ring_y(1.10, 54, .016, convex=1.), [1.10, 1.05, .98, .90, .84], [0, .014, .034, .054, .064], clear=lambda y: B.ring_y(y, 54, .034, convex=1.) if y > .93 else None, paint='no_nubi', col='#a9663c', deep='#7a4426', w=.018, hem=.026, trim='#6a3a2a', stitch='#f2d3a4', seed=6, wave=.012)
     ring_chains(rig, 'bell', 'Hips', sk, 6, 3, legs=.62, span=.25, top=.20, stiffness=1.2, drag=.5, gravity=.5, collide='legs')
     ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#5a3222', size=(48, 48)))
     fur_vest(ch, 'no_hide', HARE, 1.060, .046, .030, '#4a2c20', .150, .0120, col='#8d5c3a', deep='#5a3826', spots=False)

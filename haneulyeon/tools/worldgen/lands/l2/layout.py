@@ -160,7 +160,7 @@ def build(W):
     near = scatter(W, 5200, 5.0, lambda x, z: np.where(W.at('slope', x, z) > .55, .28, .05) * np.where(W.g_rd(x, z) > .05, 0, 1) * np.where(W.at('mt', x, z) > .55, .3, 1), 91, free, slope=1.4)
     for i, (x, z) in enumerate(near[:300]):
         q = .35 + r.random() ** 3 * 2.3
-        put(Kit().add(A.rock(int(i % 14), 1., .75), BASALT, J.B1 * (.85 + .4 * r.random()) * ([1.15, .86, .78] if W.at('mt', x, z) > .3 else [1, 1, 1]), 28, var=.15, scale=2.6 / q), x, z, r.random() * 360, q, dy=-.25 * q)
+        put(Kit().add(A.boulder(int(i % 14)), BASALT, J.B1 * (.85 + .4 * r.random()) * ([1.15, .86, .78] if W.at('mt', x, z) > .3 else [1, 1, 1]), 28, var=.15, scale=2.6 / q), x, z, r.random() * 360, q, dy=-.25 * q)
     spots(W, s)
     lamps(W, S, mk, dyn)
     q = spline(LAVA, 3 * len(LAVA))                                              # after dark the stream lights its banks

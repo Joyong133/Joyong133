@@ -71,7 +71,7 @@ void fragment() {
 		}
 		if (hit > 0.0) {
 			vec2 h = p + k * (at + 2.0); vec2 uh = h / 640.0 + 0.5;
-			vec3 c = texture(t_col, uh).rgb; float l = smoothstep(0.34, 0.66, textureLod(t_light, uh, 1.0).r);
+			vec3 c = textureLod(t_col, uh, 1.0).rgb; float l = smoothstep(0.34, 0.66, textureLod(t_light, uh, 1.0).r);
 			float steep = smoothstep(0.5, 1.5, abs(hill(h + k * 2.5) - hill(h - k * 2.5)) * 0.2);
 			c = mix(c, vec3(0.50, 0.53, 0.62), steep * 0.75);
 			c *= mix(g_shade_col.rgb + g_amb_col.rgb * 0.4, g_sun_col.rgb, l);

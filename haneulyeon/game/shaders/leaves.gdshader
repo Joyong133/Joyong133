@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_opaque, alpha_
 // Plants in one piece: stems (texture layer + 64) and leaf cluster cards. UV2.x = layer, UV2.y = wind weight, COLOR = tint / 1.25, COLOR.a = baked sun visibility, NORMAL = smooth crown normal
 uniform sampler2DArray cards : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float cover = 0.0;         // a land of snow: cushions of snow get the strokes of the snow on the ground
 global uniform vec4 g_hero;
 global uniform vec3 g_eye;
 global uniform vec4 g_open0;      // trees whose leaves make room for the view: where they stand, w = how far from the line eye - hero
@@ -82,6 +83,7 @@ void fragment() {
 	}
 	vec4 tint = clamp(COLOR, own * 0.55, min(own * 1.6 + 0.02, vec4(1.0)));
 	vec3 a = t.rgb * tint.rgb * 1.25;
+	if (cover > 0.0 && solid && layer < 64.5 && tint.r > tint.b * 0.86 && tint.b > tint.r * 0.98) { float w = 1.0 + 4.0 * (texture(tex, vec3(wp.xz * 0.42 + wp.y * vec2(0.31, -0.24), 24.0)).r - 0.542); a *= pow(vec3(w), vec3(1.35, 1.05, 0.55)); }
 	float ndl = dot(n, g_sun_dir) + grain;
 	float lit = (solid ? smoothstep(-0.10, 0.30, ndl) : smoothstep(-0.16, 0.40, ndl)) * smoothstep(0.12, 0.80, tint.a);
 	vec3 shade = g_shade_col.rgb * mix(0.76, 1.06, ndl * 0.5 + 0.5) + g_amb_col.rgb * (0.35 + 0.35 * n.y);

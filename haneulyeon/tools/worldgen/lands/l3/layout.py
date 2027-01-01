@@ -184,7 +184,7 @@ def build(W):
     near = scatter(W, 5600, 5.0, lambda x, z: np.where(W.at('slope', x, z) > .55, .30, .06) * np.where(W.g_rd(x, z) > .05, 0, 1) * np.where(W.at('ice', x, z) > .2, 0, 1) * np.where(W.at('up', x, z) > .5, .45, 1), 91, free, slope=1.4)
     for i, (x, z) in enumerate(near[:280]):
         q = .35 + r.random() ** 3 * 2.3
-        put(Kit().add(A.rock(int(i % 14), 1., .75), GRANITE, hexc('#9aa6c4') * (.85 + .35 * r.random()), 28, var=.12, scale=2.6 / q), x, z, r.random() * 360, q, dy=-.25 * q)
+        put(Kit().add(A.boulder(int(i % 14)), ROCK, hexc('#9fb2dc') * (.85 + .35 * r.random()), 40, var=.12, scale=2.6 / q), x, z, r.random() * 360, q, dy=-.25 * q)
     spots(W, s)
     lamps(W, S, mk, dyn)
     return S, dyn, inst, mk

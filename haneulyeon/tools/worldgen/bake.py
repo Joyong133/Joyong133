@@ -71,11 +71,12 @@ def terrain_rows(a):
     y = np.maximum(y, wl)
     n = np.stack([W.at(W.g['n'][..., k], X, Z) for k in range(3)], -1)
     n = np.where((y <= wl + 1e-6)[..., None], [0, 1, 0], n)
-    ok = W.at('rim', X, Z).ravel() > -2
+    rim = W.at('rim', X, Z).ravel()
+    ok = rim > -2
     v, nn = np.stack([X, y, Z], -1).reshape(-1, 3)[ok], nz(n.reshape(-1, 3))[ok]
     r = np.random.default_rng(i0)
     vis = np.zeros(len(v))
-    o = v + nn * .10
+    o = v + nn * (.10 + .45 * (rim[ok] < 4.5))[:, None]                    # the strip on the rim lies a little above the ground: it must not shade what it covers
     for k in range(3 if FAST else 6):
         vis += ~SC.hit(o, nz(SUN + r.normal(size=v.shape) * .022))
     vis /= 3 if FAST else 6
@@ -298,7 +299,12 @@ if __name__ == '__main__':
     Image.fromarray(b8(np.stack([n_[..., 0] * .5 + .5, n_[..., 2] * .5 + .5, W.g['rk']], -1))).save(f'{OUT}/ground_nrm.png')
     bare = zoom(gaussian_filter(W.g['bare'], .6), M_ / 1024, order=1, grid_mode=True, mode='nearest')
     sh = lambda a: a.reshape(1024, M_ // 1024, 1024, M_ // 1024).mean((1, 3))
-    Image.fromarray(b8(np.stack([A_, B_, bare], -1))).save(f'{OUT}/ground_light.png')
+    li = [A_, B_, bare]
+    if 'ice' in W.g:                                     # where the stone is painted blue hang walls of ice: a soft mask of its own, eight bits of colour are far too coarse for it
+        lin = lambda c: np.where(c < .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4)
+        q = gaussian_filter(np.clip((lin(W.g['rock'][..., 1]) - lin(W.g['rock'][..., 0]) - .085) * 14 / 1.5, 0, 1), 2.2)
+        li.append(zoom(q, M_ / 1024, order=1, grid_mode=True, mode='nearest'))
+    Image.fromarray(b8(np.stack(li, -1))).save(f'{OUT}/ground_light.png')
     # plants near things: no grass under houses, trunks and rocks
     gr = info[..., 0].copy()
     occu = np.zeros((1024, 1024), bool)

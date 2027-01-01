@@ -391,11 +391,11 @@ func soothe() -> void:
 func still(pose := "lie") -> void:
 	## for scenes: gentle from the first picture on
 	collision_layer = 0; cold = 0.0; mail = 0.0; for n: String in PIECES: rig.ice[n] = 0.0; rig._ice[n] = 0.0; rig.size(n, Vector3.ONE * 0.001)
-	_go2(CALM); t = 9.0; rig.pose = pose; rig.anger = -1.0; rig.heat = 0.35; rig._heat = 0.35; rig.limp = 0.0; gust.visible = false
+	_go2(CALM); t = 9.0; rig.pose = pose; rig.anger = -1.0; rig.heat = 0.72; rig._heat = 0.72; rig.limp = 0.0; gust.visible = false
 	for i in 50: rig.tick(0.0, 0.05)
 
 func _peace(dt: float) -> void:
-	t += dt; clk += dt; rig.act = ""; rig.hit = -1.0; rig.heat = 0.35; rig.anger = move_toward(rig.anger, -1.0, dt); rig.limp = move_toward(rig.limp, 0.0, dt); rig.shut = move_toward(rig.shut, 0.0, dt); var v := Vector3.ZERO
+	t += dt; clk += dt; rig.act = ""; rig.hit = -1.0; rig.heat = 0.72; rig.anger = move_toward(rig.anger, -1.0, dt); rig.limp = move_toward(rig.limp, 0.0, dt); rig.shut = move_toward(rig.shut, 0.0, dt); var v := Vector3.ZERO
 	visible = _far < 190.0; if not visible: return
 	if path.size():
 		var d: Vector3 = path[0] - global_position; d.y = 0; rig.pose = ""

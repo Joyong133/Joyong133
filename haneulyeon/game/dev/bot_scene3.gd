@@ -20,13 +20,19 @@ func run() -> void:
 	check("scenes", true)
 
 func _go(t: Story, s: String, over: Array) -> void:
+	var tk: Talk = G.main.talk
 	match s:
 		"_edge": var w := Node3D.new(); G.main.places.add_child(w); w.global_position = Vector3(81.5, 27.9, 279.5); G.hero.teleport(at(87.6, 266.8), 0.0); await t._edge(w)
 		"_tiger_child": t._people(11); await t._tiger_child()
 		"_ending": t._people(28); var b: Sangun = Foe.spawn("sangun", 3, 24, t.court(), PI); G.main.boss = b; b.mail = 30.0; b._heavy(); G.hero.teleport(t.down(t.court() + Vector3(0, 0, 8)), 0.0); await wait(0.5); await t._ending(); await t._over()
 		"_before_boss": G.hero.teleport(t.down(t.court() + Vector3(0, 0, 14)), 0.0); await t._before_boss(); if is_instance_valid(G.main.boss): (G.main.boss as Foe).remove(); G.main.boss = null
 		"_den", "_voices": G.hero.teleport(t.down(t.spot("den") + Vector3(0, 0, 7)), 0.0); await t.call(s)
-		"_grave": Clue.put(t.down(t.spot("grave") + Vector3(-0.15, 0, -1.43)), "무덤 앞에 놓인 것", Callable(), "pheasant", 1.15, 0.6).on = false; await t._grave()
+		"_grave": Clue.put(t.down(t.spot("grave") + Vector3(-0.42, 0, -1.47)), "무덤 앞에 놓인 것", Callable(), "pheasant", 1.0, 1.28).on = false; await t._grave()
+		"_opens": await t._opens(); G.paused = false
+		"_elder", "_feast", "_farewell":
+			t._people(28); await t.begin("", 0.3); var k: Sangun = Foe.spawn("sangun", 3, 24, t.court(), PI); G.main.boss = k; G.main.scene_foe = k; tk.cast = {hani = G.hero.model}; tk.mouths["산군"] = func(x: float): k.rig.voice = x
+			if s == "_elder": for n: String in G.st.party + ["hojin"]: if n != "hani" and not tk.cast.has(n): tk.add(n, t.court() + Vector3(0, 0, 6), t.court())
+			await t.call(s, tk) if s != "_elder" else await t._elder(tk, k); t._busy = false; G.paused = false
 		"_gate": G.hero.teleport(t.spot("gate") + Vector3(-5, 0.2, 5), 0.0); await t._gate()
 		_: await t.call(s)
 	over[0] = true
