@@ -423,7 +423,7 @@ func _try_climb(w: Vector3, dt: float) -> void:
 	if w.length() < 0.3 or stam < 4.0 or (item and state == GROUND and w.dot(item.global_position - global_position) > 0.0 and item.global_position.distance_squared_to(global_position) < 4.0): _push = 0.0; return        # what one can use is not climbed
 	var d := w.normalized(); var o := global_position
 	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 0.72)
-	if h.is_empty() or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
+	if h.is_empty() or h.collider.has_meta("no_climb") or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
 	var h2 := ray(o + Vector3(0, 1.75, 0), o + Vector3(0, 1.75, 0) + d * 1.0)
 	if h2.is_empty():          # low wall: vault it
 		if state == GROUND and _ledge(d, 1.95): return
@@ -466,7 +466,7 @@ func _ledge(d: Vector3, reach: float, steps: Array = [0.55, 0.85, 1.15]) -> bool
 	for f: float in steps:
 		var a := o + d * f + Vector3(0, reach + 0.25, 0)
 		var h := ray(a, a - Vector3(0, reach, 0))
-		if h.is_empty() or h.normal.y < 0.72: continue
+		if h.is_empty() or h.normal.y < 0.72 or h.collider.has_meta("no_climb"): continue
 		var top: Vector3 = h.position
 		if top.y - o.y < 0.35 or not ray(o + Vector3(0, 1.4, 0), Vector3(o.x, top.y + 0.6, o.z)).is_empty(): continue
 		if not ray(top + Vector3(0, 0.15, 0), top + Vector3(0, 1.55, 0)).is_empty(): continue

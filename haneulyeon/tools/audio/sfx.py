@@ -823,6 +823,220 @@ def _(s):
 def slow_(n, f, s): return np.interp(np.arange(n), np.linspace(0, n, max(int(n / SR * f) + 3, 4)), np.random.default_rng(s).uniform(0, 1, max(int(n / SR * f) + 3, 4)))
 
 
+# ------------------------------------------------------------------ the north: powder, ice and the beasts of the snow
+def report(s, deep=1.0, far=.22):
+    """a shot of black powder: the crack, the push of air, the answer of the mountains"""
+    x = add(add(burst(.05, 1800, 12000, .0035, s), burst(.40 * deep, 220 / deep, 3600, .030 * deep, s + 1), 0, 1.5), thump(175 / deep, 42 / deep, .55 * deep, .035, 3.0), 0, 1.6)
+    x = np.tanh(x * 1.7)
+    y = wet(x, 2.2, .28, 3400)
+    for d, g, c in ((.27, 1., 1700), (.52, .62, 1050), (.93, .36, 680)):
+        y = add(y, wet(lp(x, c, 2), 2.6, .8, 1500), d * (.95 + .05 * s), far * g)
+    return y
+
+
+@fx("gun", 3, -14.5)
+def _(s): return report(s)
+
+
+@fx("gun_big", 1, -12.5)
+def _(s): return add(report(7, 1.7, .32), gust(.8, [(0, 300), (.06, 3000), (.8, 260)], 1.0, 8, [(0, 0), (.02, 1), (.8, 0)]), .01, .6)
+
+
+@fx("lock", 1, -22)
+def _(s):
+    """flint and wood click home: ready again"""
+    x = add(add(wood(66, .9), burst(.04, 1500, 8000, .004, 3), 0, .7), metal(1850, .25, .8, 3, .5), .07, .5)
+    return add(add(x, wood(72, .8), .11, .8), bell(88, 1, .5, "glass"), .17, .35)
+
+
+@fx("fire", 2, -16.5)
+def _(s): return wet(add(add(flame(1.6, s + 15, [(0, 0), (.05, 1), (.3, .75), (1.6, 0)], 1.4), gust(.5, [(0, 260), (.12, 1500), (.5, 300)], 1.1, s + 4), 0, 1.1), thump(115, 45, .45, .05), .01, .9), 1.0, .2)
+
+
+@fx("crunch", 5, -26)
+def _(s):
+    """snow gives way under a boot"""
+    n = int(.25 * SR); e = ev(n, [(0, 0), (.012, .7), (.05, 1), (.11, .55), (.17, .25), (.25, 0)]); w = noise(n, s + 70)
+    x = (bp(w, 800 + 90 * s, 4200, 1) * (.45 + .55 * slow_(n, 160, s)) + .55 * bp(w, 260, 900, 1)) * e + 1.3 * grains(.25, 520, 1100, 5200, s + 5, .0022, [(0, .6), (.05, 1), (.25, 0)])[:n]
+    return add(x, thump(105, 60, .09), 0, .3)
+
+
+@fx("claw", 2, -15.5)
+def _(s):
+    x = Z(.9)
+    for i in range(3):
+        g = gust(.24, [(0, 1100 + 150 * i), (.07, 5200 + 500 * i), (.24, 1300)], 2.2, s * 7 + i, [(0, 0), (.04, 1), (.09, .6), (.24, 0)]); x = add(x, g * (.6 + .4 * np.sign(np.sin(TAU * (210 + 40 * i) * secs(len(g))))), i * .042, 1.1)
+    return wet(add(add(x, thump(180, 48, .5, .04, 2.2), .06, 1.0), burst(.3, 500, 5200, .04, s + 3), .07, .9), 1.1, .25)
+
+
+def big_cat(path, sec, s, size=2.0, rough=.95, vow="a", to="o", shape=None):
+    x = throat(path, sec, vow, rough, .55, s, shape, to, 23, size) + .55 * throat([(t, f * 1.49) for t, f in path], sec, vow, .9, .4, s + 5, shape, to, 31, size * .72)
+    n = len(x); return x + .8 * lp(noise(n, s + 9), 150, 2) * 4 * (ev(n, shape) if shape else np.sin(np.pi * np.linspace(0, 1, n) ** .6))
+
+
+@fx("tiger", 2, -12.5)
+def _(s): return wet(big_cat([(0, 74), (.22, 128 - 6 * s), (.9, 104), (2.1, 56)], 2.1, s + 11, 2.1, .95, "a", "o", [(0, 0), (.07, .7), (.25, 1), (1.0, .85), (2.1, 0)]), 2.6, .42)
+
+
+@fx("growl", 2, -18)
+def _(s): return wet(big_cat([(0, 50), (.6, 61), (1.8, 44)], 1.8, s + 21, 2.3, .95, "u", "o"), 1.6, .25)
+
+
+@fx("bite", 2, -18.5)
+def _(s): return add(add(add(throat([(0, 190), (.05, 260), (.13, 120)], .14, "a", .8, .3, s + 2, None, "e", 40, 1.2), wood(64 + 3 * s, .9), .06, .9), burst(.04, 1800, 8000, .004, s), .062, .9), thump(200, 90, .1), .06, .6)
+
+
+def howl_(f, s, sec=3.0):
+    """one long call of a wolf: up, a break, held, then sinking"""
+    n = int(sec * SR); t = secs(n); k = curve([(0, 250 * f), (.28, 430 * f), (.34, 520 * f), (1.1, 560 * f), (2.1 * sec / 3, 520 * f), (sec, 300 * f)], n) * (1 + .010 * np.sin(TAU * 5.2 * t) * np.clip(t - .5, 0, 1))
+    ph = TAU * np.cumsum(k) / SR; x = np.sin(ph) + .42 * np.sin(2 * ph) + .20 * np.sin(3 * ph) + .07 * np.sin(4 * ph) + .10 * bp(noise(n, s), 500, 2400, 1)
+    return fade(x * ev(n, [(0, 0), (.15, .5), (.5, 1), (sec * .7, .8), (sec, 0)]), .01, .1)
+
+
+@fx("howl_big", 1, -16)
+def _(s): return wet(add(add(howl_(1.0, 3), howl_(.84, 5, 2.6), .75, .30), howl_(1.19, 7, 2.3), 1.35, .22), 3.2, .6, 3800)
+
+
+@fx("shards", 2, -18.5)
+def _(s): return wet(add(add(shards(.45, 90, 2400, 8200, s + 3, k=.035), gust(.4, [(0, 900), (.08, 4800), (.4, 1400)], 1.6, s), 0, .8), burst(.08, 1500, 8000, .01, s), 0, .6), 1.0, .25)
+
+
+@fx("blizz", 2, -18)
+def _(s):
+    n = int(1.6 * SR); e = ev(n, [(0, 0), (.25, 1), (1.0, .8), (1.6, 0)]); t = secs(n); x = gust(1.6, [(0, 420), (.35, 2300 + 200 * s), (1.6, 600)], .9, s + 12, [(0, 0), (.25, 1), (1.0, .8), (1.6, 0)])
+    w = sweep_bp(noise(n, s + 31), curve([(0, 900), (.5, 1900), (1.1, 1400), (1.6, 800)], n), 16) * e
+    return x + .8 * w + .7 * grains(1.6, 260, 2600, 9000, s, .0025, [(0, 0), (.3, 1), (1.6, 0)])[:n]
+
+
+@fx("ice_hit", 3, -18)
+def _(s): return wet(add(add(add(burst(.07, 1300, 9000, .007, s), tone(95 + 2 * s, .2, .035, .9, ((1, 1), (2.41, .5), (4.1, .25))), 0, .8), shards(.25, 40, 2600, 7600, s + 8, k=.03), .01, .6), thump(230, 110, .1), 0, .6), .9, .25)
+
+
+@fx("ice_break", 2, -14.5)
+def _(s): return wet(add(add(add(burst(.3, 700, 8000, .03, s), shards(1.2, 110, 1400, 7800, s + 4, k=.055), .01, 1.0), thump(150, 42, .6, .04, 2.2), 0, 1.1), grains(.9, 200, 700, 4200, s + 2, .006, [(0, 1), (.9, 0)]), .02, .8), 1.5, .35)
+
+
+def shaky(path, sec, amount, rate, s):
+    q = np.linspace(0, sec, int(sec * 40)); f = np.exp(np.interp(q, [p_[0] for p_ in path], np.log([p_[1] for p_ in path]))); r = np.random.default_rng(s)
+    return [(float(a), float(b * (1 + amount * np.sin(TAU * rate * a + s) + amount * .5 * r.uniform(-1, 1)))) for a, b in zip(q, f)]
+
+
+@fx("wail", 1, -13.5)
+def _(s):
+    """the thing without a voice of its own screams with everybody else's"""
+    P = [(0, 330), (.28, 860), (1.1, 740), (1.7, 620), (2.6, 210)]; E = [(0, 0), (.12, .8), (.4, 1), (1.6, .8), (2.6, 0)]
+    x = Z(2.6)
+    for i, (f, g, v, w, z) in enumerate(((1, 1, "a", "u", .85), (1.065, .7, "e", "o", .8), (.62, .6, "a", "o", 1.2), (1.51, .35, "e", "a", .7))):
+        x = add(x, throat(shaky([(a, b * f) for a, b in P], 2.6, .035, 7.5 + i, i + 3), 2.6, v, .35, .35, i + 40, E, w, 47, z), i * .012, g)
+    return wet(x, 3.0, .6, 5200)
+
+
+@fx("whirl", 1, -17.5)
+def _(s):
+    x = Z(1.5)
+    for i in range(5): x = add(x, gust(.36, [(0, 500 + 90 * i), (.16, 2100 + 260 * i), (.36, 600)], 1.3, i + 3), i * .20, .7 + .1 * i); x = add(x, leaf(.3, i + 9, [(0, 0), (.14, .7), (.3, 0)]), i * .20 + .03, .28)
+    return x
+
+
+@fx("spear", 2, -18.5)
+def _(s): return wet(add(add(grains(.35, 320, 600, 4200, s, .005, [(0, .4), (.1, 1), (.35, 0)]), gust(.34, [(0, 380), (.2, 3400), (.34, 2600)], 1.4, s + 2, [(0, 0), (.18, 1), (.34, 0)]), 0, 1.0), add(shards(.4, 70, 2200, 7200, s + 6, k=.04), thump(170, 60, .25), 0, 1.0), .15, .9), 1.1, .25)
+
+
+@fx("yelp", 2, -19.5)
+def _(s): return throat([(0, 600), (.05, 1080 + 60 * s), (.16, 830), (.28, 450)], .28, "e", .15, .12, s, [(0, 0), (.02, 1), (.15, .7), (.28, 0)], "u", 30, .72)
+
+
+@fx("lure", 2, -18.5)
+def _(s):
+    """somebody calls from the white, somebody you know"""
+    sec = 1.5; E = [(0, 0), (.25, .8), (.6, 1), (.8, .4), (1.0, .9), (1.5, 0)]; p_ = [(0, 250), (.5, 325 + 20 * s), (.8, 290), (1.05, 340), (1.5, 235)]
+    v = throat(shaky(p_, sec, .008, 5.5, s), sec, "o", .0, .9, s + 51, E, "a", 20, .92) + .5 * throat(shaky([(a, b * 1.06) for a, b in p_], sec, .01, 4.1, s + 2), sec, "o", .0, 1.2, s + 61, E, "a", 20, .92)
+    b_ = Z(1.2)
+    for i, q in enumerate((74, 75, 81)): b_ = add(b_, bell(q, 1, 1.1, "glass"), i * .03, .5)
+    return wet(add(v, b_[::-1][:int(1.1 * SR)], .05, .22), 2.8, .8, 4200)
+
+
+@fx("inhale", 1, -18)
+def _(s): return gust(1.2, [(0, 260), (1.0, 1900), (1.2, 2500)], .9, 5, [(0, 0), (.5, .35), (1.05, 1), (1.14, .9), (1.2, 0)]) + .5 * big_cat([(0, 40), (1.0, 66), (1.2, 70)], 1.2, 31, 2.3, .9, "u", "a", [(0, 0), (.6, .3), (1.1, 1), (1.2, 0)])
+
+
+@fx("vanish", 1, -19.5)
+def _(s):
+    x = gust(.7, [(0, 2600), (.12, 1400), (.7, 300)], 1.0, 4, [(0, 0), (.03, 1), (.7, 0)])
+    for i, q in enumerate((93, 90, 86, 81, 78)): x = add(x, bell(q, 1, .5, "glass"), .03 + i * .05, .30)
+    return wet(x, 1.8, .5)
+
+
+@fx("bell", 1, -14.5, 5)
+def _(s):
+    """the bell of the hermitage, struck by a beam: it hums for a long while, breathing in and out"""
+    n = int(7.0 * SR); t = secs(n); r = np.random.default_rng(4); x = np.zeros(n)
+    for m, a, k, b in ((1, 1., 3.6, .40), (2.63, .95, 2.6, .17), (3.62, .35, 1.5, .55), (4.71, .50, 1.25, .33), (5.9, .28, .85, .8), (7.43, .22, .55, 1.1), (9.2, .16, .36, 1.4), (11.6, .10, .22, 2.)):
+        for d in (-.5, .5): x += a * .5 * np.sin(TAU * (84 * m + d * b) * t + r.random() * 6) * np.exp(-t / k)
+    x = add(x * np.minimum(t / .004, 1), add(thump(120, 60, .25), burst(.08, 200, 1800, .012, 3), 0, .6), 0, .7)
+    return wet(x, 3.4, .35, 2600)
+
+
+def snarl(f, size, s, sec=.5): return throat([(0, 112 * f), (sec * .5, 150 * f), (sec, 205 * f)], sec, "e", .9, .35, s, [(0, 0), (.08, .6), (sec * .8, 1), (sec, 0)], "a", 31, size)
+
+
+@fx("notice_wolf", 2, -19)
+def _(s): return snarl(1.0 + .06 * s, 1.05, s + 3)
+
+
+@fx("wind_wolf", 2, -21)
+def _(s): return throat([(0, 120), (.28, 190 + 10 * s)], .30, "u", .9, .3, s + 5, [(0, 0), (.06, .6), (.26, 1), (.3, 0)], "e", 33, 1.1)
+
+
+@fx("die_wolf", 2, -18.5)
+def _(s): return wet(throat([(0, 640), (.09, 980), (.30, 700), (.75, 230)], .75, "e", .2, .22, s + 7, [(0, 0), (.03, 1), (.3, .7), (.75, 0)], "u", 30, .8), 1.4, .3)
+
+
+@fx("notice_alpha", 1, -16.5)
+def _(s): return wet(snarl(.72, 1.7, 9, 1.0), 1.4, .25)
+
+
+@fx("wind_alpha", 2, -19)
+def _(s): return throat([(0, 78), (.42, 130)], .45, "u", .95, .4, s + 8, [(0, 0), (.08, .6), (.4, 1), (.45, 0)], "a", 27, 1.8)
+
+
+@fx("die_alpha", 1, -15.5)
+def _(s): return wet(throat([(0, 300), (.15, 420), (.6, 260), (1.6, 74)], 1.6, "a", .7, .35, 12, [(0, 0), (.05, 1), (.7, .8), (1.6, 0)], "u", 26, 1.7), 2.4, .45)
+
+
+def creak(sec, f0, f1, s):
+    """a frozen post leans: wood that sticks and slips"""
+    n = int(sec * SR); u = np.linspace(0, 1, n); f = (f0 + (f1 - f0) * u) * (1 + .25 * slow_(n, 9, s)); w = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    return fade((bp(w, 420, 1100, 1) * 1.3 + .8 * bp(w, 1700, 3200, 1)) * (.35 + .65 * slow_(n, 14, s + 2)) * np.sin(np.pi * u) ** .6, .01, .04)
+
+
+@fx("notice_jangseung", 1, -17)
+def _(s): return wet(add(add(creak(.7, 34, 78, 3), wood(45, 1.), .52, 1.5), wood(40, 1.), .74, 1.7), 1.3, .3)
+
+
+@fx("wind_jangseung", 2, -19)
+def _(s): return add(creak(.75, 46, 96 + 10 * s, s + 4), grains(.6, 90, 1800, 6000, s, .003), .05, .4)
+
+
+@fx("die_jangseung", 1, -14.5)
+def _(s):
+    x = add(add(burst(.25, 400, 5000, .03, 5), thump(160, 50, .5, .04, 2.2), 0, 1.0), shards(.9, 70, 1600, 6800, 6, k=.045), .02, .7)
+    for i, (a, q) in enumerate(((.05, 52), (.28, 47), (.44, 50), (.62, 43), (.80, 45))): x = add(x, wood(q, 1.), a, 1.5 - .2 * i)
+    return wet(x, 1.3, .3)
+
+
+@fx("notice_snowball", 2, -20)
+def _(s): return add(throat([(0, 290), (.07, 470 + 30 * s), (.14, 400), (.24, 520)], .25, "u", .12, .1, s + 2, [(0, 0), (.02, 1), (.2, .8), (.25, 0)], "o", 24, .58), grains(.2, 320, 1200, 5000, s, .0022), 0, .5)
+
+
+@fx("wind_snowball", 2, -22)
+def _(s): return throat([(0, 270), (.22, 540 + 40 * s)], .25, "u", .10, .12, s + 6, [(0, 0), (.04, .6), (.2, 1), (.25, 0)], "e", 24, .58)
+
+
+@fx("die_snowball", 2, -19)
+def _(s): return add(add(add(burst(.3, 300, 2600, .05, s), grains(.45, 420, 1100, 5200, s + 4, .0025, [(0, 1), (.45, 0)]), 0, 1.4), throat([(0, 620), (.18, 250)], .2, "o", .1, .2, s + 3, None, "u", 24, .58), 0, .5), thump(130, 60, .2), 0, .6)
+
+
 # ------------------------------------------------------------------ ambience (stereo loops)
 def loop(x, k=2.0):
     """fold the end over the beginning so that the seam cannot be heard"""
@@ -927,6 +1141,25 @@ def _():
     x = two(one); b = .9 * bubbles(T, 9, 70, 210, 3)[:n] + .22 * grains(T, 26, 500, 3500, 4, .005)[:n]; x += b[:, None]
     for k in range(6): a = r.uniform(.5, T - 3); g = thump(62, 30, 1.1, .12, 1.2); i = int(a * SR); p = r.uniform(.2, .8); x[i:i + len(g)] += g[:, None] * r.uniform(.3, .8) * np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])
     return loop(x + .25 * room(x, 2.4, 1200)[:n], 2.5)
+
+
+@amb("slide", -25)
+def _():
+    """a sled on hard snow"""
+    n = int(8 * SR)
+    def one(s): w = noise(n, s + 90); return .8 * bp(w, 600, 3600, 1) * (.65 + .35 * slow(n, 11, s)) + lp(w, 170, 2) * 4 * (.6 + .4 * slow(n, 5, s + 2)) + .30 * hp(w, 4200, 1) * (.5 + .5 * slow(n, 17, s + 4)) + .8 * grains(8, 120, 1500, 6500, s + 6, .002)[:n]
+    return loop(two(one), 1.0)
+
+
+@amb("howl", -25)
+def _():
+    """a storm of snow: gusts that whistle round every edge"""
+    T = 24; n = int(T * SR)
+    def one(s):
+        w = noise(n, s + 100); a = slow(n, .45, s + 15) ** 1.3; x = bp(w, 160, 620, 1) * (.35 + 1.1 * a) + .45 * bp(w, 600, 2600, 1) * (.2 + a) * (.7 + .5 * slow(n, 6, s + 3)) + .10 * hp(w, 3800, 1) * (.3 + a)
+        for i, (f, q) in enumerate(((430, 22), (640, 26), (905, 30))): x += .9 * sweep_bp(noise(n, s + 110 + i), f * (1 + .22 * (slow(n, .6, s + 20 + i) - .5) * 2), q) * slow(n, .5, s + 30 + i) ** 2.2
+        return x
+    return loop(two(one), 2.5)
 
 
 if __name__ == "__main__":

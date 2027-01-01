@@ -72,6 +72,9 @@ func _chase(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 		if q.length() < w and q.length() > 0.01: v += q.normalized() * (w - q.length()) * 4.0
 	v = v.limit_length(info.spd); _turn(v if v.length() > 0.5 else flat, 7.0, dt); return fwd() * v.length() * clampf(fwd().dot(v.normalized()) + 0.2, 0.15, 1.0)
 
+func _march(dt: float) -> Vector3:
+	var v := super(dt); return v * (1.9 if beast.hop > 0.04 else 0.12) if kind == "jangseung" else v
+
 func _charge(h: Hero, flat: Vector3, dt: float) -> Vector3:
 	## a lump of snow that rolls picks up more snow
 	_grow = minf(_grow + dt * 0.42, 0.55); beast.scale = Vector3.ONE * _size * (1.0 + _grow); _track -= dt

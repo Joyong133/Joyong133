@@ -110,6 +110,9 @@ def build():
     h = lerp(h, lvl + 1.5 * (1 - np.clip(d / hw, 0, 1.3) ** 2) + .45 * fbm(X, Z, .08, 2, 693), ss(hw + 7, hw - 1, d2))
     h = h + 3.0 * np.exp(-((d2 - hw - 4.5) / 2.5) ** 2) * ss(26, 32, lvl) * (.7 + .6 * fbm(X, Z, .12, 2, 694))          # stones it has pushed aside
     gl = np.maximum(ss(hw + 2, hw - 2, d2), ks)
+    lane = ss(24.5, 31, lvl)                                        # the run of the sleds: a trough worn smooth, its banks hold whoever rides, towards the lake it opens out
+    h = lerp(h, lvl + 1.5 - 2.0 * (1 - np.clip(d / 6.2, 0, 1.06) ** 2), ss(9.4, 6.6, d) * lane)
+    run, lane = ss(6.6, 5.4, d + n3 * .7) * lane, ss(12, 10, d) * lane
     # the court below the horn
     dc = np.hypot(X - TOP[0], Z - TOP[1])
     dd = dc + fbm(X, Z, .07, 2, 701) * 1.8
@@ -175,7 +178,7 @@ def build():
     h += ss(9, 2, rim) * 1.1
     s = ndi.gaussian_filter(h, .7)
     h = np.where(icy > .5, h, s)
-    return dict(h=h, rim=rim, road=road, lake=e, ice=icy, up=up, gl=gl, rift=kr, kh=kh, kb=kb, brook=br, bl=bl, pool=lv, court=ss(FLOOR + 6, FLOOR, dd))
+    return dict(h=h, rim=rim, road=road, lake=e, ice=icy, up=up, gl=gl, rift=kr, kh=kh, kb=kb, brook=br, bl=bl, pool=lv, court=ss(FLOOR + 6, FLOOR, dd), run=run * ss(FLOOR + 3, FLOOR + 7, dc), lane=lane)
 
 
 def nz_(v):
@@ -197,6 +200,7 @@ def colour(g):
     col = mix(col, C('#cfd8ee'), ss(.1, .6, n1) * .35)
     kh, kb, gl = g['kh'], g['kb'], g['gl']
     col = mix(col, mix(C('#a2d6ea') * one, C('#dcf1fa'), np.clip(.5 + n2 * 1.1 + curv * .25, 0, 1)), gl * .85)             # old ice shines through
+    col = mix(col, mix(C('#86cbe2') * one, C('#bfe8f5'), np.clip(.5 + n2 * 1.2, 0, 1)), g['run'])                            # clear ice in the run of the sleds
     warm = np.maximum(ss(.25, .8, kh + n2 * .22), ss(5.5, 2.0, g['brook'] + n2 * 2.2) * ss(20.9, 22.4, h))                 # where warm water runs, the ground is green
     moss = mix(C('#5f9a46') * one, C('#a8c65a'), v)
     col = mix(col, moss, warm)
@@ -210,7 +214,8 @@ def colour(g):
     rock = mix(rock, C('#98909f'), ss(.22, .55, fbm(X * .9, Z * .9, .05, 3, 811) + .2 * n3) * .35)
     rock = np.clip(rock * 1.06, 0, 1)
     frozen = ss(.10, .40, ndi.gaussian_filter(gl, 2)) * ss(.45, .7, slope)
-    rk = np.maximum(rk, frozen)
+    frozen = frozen * (1 - g['run'])
+    rk = np.maximum(rk, frozen) * (1 - g['run'])
     near_ = ss(.0, .16, ndi.gaussian_filter(g['rift'], 9)) * ss(21.5, 24, h)                # soft edges: the picture is coarse, the wall is steep
     near_ = ndi.gaussian_filter(np.maximum(near_, ss(.04, .40, ndi.gaussian_filter(gl, 3))), 2)
     near_ = np.maximum(near_, .16 * ss(78, 46, np.hypot(X - TOP[0], Z - TOP[1] + 6)))                                            # round the court the stone wears more ice
@@ -246,4 +251,4 @@ def colour(g):
 def main(out):
     g = build()
     wl = np.where(g['lake'] < 1.0, LAKE, -99.)
-    save(out, g, colour(g), ('lake', 'ice', 'up', 'gl', 'rift', 'kh', 'kb', 'brook', 'bl', 'pool', 'court'), np.where((g['ice'] > .5), g['h'] + .5, np.where((g['pool'] > -50), g['pool'], np.where(g['brook'] < .6, g['bl'] - .12, -99))))
+    save(out, g, colour(g), ('lake', 'ice', 'up', 'gl', 'rift', 'kh', 'kb', 'brook', 'bl', 'pool', 'court', 'run', 'lane'), np.where((g['ice'] > .5), g['h'] + .5, np.where((g['pool'] > -50), g['pool'], np.where(g['brook'] < .6, g['bl'] - .12, -99))))

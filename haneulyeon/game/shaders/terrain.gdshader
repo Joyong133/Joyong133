@@ -46,7 +46,7 @@ void fragment() {
 	vec3 a = texture(t_col, uv).rgb;
 	float g = mix(texture(tex, vec3(wp.xz * 0.30, layers.x)).r, 0.5, smoothstep(0.68, 0.48, n.y));       // seen from above a steep face would be smeared: there the rock's own marks shape the growth
 	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
-	float ic = ledge > 0.0 ? smoothstep(0.0, 0.03, a.g - a.r - 0.5 * (a.b - a.r)) * smoothstep(0.84, 0.95, n.y) * (1.0 - smoothstep(0.1, 0.5, li.b)) : 0.0;          // a floor of old ice
+	float ic = ledge > 0.0 ? smoothstep(0.0, 0.03, a.g - a.r - 0.5 * (a.b - a.r)) * smoothstep(0.72, 0.84, n.y) * (1.0 - smoothstep(0.1, 0.5, li.b)) : 0.0;          // a floor of old ice
 	float st = mix(1.0, g * crisp + 1.0 - crisp * 0.5, near * (1.0 - ic * 0.9)) * (0.86 + broad * 0.28);
 	a *= mix(vec3(st), pow(vec3(st), vec3(1.35, 1.05, 0.55)), snow * smoothstep(0.0, 0.06, a.b - a.r) * smoothstep(0.45, 0.65, a.g));
 	if (ic > 0.01) {

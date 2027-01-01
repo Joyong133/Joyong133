@@ -72,6 +72,7 @@ var home := Vector3.ZERO
 var camp: Node = null
 var brood: Array = []             # those it came with: what it splits into belongs to them too
 var hidden := false
+var way: Array = []               # places to pass before it turns to the hero, such as a gate
 var st := {}                      # frost, stone, root, mire, split, stun -> seconds
 var aura := -1
 var aura_t := 0.0
@@ -172,7 +173,7 @@ func tick(dt: float) -> void:
 		NOTICE:
 			_turn(flat, 9.0, dt)
 			if t > (0.75 if kind != "general" else 1.5): _go(CHASE); wait = randf_range(0.2, 1.2)
-		CHASE: v = _chase(h, flat, L, dt) * slow
+		CHASE: v = (_chase(h, flat, L, dt) if way.is_empty() else _march(dt)) * slow
 		WIND: _wind(h, flat, dt)
 		BLOW: v = _blow(h, flat, L, dt)
 		REST:
@@ -191,7 +192,7 @@ func tick(dt: float) -> void:
 			v = _to(home, info.spd * 1.5, dt); hp = minf(hp + hp_max * 0.4 * dt, hp_max)
 			if global_position.distance_to(home) < 1.2 or t > 9.0: _go(IDLE); _play(_idle(), 0.3)
 		CHARGE: v = _charge(h, flat, dt)
-	if state in [CHASE, REST] and (global_position.distance_to(home) > 34.0 or not h.alive() or L > 30.0): _go(HOME)
+	if way.is_empty() and state in [CHASE, REST] and (global_position.distance_to(home) > 34.0 or not h.alive() or L > 30.0): _go(HOME)
 	if kind == "shade": _shade(h, L, dt)
 	_move(v, dt)
 
@@ -258,6 +259,19 @@ func _chase(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 		var q := global_position - e.global_position; q.y = 0; var w := radius + e.radius + 0.35
 		if q.length() < w and q.length() > 0.01: v += q.normalized() * (w - q.length()) * 5.0
 	v = v.limit_length(info.spd); _walk(v.length()); return v
+
+func _march(dt: float) -> Vector3:
+	## the way in first; whoever meets the hero on it turns on him
+	var d: Vector3 = way[0] - global_position; d.y = 0
+	if d.length() < 1.2: way.pop_front()
+	if _far < 4.2 and absf(G.hero.global_position.y - global_position.y) < 2.0: way = []
+	if way.is_empty(): home = global_position; return Vector3.ZERO
+	var v := d.normalized() * float(info.spd)
+	for e: Foe in G.foes:
+		if e == self or not e.alive(): continue
+		var q := global_position - e.global_position; q.y = 0; var w := radius + e.radius + 0.25
+		if q.length() < w and q.length() > 0.01: v += q.normalized() * (w - q.length()) * 4.0
+	v = v.limit_length(info.spd); _turn(v, 7.0, dt); _walk(v.length()); return v
 
 func _start(m: Dictionary) -> void:
 	mv = m; mt = m.get("from", 0.0); dealt = 0; _go(WIND); busy = 0.55 if kind in ["goblin", "mask", "straw", "wolf", "snowball"] else 0.95

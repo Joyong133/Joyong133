@@ -27,7 +27,7 @@ func _walk(p: Vector3, dt: float, tol := 0.9, run := false) -> void:
 	if h.is_on_wall() and h.state == Hero.GROUND and _cd <= 0.0: _cd = 0.8; btn.jump = true
 
 const BENDS := [Vector2(-106, -52), Vector2(-104.5, -62), Vector2(-109, -70), Vector2(-118, -75.5), Vector2(-128, -78.5), Vector2(-138, -80.5), Vector2(-147, -82), Vector2(-153, -85.5), Vector2(-152.5, -91), Vector2(-146, -93.6), Vector2(-139, -93)]
-const ICY := [Vector2(-4, -134), Vector2(2, -122), Vector2(11, -108), Vector2(17, -94), Vector2(19, -78), Vector2(14, -62), Vector2(6, -46), Vector2(2, -31), Vector2(4, -16)]
+const ICY := [Vector2(-4, -134), Vector2(2, -124), Vector2(12, -110), Vector2(18, -94), Vector2(19, -78), Vector2(14, -62), Vector2(6, -46), Vector2(2, -31), Vector2(4, -16)]
 var _step := 0
 var _lit := 0.0
 func _act(dt: float, cur: QuestLine) -> void:
@@ -37,6 +37,7 @@ func _act(dt: float, cur: QuestLine) -> void:
 		if f is Sangun and not f.rest and f.phase not in [Sangun.HEAVE, Sangun.CALM]: _tiger(f, dt); return
 		hot = hot or (f.alive() and not f.hidden and f.state != Foe.IDLE and f.global_position.distance_to(h.global_position) < 26.0)
 	if h.state == Hero.BUSY and not (h.item is IceHole): mv = Vector2.ZERO; for k in btn: btn[k] = false
+	if h.state == Hero.BUSY and cur and not "빙어를 낚자" in cur.goal: for w in Item.all: if w is IceHole and w.now != IceHole.FREE: mv = Vector2(0, 1); return                # up from the ice: whoever walks puts the rod away
 	if cur == null or (cur.goal == "" and not hot): super(dt, cur); return
 	_cd -= dt; _lit -= dt; var g := cur.goal; var d := cur.at - h.global_position if cur.at != Vector3.INF else Vector3.ZERO; d.y = 0
 	if "종소리를" in g:
@@ -87,6 +88,9 @@ func _act(dt: float, cur: QuestLine) -> void:
 		_walk(cur.at, dt, 0.5); btn.dash = h.state == Hero.GROUND and fmod(clock, 3.0) < 1.5; btn.act = h.item is Npc and h.item.key == "dongja" and fmod(clock, 0.2) < 0.1; return
 	if "눈썰매 길을" in g: _downhill(dt); return
 	if "불화살로" in g: _gunner(dt); return
+	if "봉화를" in g and not hot and d.length() > 14.0:                                      # down the road in front of its hearth, not straight up the rocks
+		for b: Beacon in Beacon.all_:
+			if b.global_position.distance_to(cur.at) < 3.0: _hop(down_(b.global_position + Vector3(sin(b.rotation.y), 0, cos(b.rotation.y)) * 5.0), cur.at); return
 	super(dt, cur)
 func _alive() -> int: return G.foes.filter(func(f): return f.alive()).size()
 func down_(p: Vector3) -> Vector3: p.y = Props.top(p.x, p.z, p.y + 2.0); return p

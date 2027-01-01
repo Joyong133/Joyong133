@@ -12,7 +12,7 @@ static func put(k: int, pl: Node) -> Frozen:
 	if all.has(k): return all[k]
 	var a: Array = G.world.marks.spot["ice%d" % k]; var q: Array = POSE[k]; var n := Frozen.new(); n.i = k; pl.add_child(n); n.global_position = Vector3(a[0], a[1] + 0.06, a[2]); n.rotation.y = deg_to_rad(a[3] + 180.0) + float(q[3]); all[k] = n
 	n.m = CharModel.make(q[0], false); n.add_child(n.m); n.m.detail(0.5); n.m.express("blink", 1.0); n.m.set_shadow(n.global_position, Vector3.UP, 0.0); n._hold()
-	n.body = StaticBody3D.new(); n.body.collision_layer = 1; var s := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = 0.74; y.height = 2.2; s.shape = y; s.position.y = 1.1; n.body.add_child(s); n.add_child(n.body); return n
+	n.body = StaticBody3D.new(); n.body.set_meta("no_climb", true); n.body.collision_layer = 1; var s := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = 0.74; y.height = 2.2; s.shape = y; s.position.y = 1.1; n.body.add_child(s); n.add_child(n.body); return n
 
 func _hold() -> void:
 	## one pose, and the blue of the ice on everything

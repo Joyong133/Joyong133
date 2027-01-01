@@ -10,7 +10,7 @@ static func put(p: Vector3, size := 1.0, f := Callable()) -> Plug:
 	var n := Plug.new(); G.main.places.add_child(n); n.global_position = p; n.r = 1.35 * size; n.done = f
 	for i in 9:
 		var a := i * 2.4; var q := 0.0 if i == 0 else 0.30 + 0.085 * i; var k := (2.5 - 0.17 * i) * size; var m := MeshInstance3D.new(); m.mesh = Shot.icicle(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m); m.material_override = Shot.ice_mat(); m.position = Vector3(cos(a) * q, 0.62 * k - 0.35 * size, sin(a) * q) * Vector3(size, 1, size); m.scale = Vector3.ONE * k * Vector3(1.5, 1.0, 1.5); m.rotation = Vector3(sin(a) * 0.12 * i * 0.6, a * 1.7, -cos(a) * 0.12 * i * 0.6); m.extra_cull_margin = 1.0; n._b.append(m)
-	var s := StaticBody3D.new(); s.collision_layer = 1; s.collision_mask = 0; var c := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = 1.0 * size; y.height = 2.2 * size; c.shape = y; c.position.y = 0.9 * size; s.add_child(c); n.add_child(s); return n
+	var s := StaticBody3D.new(); s.set_meta("no_climb", true); s.collision_layer = 1; s.collision_mask = 0; var c := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = 1.0 * size; y.height = 2.2 * size; c.shape = y; c.position.y = 0.9 * size; s.add_child(c); n.add_child(s); return n
 
 func struck(el: int) -> void:
 	if left <= 0.0: return

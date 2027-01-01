@@ -109,7 +109,7 @@ def build(W):
         dyn[f'ice{i}'] = (B.sleeper(i, 2.3), T(q[0], W.y(*q), q[1], a + 180))
         mk['spot'][f'ice{i}'] = [round(q[0], 2), round(W.y(*q), 2), round(q[1], 2), a + 180]
     mk['spot']['den'] = [x, round(W.y(x, z), 2), z, DEN[2]]
-    for i, (x, z, h) in enumerate(((8, -74, 3.0), (26, -86, 3.6), (4, -96, 3.2), (22, -112, 2.8), (-6, -124, 3.0), (6, -40, 2.6), (24, -60, 2.4), (-52, -56, 2.6), (-56, -84, 3.0))):       # towers of the glacier
+    for i, (x, z, h) in enumerate(((6, -74, 3.0), (30, -86, 3.6), (4, -96, 3.2), (24, -113, 2.8), (-9, -122, 3.0), (-7, -40, 2.6), (25, -58, 2.4), (-52, -56, 2.6), (-56, -84, 3.0))):       # towers of the glacier
         thorn(W, put, B.thorns(i + 50, 8, h, 1.6), x, z, i * 47, clear=3)
     # ---------------------------------------------------------------- hills with fires, each sees the next
     for i, (x, z) in enumerate(BEACONS):
@@ -181,7 +181,7 @@ def build(W):
     dyn['rim'] = (E.rim(lambda x, z: W.y(x, z), rim_radius, ROCK, '#6d7690', '#dfe6f2', '#dbe5f8', SNOW), np.eye(4))
     inst = plants(W, free, isl, r)
     # ---------------------------------------------------------------- loose stone
-    near = scatter(W, 5600, 5.0, lambda x, z: np.where(W.at('slope', x, z) > .55, .30, .06) * np.where(W.g_rd(x, z) > .05, 0, 1) * np.where(W.at('ice', x, z) > .2, 0, 1) * np.where(W.at('up', x, z) > .5, .45, 1), 91, free, slope=1.4)
+    near = scatter(W, 5600, 5.0, lambda x, z: np.where(W.at('slope', x, z) > .55, .30, .06) * np.where(W.g_rd(x, z) > .05, 0, 1) * np.where((W.at('ice', x, z) > .2) | (W.at('lane', x, z) > .02), 0, 1) * np.where(W.at('up', x, z) > .5, .45, 1), 91, free, slope=1.4)
     for i, (x, z) in enumerate(near[:280]):
         q = .35 + r.random() ** 3 * 2.3
         put(Kit().add(A.boulder(int(i % 14)), ROCK, hexc('#9fb2dc') * (.85 + .35 * r.random()), 40, var=.12, scale=2.6 / q), x, z, r.random() * 360, q, dy=-.25 * q)

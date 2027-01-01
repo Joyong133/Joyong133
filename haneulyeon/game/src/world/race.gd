@@ -26,7 +26,7 @@ func shown() -> bool: return known() and not run
 func use(h: Hero) -> void:
 	run = true; i = 0; t = d.sec; h.stam = h.stam_max; h.face = _dir(start, rings[0]); G.main.calm = 60.0; Sfx.ui("count")
 	for n in rings.size():
-		var m := Props.make("hoop"); G.main.add_child(m); m.global_position = rings[n]; var a := start if n == 0 else rings[n - 1]; m.rotation.y = _dir(a, rings[n]); m.scale = Vector3.ONE * 1.25; hoops.append(m)
+		var m := Props.make("hoop"); G.main.add_child(m); m.global_position = rings[n]; var a := start if n == 0 else rings[n - 1]; m.rotation.y = _dir(a, rings[n]); m.scale = Vector3.ONE * (1.45 if d.get("sled", false) else 1.25); hoops.append(m)
 	_look(); G.hud.toast(d.ko, "고리 %d개를 %d초 안에!" % [rings.size(), int(d.sec)], "race", 2.2)
 
 func _dir(a: Vector3, b: Vector3) -> float: return atan2(-(b.x - a.x), -(b.z - a.z))
@@ -38,7 +38,7 @@ func tick(dt: float) -> void:
 	visible = shown() or run; flag_.rotation.y += dt * 0.8
 	if not run: return
 	t -= dt; G.hud.timer(t, "%d / %d" % [i, rings.size()]); var h := G.hero; var q := h.chest() - rings[i]; hoops[i].rotation.z += dt * 0.9
-	if q.length() < 3.0:
+	if q.length() < (3.5 if d.get("sled", false) else 3.0):
 		Fx.ring(rings[i], Color("ffb0d0"), 3.0); Fx.motes(rings[i], Color("ffe08a"), 5, 0.9, 0.12, 2.6, 0.0); Sfx.play("ring", h.global_position, 0.0, 1.0 + i * 0.08); G.rumble("both", 0.5, 0.1); hoops[i].visible = false; i += 1; h.stam = minf(h.stam + 25.0, h.stam_max)
 		if i >= rings.size(): _finish(true); return
 	if t <= 0.0 or (h.state == Hero.GROUND and i > 0 and h._t > 3.0): _finish(false)

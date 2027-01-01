@@ -10,7 +10,7 @@ var changed := Callable()
 static func put(p: Vector3, size := 1.55, burning := false) -> Hearth:
 	var n := Hearth.new(); G.main.add_child(n); n.global_position = p; var b := Props.make("brazier"); n.add_child(b); b.scale = Vector3.ONE * size
 	n.flame = Flame.new(1.25 * size, Color("ff9a3c")); n.add_child(n.flame); n.flame.position.y = 1.08 * size; n.label = "화로에 불 붙이기"; n.reach = 2.6; n.tall = 1.9; n.mark = "fire"; n.tint = Color("ffb45a")
-	var bd := StaticBody3D.new(); bd.collision_layer = 1; bd.collision_mask = 0; var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 0.42 * size; s.height = 1.2 * size; c.shape = s; c.position.y = 0.6 * size; bd.add_child(c); n.add_child(bd)
+	var bd := StaticBody3D.new(); bd.set_meta("no_climb", true); bd.collision_layer = 1; bd.collision_mask = 0; var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 0.42 * size; s.height = 1.2 * size; c.shape = s; c.position.y = 0.6 * size; bd.add_child(c); n.add_child(bd)
 	if burning: n.light(true)
 	return n
 

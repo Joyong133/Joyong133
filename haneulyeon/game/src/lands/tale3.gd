@@ -318,11 +318,25 @@ func _climb(l: QuestLine) -> void:
 	G.hud.hint_done(); await calm(); await _gate(); snow(0.5, 0.25)
 
 const WAVES := [[["wolf", 4], ["wolf", 3], ["wolf", 4], ["wolf", 3]], [["jangseung", 3], ["jangseung", 3], ["snowball", 4], ["snowball", 4]], [["alpha", 3], ["wolf", 4], ["wolf", 4], ["wolf", 3]]]
+const ROAD_UP := [Vector2(-145.0, -92.5), Vector2(-147.6, -93.0), Vector2(-149.8, -91.6), Vector2(-152.3, -91.2), Vector2(-152.9, -88.4), Vector2(-153.0, -85.6)]
+func _storm_in(band: Array, g: Vector3, f: Vector3, c: Vector3) -> Array:
+	## up the cliff road, along the wall and in through the gate
+	var l := []; var s := Vector3(f.z, 0, -f.x)
+	for i in band.size():
+		var v: Vector2 = ROAD_UP[i % ROAD_UP.size()]; var o := at(v.x, v.y); var k := (-0.8 if i % 2 else 0.8) * (0.5 if band[i][0] == "jangseung" else 1.0); var e := Foe.spawn(band[i][0], band[i][1], G.st.lvl, o, yaw_to(o, g)); Fx.swap(o, G.ELEM[band[i][1]].col)
+		e.way = [g + f * 4.4 + s * k * 1.3, g + f * 2.9 + s * k, g - f * 4.4 + s * k]; e.home = c; e.alarm(); l.append(e)
+	for e: Foe in l: e.brood = l
+	_stragglers(l, c); return l
+func _stragglers(l: Array, c: Vector3) -> void:
+	await wait(17.0)
+	for e in l:
+		if is_instance_valid(e) and e.alive() and e.way.size(): e.way = []; _fetch(e, c, 2.6)
+
 func _defend(l: QuestLine) -> void:
-	var g := spot("gate"); var a := deg_to_rad(float(G.world.marks.spot.gate[3])); var f := Vector3(sin(a), 0, cos(a)); var c := down(g - f * 5.0); var o := at(-134.8, -114.6); var n: Npc = G.main.places.person("soebi", o, yaw_to(o, c)); n.held = true; n.m.play("idle_arms", 0.2); _fort(); snow(0.5, 0.25); l.to("산성 마당으로 들어가자", c); await reach(c, 24.0, 9.0); G.main.calm = 0.0
+	var g := spot("gate"); var a := deg_to_rad(float(G.world.marks.spot.gate[3])); var f := Vector3(sin(a), 0, cos(a)); var c := down(g - f * 7.5); var o := at(-134.8, -114.6); var n: Npc = G.main.places.person("soebi", o, yaw_to(o, c)); n.held = true; n.m.play("idle_arms", 0.2); _fort(); snow(0.5, 0.25); l.to("산성 마당으로 들어가자", c); await reach(c, 24.0, 9.0); G.main.calm = 0.0
 	G.hud.hint([["act", "화차 뒤에 서서 심지에 불을 붙이면 불화살이 한꺼번에 날아갑니다. 다시 재는 데 시간이 걸립니다."]], "act", 30.0)
 	for k in range(int(G.st.flags.get("l3_wave", 0)), 3):
-		l.to("산성으로 몰려드는 것들을 막아 내자  (%d / 3)" % (k + 1), c); Murmur.over(n, ["온다! 문 쪽이다! 화차에 불 붙여!", "다음이 온다! 이번엔 언장승까지 왔어!", "우두머리다! 여기만 버티면 돼!"][k]); Sfx.play("howl_big", g + f * 10.0, 2.0, 0.9 + 0.1 * k); await wait(1.8); await fight(WAVES[k], c, 3.4); G.st.flags.l3_wave = k + 1; G.save(); await wait(1.6)
+		l.to("산성으로 몰려드는 것들을 막아 내자  (%d / 3)" % (k + 1), c); Murmur.over(n, ["온다! 문 쪽이다! 화차에 불 붙여!", "다음이 온다! 이번엔 언장승까지 왔어!", "우두머리다! 여기만 버티면 돼!"][k]); Sfx.play("howl_big", g + f * 10.0, 2.0, 0.9 + 0.1 * k); await wait(1.8); await fight(WAVES[k], c, 2.6, 0, _storm_in(WAVES[k], g, f, c)); G.st.flags.l3_wave = k + 1; G.save(); await wait(1.6)
 	G.hud.hint_done(); snow(-1.0); n.held = false; Murmur.over(n, "…갔다. 다 갔어! 하하, 살았다!"); n.m.play("cheer", 0.2); await wait(2.6)
 
 # ------------------------------------------------------------------ 6막
@@ -377,7 +391,7 @@ func settled() -> void: _people(30); _after()
 func _after() -> void:
 	## he lies in his court in the sun, and everybody may come near
 	if G.foes.any(func(f): return f is Sangun): return
-	var b: Sangun = Foe.spawn("sangun", 3, 24, court(), PI); b.still("lie"); b.rest = true; var s := StaticBody3D.new(); s.collision_layer = 1; s.collision_mask = 0; var cs := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.9, 2.6, 6.4); cs.shape = x; cs.position = Vector3(0, 1.3, 0.3); s.add_child(cs); G.main.places.add_child(s); s.global_position = court()
+	var b: Sangun = Foe.spawn("sangun", 3, 24, court(), PI); b.still("lie"); b.rest = true; var s := StaticBody3D.new(); s.set_meta("no_climb", true); s.collision_layer = 1; s.collision_mask = 0; var cs := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.9, 2.6, 6.4); cs.shape = x; cs.position = Vector3(0, 1.3, 0.3); s.add_child(cs); G.main.places.add_child(s); s.global_position = court()
 	var e := Elder.new(); G.main.places.add_child(e); e.b = b; e.tale = self; e.global_position = down(court() + b.fwd() * 4.4); e.label = "산군에게 인사하기"; e.reach = 3.4; e.tall = 2.2; e.mark = "npc"; e.tint = Color("bfe6ff"); _flowers(true)
 
 # ------------------------------------------------------------------ 산사람들의 부탁
@@ -429,7 +443,7 @@ func _pot() -> void:
 	## it sings by the old man's door
 	var o := P("mani"); var y := Y("mani"); var p := down(o + Vector3(cos(y), 0, -sin(y)) * 1.5); G.main.places.person("dongja", p, y)
 
-const FISH := 8
+const FISH := 6
 func gudeul(l: QuestLine) -> void:
 	while l.i == 0 and q.line("main").i < 9: await sec(1.0)
 	if l.i == 0: Npc.by["gudeul"].mark = "side"; await meet("gudeul"); await scene("gudeul", [["gudeul", "석 달 내내 시래기만 먹였더니 애들 볼이 홀쭉해졌어. 거울못 얼음 밑에 빙어가 바글바글하다는데, 이 늙은이 무릎으로는 못 나가겠고.", "sorrow"], ["hani", "저희가 낚아 올게요!", "joy"], ["yeoul", "그냥 들어가서 잡으면 안 돼?", ""], ["gudeul", "얼어 죽는다, 이것아.", "angry"],
