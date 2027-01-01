@@ -33,7 +33,7 @@ void fragment() {
 	float dist = length(CAMERA_POSITION_WORLD - wp);
 	float near = clamp(1.0 - dist / 90.0, 0.0, 1.0);
 	vec3 a = texture(t_col, uv).rgb;
-	float g = texture(tex, vec3(wp.xz * 0.30, layers.x)).r;
+	float g = mix(texture(tex, vec3(wp.xz * 0.30, layers.x)).r, 0.5, smoothstep(0.68, 0.48, n.y));       // seen from above a steep face would be smeared: there the rock's own marks shape the growth
 	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
 	a *= mix(1.0, g * 1.5 + 0.25, near) * (0.86 + broad * 0.28);
 	float w = mix(0.30, 0.07, near);

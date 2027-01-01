@@ -29,7 +29,7 @@ def camellia(seed=0, q=0):
     out = nz(C_ - [0, 2.4, 0] + d)
     keep = (out * d).sum(1) > .15
     for c, rr, e in zip(C_[keep], R_[keep], d[keep]):                 # a cup of five petals around a gold heart
-        p = c + e * (rr * 1.02 + (.40, .50, .30)[q])
+        p = c + e * (rr * 1.02 + (.20, .32, .24)[q])
         col = ['#d8283c', '#e8404e', '#c41f38', '#f4b9c4'][int(r.integers(0, 4)) if r.random() < .5 else 0]
         t = nz(np.cross(e, [.2, 1, .1]))
         u = np.cross(t, e)

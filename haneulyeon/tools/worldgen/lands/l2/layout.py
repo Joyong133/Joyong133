@@ -37,7 +37,7 @@ def build(W):
         mk['sotdae'][k] = [x, y + .22, z]
         free.append((x, z, 6))
     x, z = SOTDAE['sea']
-    look(J.altar(), x - 6, z - 7.5, x, z), look(J.cairn(2.4, 3), x + 8, z - 6, x, z)
+    look(J.altar(), x - 4.4, z - 5.6, x, z), look(J.cairn(2.4, 3), x + 6, z - 4.6, x, z)
     # ---------------------------------------------------------------- orchard
     O = (-136, -18)
     look(J.house(5.8, 4.0, 4), -149, -31, *O, clear=6)
@@ -226,10 +226,8 @@ def beach(W, s):
     put(J.lamp_tower(), b[0] + .9, b[1] + .4, ry + 180, y=SEA + 1.35)
     mk['spot']['jetty'] = [b[0] - 3.0, SEA + 1.45, b[1] - 1.2, round(ry, 1)]
     dyn['raft'] = (J.raft(5), T(-30, SEA - .02, 60, 90))
-    mk['spot']['raft'] = [-36.4, SEA, 59, 38.6, SEA, 64.3, 0, 13]                                # where the ferry raft turns
-    K = Kit()                                                                         # landing on the diver's rock
-    K.add(J.batter(3.2, 3., 4., k=.3), STONES, J.DRY, 0, scale=1.25)
-    S.append((K, T(38.4, SEA - 2.35, 64.5)))
+    mk['spot']['raft'] = [-36.4, SEA, 59, 36.4, SEA, 64.0, 0, 13]                                # where the ferry raft turns
+    S.append((J.landing(1.62), T(39.5, SEA + .62, 64.3, face(39.5, 64.3, 52, 66))))       # the quay of the diver's rock
 
 
 def fields(W, s):

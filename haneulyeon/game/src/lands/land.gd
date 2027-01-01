@@ -2,6 +2,9 @@ class_name Land extends RefCounted
 ## What makes a land itself besides its scenery files: who lives and roams there, shrines, races, light, music, story. One script per land: l1.gd …
 
 const ALL := ["l1", "l2", "l3", "l4", "l5"]
+const OWN := {                   # people, creatures and music that only one land needs: in the others they stay in storage
+	l1 = ["halmae", "hunjang", "beodeul", "beomsoe", "sori", "imugi", "eoduk", "village", "field", "south", "north", "west", "east", "battle", "boss"],
+	l2 = ["deogi", "seokdol", "samchun", "halmang", "yeonhwa", "yeongdeung", "mongdol", "harubang", "crab", "straw", "buldol", "yeoul", "jaksal", "port", "waves", "camellia", "ember", "battle2", "boss2", "cradle"]}
 var id := "l1"                   # folder in assets/lands
 var n := 1
 var ko := ""
@@ -40,9 +43,18 @@ var ferry := ["", ""]            # what the raft's two landings are called
 var gulls := []                  # flocks: [x, y, z, radius, how many]
 var dolphins := 0
 var plume := []                  # a pillar of fire and smoke: place, radius, height
+var kinds := ["goblin", "brute", "mask", "general", "boar", "shade"]      # who roams here: drawn once while the land loads, so that no fight begins with a stutter
+var shots := ["arrow", "rock", "fire", "wave"]
 
 static func make(k: String) -> Land:
 	var l: Land = load("res://src/lands/%s.gd" % k).new(); l.id = k; return l
+func needs(f: String) -> int:
+	## 0 a file for another land, 1 one for every land, 2 one that is wanted here and now
+	var b := f.get_slice(".", 0).get_slice("_", 0)
+	if b in OWN.get(id, []): return 2
+	for n: String in G.st.party: if Roster.WHO.has(n) and (b == n or b == Roster.WHO[n].weapon) and n in Roster.LATER: return 2
+	for k: String in OWN: if b in OWN[k]: return 0
+	return 1
 static func known(k: String) -> bool: return ResourceLoader.exists("res://src/lands/%s.gd" % k)
 func path(f: String) -> String: return "res://assets/lands/%s/%s" % [id, f]
 func high_seeds() -> Array: return []         # star seeds in special places: Vector3

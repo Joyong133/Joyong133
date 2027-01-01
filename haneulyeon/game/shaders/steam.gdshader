@@ -20,9 +20,10 @@ void fragment() {
 	float a = texture(noise, vec2(UV.x * 1.0, UV.y * 0.21 - t * 0.155)).r;
 	float b = texture(noise, vec2(UV.x * 2.0 + 0.37, UV.y * 0.36 - t * 0.25)).a;
 	float puff = a * 0.62 + b * 0.38;
-	float body = smoothstep(0.47, 0.57, puff + rim * 0.14 - 0.03);
-	float soft = smoothstep(0.34, 0.60, puff + rim * 0.10) * 0.42;
-	float al = max(body * 0.86, soft) * smoothstep(0.02, 0.36, rim) * smoothstep(0.0, 0.03, up) * (1.0 - smoothstep(0.38, 1.0, up + (0.5 - puff) * 0.7));
+	float body = smoothstep(0.46, 0.60, puff + rim * 0.24 - 0.12);
+	float soft = smoothstep(0.34, 0.62, puff + rim * 0.14 - 0.02) * 0.40;
+	float edge = smoothstep(0.10, 0.78, rim + (puff - 0.52) * 1.9);            // the outline is billows, not the wall of a pipe
+	float al = max(body * 0.84, soft) * edge * smoothstep(0.0, 0.22, rim) * smoothstep(0.0, 0.03, up) * (1.0 - smoothstep(0.38, 1.0, up + (0.5 - puff) * 0.7));
 	al *= mix(0.42, 1.0, gust) * k * smoothstep(0.8, 3.4, d) * (1.0 - smoothstep(120.0, 190.0, d));
 	float lit = smoothstep(0.44, 0.52, a + dot(wn, g_sun_dir) * 0.16);
 	vec3 c = mix(mix(g_shade_col.rgb, vec3(0.90, 0.95, 1.0), 0.45), mix(vec3(1.0), g_sun_col.rgb, 0.40), lit) * col.rgb * mix(1.0, 0.42, g_night);

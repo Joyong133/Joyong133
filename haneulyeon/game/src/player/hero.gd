@@ -101,7 +101,7 @@ func swap(n: String, quiet := false) -> bool:
 	if state == DASH: _state(GROUND if is_on_floor() else AIR)
 	_step = 0; _buf = ""; _swap = 0.8; _aim = false; _pose()
 	model.play("idle_fight" if state == GROUND else "air", 0.0)
-	Gear.draw(model, _armed > 0.0)
+	Gear.draw(model, _armed > 0.0); _bare()
 	if not quiet:
 		Fx.swap(global_position, G.ELEM[info().el].col); Sfx.play("swap", global_position); model.flash(G.ELEM[info().el].col)
 	swapped.emit(n)
@@ -114,6 +114,11 @@ func teleport(p: Vector3, y: float) -> void:
 func first_person(yes: bool) -> void:
 	_inside = yes
 	for n in models: _hollow(models[n])
+	_bare()
+
+func _bare() -> void:
+	## seen from inside, a weapon would swing right before the eyes while the hands swim or climb
+	if model: for w: Node3D in model.held.values(): w.visible = not (_inside and state in [SWIM, CLIMB, MANTLE])
 
 func _hollow(k: CharModel) -> void:
 	## seen from inside: the head disappears, arms and weapon stay but give way right before the eyes
@@ -131,7 +136,7 @@ func _state(s: int) -> void:
 		if not model.visible: model.visible = true                # came up again, whatever ended the dive
 		if _flip: _flip = false; Gear.turn(model, false)
 	if s in [GROUND, SWIM, CLIMB, GLIDE]: _top = global_position.y
-	state = s
+	state = s; _bare()
 
 func _wish() -> Vector3:
 	var f := G.rig.flat(); var r := Vector3(-f.z, 0, f.x)

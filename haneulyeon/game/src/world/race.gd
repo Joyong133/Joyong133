@@ -18,7 +18,7 @@ func setup(q: Dictionary) -> void:
 		var v := Vector2(w[0], w[1]); y -= v.distance_to(last) * 0.150 * d.drop; last = v; p = Vector3(v.x, maxf(y, G.world.height(v.x, v.y) + 3.2), v.y); rings.append(p)
 	add_to_group("race")
 
-func ready_for(_h: Hero) -> bool: return on and not run and known()
+func ready_for(_h: Hero) -> bool: return on and not run and known() and (G.quest == null or G.quest.story.foes.is_empty())          # not in the middle of a fight of the story
 func shown() -> bool: return known() and not run
 
 func use(h: Hero) -> void:

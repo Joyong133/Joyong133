@@ -24,7 +24,7 @@ func _init() -> void:
 		{id = "l2_field", ko = "유채꽃 바람", from = [-206.0, 32.0], way = [[-186, 56], [-172, 84], [-154, 110], [-134, 132]], sec = 34.0, drop = 1.0, lift = 9.0, coin = 110}]
 	ferry = ["물마을 바닷가", "해녀바위"]; dolphins = 3
 	gulls = [[-44, 27, 48, 24, 7], [-182, 42, 204, 22, 6], [94, 50, 88, 24, 8], [60, 30, 66, 18, 4], [196, 46, 30, 22, 5]]
-	plume = [Vector3(8, 78, -150), 23.0, 170.0]
+	plume = [Vector3(8, 78, -150), 23.0, 170.0]; kinds = ["goblin", "brute", "mask", "general", "boar", "crab", "straw", "buldol"]; shots = ["arrow", "rock", "fire", "wave", "bubble", "straw", "magma"]
 
 func high_seeds() -> Array:
 	var l := []; var s: Dictionary = G.world.marks.spot

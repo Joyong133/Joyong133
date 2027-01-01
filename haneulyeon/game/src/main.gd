@@ -159,9 +159,7 @@ func _music(dt: float) -> void:
 	for f: Foe in G.foes: hot = hot or (f.alive() and not f.boss and f.state not in [Foe.IDLE, Foe.HOME, Foe.DEAD] and f._far < 32.0)
 	_fight = 5.0 if hot else _fight - 0.4
 	var night := world.night(); var air: Dictionary = G.land.air(p)
-	Sfx.amb("wind", clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0); Sfx.amb("birds", 0.0 if night else air.get("birds", 0.5) * (1.0 if p.y < 80.0 else 0.2)); Sfx.amb("night", 0.5 if night else 0.0); Sfx.amb("water", world.near_water(p))
-	for k: String in air:
-		if k != "birds": Sfx.amb(k, air[k])
+	air.birds = 0.0 if night else air.get("birds", 0.5) * (1.0 if p.y < 80.0 else 0.2); air.wind = clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0; air.night = 0.5 if night else 0.0; air.water = world.near_water(p); Sfx.air(air)
 	if G.paused or Sfx.track in ["boss", "boss2", "still", "ascend", "credits"]: return
 	if _fight > 0.0: Sfx.music(G.land.battle(), 0.5)
 	elif dark or night: Sfx.music(G.land.night(), 2.5)
@@ -210,25 +208,28 @@ func _fetch() -> void:
 	## read every file on other threads while the headset keeps drawing
 	var l := []; var n := 0; var own := "lands/" + G.land.id
 	if _kept != own: _keep_land.clear()
+	var mine := {}; var first := _keep.is_empty()
 	for d: String in ["world", "chars", "anim", "ui", "audio/sfx", "audio/music", "audio/amb", own]:
-		if (d == own and _kept == own) or (d != own and not _keep.is_empty()): continue
 		for f in ResourceLoader.list_directory("res://assets/" + d):
-			if f.get_extension() in ["png", "glb", "scn", "res", "ogg"]: l.append("res://assets/%s/%s" % [d, f])
+			if not f.get_extension() in ["png", "glb", "scn", "res", "ogg"]: continue
+			var w := 2 if d == own else G.land.needs(f) if d in ["chars", "audio/music"] else 1; var p := "res://assets/%s/%s" % [d, f]
+			if (w == 2 and _kept != own) or (w == 1 and first): l.append(p); mine[p] = w == 2
 	for p: String in l: ResourceLoader.load_threaded_request(p)
 	while n < l.size():
 		var p: String = l[n]; var s := ResourceLoader.load_threaded_get_status(p)
 		if s == ResourceLoader.THREAD_LOAD_IN_PROGRESS: _progress(0.6 * n / l.size()); _cap_at() if G.vr and n < 2 else null; await get_tree().process_frame; continue
-		if s == ResourceLoader.THREAD_LOAD_LOADED: (_keep_land if own in p else _keep).append(ResourceLoader.load_threaded_get(p))
+		if s == ResourceLoader.THREAD_LOAD_LOADED: (_keep_land if mine[p] else _keep).append(ResourceLoader.load_threaded_get(p))
 		n += 1
 	_kept = own
 
 func _warm() -> void:
 	## everything a fight may need is drawn once now: shaders get compiled here and not at the first blow
 	G.paused = true; var b := AudioServer.get_bus_index("Sfx"); AudioServer.set_bus_mute(b, true); var f := rig.flat(); var o := rig.head() + f * 7.0; var s := f.cross(Vector3.UP); var l: Array[Node] = []; o.y -= 1.0
-	for i in 6: l.append(Foe.spawn(["goblin", "brute", "mask", "general", "boar", "shade"][i], i % 5, 1, o + s * (i - 2.5) * 1.1, 0.0))
+	var k := G.land.kinds
+	for i in k.size(): l.append(Foe.spawn(k[i], i % 5, 1, o + s * (i - 2.5) * 1.1, 0.0))
 	await get_tree().process_frame; _progress(0.94)
 	Swell.roll(hero, o, f, 1.0)
-	for k: String in ["arrow", "rock", "fire", "wave"]: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = k, el = 1})
+	for q: String in G.land.shots: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = q, el = 1})
 	Rock.raise(hero, o, 0.4); Fx.rehearse(hero, o); await get_tree().process_frame; await get_tree().process_frame; _progress(0.98); await get_tree().process_frame
 	for n in l: G.foes.erase(n); n.queue_free()
 	Rock.clear(); Shot.clear(); Swell.clear(); Fx.clear(); rig.shake = 0.0; hero.shield = 0.0; hero.shield_t = 0.0; AudioServer.set_bus_mute(b, false); G.paused = false

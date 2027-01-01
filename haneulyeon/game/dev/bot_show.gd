@@ -1,5 +1,5 @@
 extends "res://dev/bot.gd"
-# pictures for the readme: only=party,view,fight,burst,glide,boss,talk,night,maple,lake   run at 1600x900
+# pictures for the readme: only=party,view,fight,burst,glide,boss,talk,night,maple,lake   run at 1600x900; in the second land (land=l2): six,isle2,port,yeoul,camellia,boss2,menu
 func run() -> void:
 	var only: Array = ["party", "view", "fight", "glide", "boss", "talk", "night", "maple", "lake"]
 	for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = Array(a.trim_prefix("only=").split(","))
@@ -57,3 +57,39 @@ func pic_boss() -> void:
 		b._go2(q[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()
 		while t < q[1]: look_to(b.pos - h.global_position, get_process_delta_time()); await frame(); t += get_process_delta_time()
 		await shot("boss%d" % q[0])
+
+# ------------------------------------------------------------------ the second land
+func crew() -> void:
+	var l: Array = ["hani", "danhwi", "mujin", "eunbyeol", "yeoul"]; G.st.joined = {l1 = ["danhwi", "mujin", "eunbyeol", "seolha"], l2 = ["yeoul"]}; G.st.party = ["hani", "danhwi", "mujin", "eunbyeol", "seolha", "yeoul"]; G.hero.set_team(l); G.hero.revive_all()
+
+func pic_six() -> void:
+	## all six on the beach, the mountain of fire behind them
+	crew(); var h := G.hero; h.set_team(G.st.party.duplicate()); bare(true); G.world.set_hour(9.2); var o := at(-47, 66); h._swap = 0.0; h.swap("hani", true)
+	var f := o - Vector3(8, 0, -150); f.y = 0; f = f.normalized(); var s := Vector3(-f.z, 0, f.x); h.teleport(o + f * 0.35, atan2(-f.x, -f.z)); await wait(0.3); h.model.express("smile", 0.7)
+	var clips := {mujin = "idle", danhwi = "idle_pole", seolha = "idle_b", eunbyeol = "wave", yeoul = "cheer"}; var place := {mujin = [-1.0, -0.25], danhwi = [1.05, -0.2], seolha = [-1.95, 0.15], eunbyeol = [1.95, 0.25], yeoul = [-2.9, -0.15]}
+	for n: String in clips:
+		var m: CharModel = h.models[n] if h.models.has(n) else h._model(n); var p: Vector3 = o + s * place[n][0] + f * place[n][1]; p.y = G.world.height(p.x, p.z); m.visible = true; m.top_level = true
+		m.process_mode = Node.PROCESS_MODE_INHERIT; m.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z) + float(place[n][0]) * 0.09).scaled(Vector3.ONE * Roster.WHO[n].scale), p); m.play(clips[n], 0.0); m.set_shadow(p, G.world.normal(p.x, p.z), 1.0); m.express("joy" if n in ["eunbyeol", "yeoul"] else "smile", 0.7)
+	await wait(0.9); var c := o + f * 6.3 + s * -0.45 + Vector3(0, 0.95, 0); await cam("party", c, o + s * -0.45 + Vector3(0, 1.62, 0), 42.0)
+	for n: String in clips: var m: CharModel = h.models[n]; m.top_level = false; m.visible = false; m.position = Vector3.ZERO; m.rotation = Vector3.ZERO
+	bare(false); crew()
+func pic_isle2() -> void: crew(); await stand_at(-64, 92, 8, -150, 9.0, "hani"); await shot("isle2")
+func pic_port() -> void: crew(); await stand_at(-112, 50, -66, 34, 19.2, "hani"); mv = Vector2(0, 1); await wait(0.9); await shot("port"); mv = Vector2.ZERO
+func pic_camellia() -> void: crew(); await stand_at(-176, -84, -205, -110, 11.0, "hani"); mv = Vector2(0, 1); await wait(1.0); await shot("camellia"); mv = Vector2.ZERO
+func pic_yeoul() -> void:
+	crew(); await stand_at(-54, 60, -40, 40, 10.0, "yeoul"); var h := G.hero
+	for i in 3: Foe.spawn("crab", 4, 12, at(-51.0 + i * 3.0, 53.0 - (i % 2) * 2.0), PI)
+	G.main.calm = 0.0; await wait(0.8); h.energy.yeoul = 999.0; await tap("burst", 0.1); await wait(0.95); await shot("yeoul"); await wait(0.25); await shot("yeoul_b"); G.main.calm = 9999.0
+	for f in G.foes.duplicate(): f.queue_free()
+	G.foes.clear(); await wait(0.5)
+func pic_menu() -> void: crew(); var m: Menu = G.main.menu; G.world.set_hour(10.0); m.who = "yeoul"; m.toggle(true, 2); await wait(1.8); await shot("menu"); m.toggle(false); await wait(0.8)
+func pic_boss2() -> void:
+	crew(); var h := G.hero; G.land.crater(1); G.world.set_hour(17.0); G.st.lvl = 14; h.revive_all(); var a: Array = G.world.marks.spot.crater; var c := Vector3(a[0], a[1], a[2]); h._swap = 0.0; h.swap("seolha", true); h.teleport(c + Vector3(3, 0.1, 13), 0.0); G.rig.snap_to(h.global_position, 0.0)
+	var b: Harubang = null
+	for f: Foe in G.foes: if f is Harubang: b = f
+	if b == null: b = Foe.spawn("harubang", 1, 14, c, 0.0)
+	G.main.calm = 0.0; await wait(5.0)
+	for q in [[Harubang.BREATH, 1.7], [Harubang.PALM, 1.0], [Harubang.SWEEP, 1.1]]:
+		b._go2(q[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()
+		while t < q[1]: look_to(c + Vector3(0, 0, -14) - h.global_position, get_process_delta_time()); await frame(); t += get_process_delta_time()
+		await shot("boss2_%d" % q[0])

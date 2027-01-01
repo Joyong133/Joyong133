@@ -264,6 +264,66 @@ def bell(p, dur=2.0, v=0.6, kind="celesta"):
     return fade(x * np.minimum(t / 0.0015, 1), 0.0005, 0.2) * v * 0.5
 
 
+def stone(p, dur=2.0, v=0.6):
+    """pyeongyeong: a hanging slab of stone struck with a horn mallet - clear, dry, a little cold"""
+    f = float(hz(p))
+    n = int(2.4 * SR)
+    t = secs(n)
+    x = sum(a * np.sin(TAU * f * r * t + k) * np.exp(-6.9 * t / T) for k, (r, a, T) in enumerate([(1, 1, 2.0), (1.006, 0.35, 1.5), (1.52, 0.20, 0.50), (2.71, 0.34, 0.42), (4.18, 0.16, 0.20), (6.3, 0.08, 0.10)]) if f * r < 15000)
+    k = int(0.02 * SR)
+    x[:k] += bp(noise(k, int(p)), 1800, 6500) * np.exp(-np.arange(k) / SR * 260) * 0.35
+    return fade(x * np.minimum(t / 0.0012, 1), 0.0005, 0.25) * v * 0.46
+
+
+def marimba(p, dur=1.0, v=0.7):
+    """a wooden bar over a tube: round knock, the tube sings on"""
+    f = float(hz(p))
+    L = float(np.clip(1.5 - (p - 48) * 0.022, 0.5, 1.6))
+    n = int(L * SR)
+    t = secs(n)
+    x = np.sin(TAU * f * t) * np.exp(-6.9 * t / L) + (0.16 + 0.22 * v) * np.sin(TAU * f * 3.93 * t) * np.exp(-6.9 * t / (L * 0.24)) + 0.10 * v * np.sin(TAU * f * 9.6 * t) * np.exp(-6.9 * t / 0.07)
+    k = int(0.012 * SR)
+    x[:k] += bp(noise(k, int(p) + 3), 300, 2200) * np.exp(-np.arange(k) / SR * 420) * (0.25 + 0.3 * v)
+    return fade(x * np.minimum(t / 0.0015, 1), 0.0006, 0.06) * v * 0.56
+
+
+def bipa(p, dur=1.0, v=0.7):
+    """pear shaped lute with silk strings: warm, short, picked with the nails"""
+    t60 = 2.3 - (p - 48) * 0.026
+    L = float(np.clip(dur + 0.5, 0.5, 2.2))
+    y, r = _string(p, L + 0.3, 0.30 + 0.25 * round(v, 1), 0.23, max(t60, 0.7), 0.30, 7)
+    n = int(L * SR)
+    y = _bend(y, r, n, 7 * np.exp(-secs(n) / 0.02))
+    y = peak(peak(y, 230, 4.5, 1.1), 1150, 3.0, 1.2)
+    return fade(lp(y, 5200, 1), 0.001, 0.08) * v * 0.9
+
+
+def conch(notes, total, seed=1):
+    """nagak: a great sea shell blown like a horn; one wide, hollow, breathing tone"""
+    p, a = contour(notes, total, glide=0.10, vib=9, rate=4.2, late=0.5, scoop=190, orn=False, seed=seed, gap=0.94)
+    f = hz(p)
+    n = len(f)
+    k = np.exp(-1 / (0.11 * SR))
+    a = lfilter([1 - k], [1, -k], a)
+    b = np.clip(a, 0, 1)
+    ph = TAU * np.cumsum(f) / SR
+    x = np.sin(ph) + (0.30 + 0.35 * b) * np.sin(2 * ph + 0.4) + (0.12 + 0.30 * b) * np.sin(3 * ph) + 0.16 * b * np.sin(4 * ph + 1) + 0.10 * b * np.sin(5 * ph) + 0.05 * b * np.sin(7 * ph)
+    w = noise(n, seed + 17)
+    return (peak(peak(x, 420, 4, 1.3), 980, 2.5, 1.4) * 0.34 + 0.07 * bp(w, 350, 2400)) * a
+
+
+def wash(L=4.0, v=0.5, seed=3):
+    """a drum full of beads tilted from side to side: the sound of a wave, in stereo"""
+    n = int(L * SR)
+    t = secs(n) / L
+    e = np.sin(np.pi * np.clip(t, 0, 1)) ** 1.6
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        w = noise(n, seed + c)
+        out[:, c] = (bp(w, 900, 5200) * (0.35 + 0.65 * t) + 0.5 * bp(w, 260, 900) * (1 - t)) * e * (0.8 + 0.2 * np.sin(TAU * (0.7 * t + 0.25 * c)))
+    return out * v * 0.30
+
+
 def gong(p, L=5.0, v=0.8, rise=0.35, bright=1.0, seed=4):
     """jing: a wide bronze gong whose note swells and wavers"""
     f = float(hz(p))

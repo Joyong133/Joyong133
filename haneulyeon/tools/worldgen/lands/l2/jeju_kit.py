@@ -596,6 +596,42 @@ def jetty(L=16., w=3.2, h=5.):
     return K
 
 
+def landing(up=1.55, w=3.5, L=2.5, h=4.2, seed=0):
+    """a small quay of fitted stone: the water lies at z < 0, its floor is y = 0, broad steps climb `up` metres inland along +z"""
+    K = Kit()
+    r = np.random.default_rng(seed + 90)
+    K.add(batter(w, h, L, 0, L / 2, -h, .32), STONES, DRY, 0, scale=1.25)
+    for i in range(3):                                                                # slabs of the floor, a broad curb at the water
+        for j in range(3):
+            K.add(bx(w / 3 - .07, .16, (L - .55) / 3 - .05, (j - 1) * (w - .55) / 3, -.03 + r.normal() * .012, .62 + (i + .5) * (L - .62) / 3, .035), BASALT, B2 * (.85 + .3 * r.random()), 20)
+    for j in range(4):
+        K.add(bx(w / 4 - .05, .26, .52, (j - 1.5) * (w - .42) / 4, -.06, .34, .05), BASALT, B3 * (.85 + .2 * r.random()), 20)
+    n = max(int(round(up / .26)), 2)
+    for i in range(n):                                                                # steps between two low cheeks
+        K.add(bx(w - 1.15, 1.2, .62, r.normal() * .03, (i + 1) * up / n - 1.2, L + (i + .5) * .44, .04), BASALT, B2 * (.9 + .25 * r.random()), 20)
+    for s in (-1, 1):
+        for i in range(5):
+            z = L - .1 + i * n * .44 / 4
+            q = .25 + .08 * r.random()
+            K.add(pebble(int(r.integers(0, 24)), q, .95, 10), BASALT, B1 * (.9 + .4 * r.random()), 20, xf=T(s * (w / 2 - .46), max(0, (i - .6) * up / 4) + .02, z, r.random() * 360))
+        for i in range(6):                                                            # the foot stands in rough blocks, wet and green at the waterline
+            z = -.10 + i * L / 5
+            q = .50 + .28 * r.random()
+            K.add(pebble(int(r.integers(0, 24)), q, .8, 9), BASALT, B0 * (.8 + .3 * r.random()), 20, xf=T(s * (w / 2 + .05), -.95 + r.normal() * .1, z, r.random() * 360))
+    for i in range(5):
+        q = .46 + .30 * r.random()
+        K.add(pebble(int(r.integers(0, 24)), q, .8, 9), BASALT, B0 * (.8 + .3 * r.random()), 20, xf=T((i - 2) * w / 4.4, -1.05 + r.normal() * .1, -.18, r.random() * 360))
+    for s in (-1, 1):                                                                 # mooring posts with a turn of rope, and what belongs to a quay
+        K.add(cyl(.15, .12, .62, 9, s * (w / 2 - .42), .1, .36), BARK, '#a98c6c', 40)
+        K.add(lath([(.155, 0), (.20, .03), (.155, .06)], 10), WHITE, '#cfae78', 40, xf=T(s * (w / 2 - .42), .34, .36), coll=False)
+        K.add(lath([(.15, 0), (.195, .03), (.15, .06)], 10), WHITE, '#c4a06a', 40, xf=T(s * (w / 2 - .42), .41, .36), coll=False)
+    K.merge(squat_lantern(), T(w / 2 - .42, .12, L - .25, 8, .86))
+    K.add(lath([(.34, 0), (.37, .05), (.34, .10), (.22, .10), (.20, .05), (.22, 0)], 16), WHITE, '#d2b27c', 50, xf=T(-w / 2 + .62, .12, 1.25), coll=False)
+    K.add(lath([(.30, 0), (.33, .05), (.30, .10), (.19, .10), (.17, .05), (.19, 0)], 16), WHITE, '#c6a46c', 50, xf=T(-w / 2 + .64, .21, 1.27), coll=False)
+    basket(K, -w / 2 + .62, 1.98, .95, .12, 'urchin')
+    return K
+
+
 def bigwall(L=8., h=3.4, seed=0):
     """old rampart against the pirates, fallen in places"""
     K = Kit()

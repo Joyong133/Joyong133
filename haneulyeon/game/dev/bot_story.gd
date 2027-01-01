@@ -34,7 +34,7 @@ func run() -> void:
 		if k != last: print("%5.0f  %s  at %s  | %s lvl%d party%d" % [t, k, str(cur.at.round()) if cur and cur.at != Vector3.INF else "-", st(), G.st.lvl, h.team.size()]); last = k; tr = 0.0
 		elif tr > 25.0:
 			for j in h.get_slide_collision_count(): var sc := h.get_slide_collision(j); print("      hits ", sc.get_collider().name if sc.get_collider() else "?", " of ", sc.get_collider().get_parent().name if sc.get_collider() else "?", " n ", sc.get_normal(), " at ", sc.get_position(), " depth ", sc.get_depth(), "  pos ", h.global_position, " vel ", h.velocity, " t ", h._t, " wind ", Wind.at(h.global_position), " floor ", h.is_on_floor())
-			tr = 0.0; print("%5.0f  ... %s busy=%s paused=%s talk=%s foes=%d" % [t, st(), q.story._busy, G.paused, G.main.talk.open, G.foes.size()])
+			tr = 0.0; print("%5.0f  ... %s busy=%s paused=%s talk=%s foes=%d calm=%.1f  %s" % [t, st(), q.story._busy, G.paused, G.main.talk.open, G.foes.size(), G.main.calm, " ".join(q.story.foes.filter(func(f): return is_instance_valid(f) and f.alive()).map(func(f): return "%s %d/%d state %d %s%s" % [f.kind, f.hp, f.hp_max, f.state, f.global_position.round(), (" hidden" if f.hidden else "") + " t%.1f far%.1f sees%s" % [f.t, f._far, f._sees(h, f._far)]]))])
 		if stop.size() and q.line(stop[0]) and q.line(stop[0]).i >= int(stop[1]): break
 		if G.main.talk.open and G.main.talk.nm.text != "" and G.main.talk._a > 0.95:
 			var key: String = G.main.talk._full

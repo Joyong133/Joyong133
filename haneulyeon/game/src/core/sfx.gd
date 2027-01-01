@@ -62,6 +62,11 @@ func jingle(n: String) -> void:
 	play(n); var b := AudioServer.get_bus_index("Music"); var v := linear_to_db(maxf(G.opt.music, 0.001)) - 3.0
 	var tw := create_tween(); tw.tween_method(func(x): AudioServer.set_bus_volume_db(b, x), v, v - 14.0, 0.2); tw.tween_interval(2.2); tw.tween_method(func(x): AudioServer.set_bus_volume_db(b, x), v - 14.0, v, 1.2)
 
+func air(a: Dictionary) -> void:
+	## all sounds of the surroundings at once; what is not named fades away (the surf of the last land)
+	for k: String in a: amb(k, a[k])
+	for k: String in _amb: if not a.has(k): amb(k, 0.0)
+
 func amb(n: String, k: float) -> void:
 	## looping ambience layer at strength 0..1
 	if not _amb.has(n):

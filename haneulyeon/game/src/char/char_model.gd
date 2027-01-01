@@ -30,6 +30,7 @@ var _talk := 0.0
 var _vis_t := 0.0
 var _flash := 0.0
 var _lod := 0
+const DETAIL := 0.28
 var _chain: Array = []          # [material, outline, shadow] of every part, for the detail levels
 
 static func shader(n: String) -> Shader:
@@ -58,7 +59,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 		var m := mat_for(load(tp), is_face, shadow and not is_face)
 		if key == "hair": m.set_shader_parameter("shine", Color(Color(String(info(n).get("shine", "#ffffff"))), 0.8))
 		mi.material_override = m
-		mi.extra_cull_margin = 1.2; mi.lod_bias = 0.28       # half the triangles at the usual distance behind the hero, everything in a close-up
+		mi.extra_cull_margin = 1.2; mi.lod_bias = DETAIL       # half the triangles at the usual distance behind the hero, everything in a close-up
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		c.mats.append(m); c._chain.append([m, m.next_pass, m.next_pass.next_pass])
@@ -201,6 +202,10 @@ func track(w: MeshInstance3D) -> void:
 	## a worn or held piece follows the model's shadow plane and detail level
 	var m: ShaderMaterial = w.material_override; _chain.append([m, m.next_pass, m.next_pass.next_pass]); shadow_mats.append(m.next_pass.next_pass)
 
+func detail(k: float) -> void:
+	## 1 as in play; less for scenes with many people, where everybody stays a little simpler
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): m.lod_bias = DETAIL * k
+
 func lod(k: int) -> void:
 	## 0 everything, 1 without the projected shadow, 2 without outline
 	if k == _lod: return
@@ -221,7 +226,7 @@ static func weapon(n: String) -> MeshInstance3D:
 		root.free()
 	var m := MeshInstance3D.new(); m.mesh = _props[n]; m.name = n
 	m.material_override = mat_for(load(tex), false, true)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.lod_bias = 0.28
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.lod_bias = DETAIL
 	return m
 
 # grip frames: weapon +Y along the thumb side, edge (-Z) along the knuckles

@@ -92,7 +92,7 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 			_over(n, p, r)
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
 	if cast.size() > 2: mid -= along * (0.30 if cast.size() == 3 else (0.62 if cast.size() < 6 else 0.76))
-	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key)
+	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key); _crowd()
 	if fade: await G.rig.fade(0.0, 0.25)
 
 func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
@@ -107,8 +107,13 @@ func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
 		if n == h.cur: h.global_position = p; h.face = r; h._pose(); h.safe_pos = p; Gear.draw(h.model, false); h._armed = 0.0; h._shadow(); h.model.play("idle", 0.0); cast[n] = h.model
 		elif Npc.by.has(n) and not n in h.team: _over(n, p, r)
 		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
-	eye = e; mid = m; G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look("")
+	eye = e; mid = m; G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(""); _crowd()
 	if fade: await G.rig.fade(0.0, 0.25)
+
+func _crowd() -> void:
+	## the more people, the simpler everybody: unseen from where the viewer stands, a fifth of the whole picture for the headset
+	var k := clampf(4.0 / maxf(cast.size(), 1.0), 0.42, 1.0)
+	for m in cast.values(): if m is CharModel: m.detail(k)
 
 func _over(n: String, p: Vector3, r: float) -> void:
 	## a villager comes over and goes home after the scene
@@ -121,7 +126,7 @@ func _actor(n: String) -> CharModel:
 
 func add(n: String, p: Vector3, look_at_: Vector3) -> CharModel:
 	## an extra companion at a place of our choosing
-	var a := _actor(n); p.y = _floor(p, p.y + 1.2); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); return a
+	var a := _actor(n); p.y = _floor(p, p.y + 1.2); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); _crowd(); return a
 
 static func _floor(p: Vector3, y: float) -> float:
 	## what one stands on, not what lies under a gap between two planks
@@ -166,6 +171,7 @@ func close(fade := true) -> void:
 	for n: String in _homes:
 		if Npc.by.has(n): Npc.by[n].go(_homes[n][0], _homes[n][1])
 	_homes.clear(); mouths.clear()
+	for m in cast.values(): if is_instance_valid(m) and m is CharModel: m.detail(1.0)
 	cast.clear(); var h := G.hero
 	if _back != "" and _back in h.team: h.swap(_back, true)
 	_back = ""; h.model.express(""); if h.model.look: h.model.look.on = false

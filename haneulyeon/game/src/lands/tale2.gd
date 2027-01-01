@@ -311,7 +311,7 @@ func _mirror(tk: Talk, b: Harubang, kid: Npc, gd: Npc, w: Wind) -> void:
 	for n: String in tk.cast:
 		var a: CharModel = tk.cast[n]
 		if n in G.st.party: a.play("idle_arms" if n == "danhwi" else "idle", 0.0); if n != "hani": var f := b.o - a.global_position; a.rotation.y = atan2(-f.x, -f.z)
-	gd.go(c + Vector3(-3.4, 0, -4.6), -PI * 0.42); gd.held = true; gd.m.play("idle", 0.0); tk.eye = c + Vector3(4.6, 1.75, -0.6); tk.mid = c + Vector3(-0.3, 2.2, -5.4); G.rig.stand(c + Vector3(12.0, 4.5, 13.0), c + Vector3(-1.0, 4.2, -10.0)); Sfx.music("dawn", 1.0); await G.rig.fade(0.0, 1.8, Color(1, 1, 1)); await sec(3.6)
+	gd.go(c + Vector3(-3.4, 0, -4.6), -PI * 0.42); gd.held = true; gd.m.play("idle", 0.0); tk.eye = c + Vector3(4.6, 1.75, -0.6); tk.mid = c + Vector3(-0.3, 2.2, -5.4); G.rig.stand(c + Vector3(12.0, 4.5, 13.0), c + Vector3(-1.0, 4.2, -10.0)); Sfx.music("cradle", 1.0); await G.rig.fade(0.0, 1.8, Color(1, 1, 1)); await sec(3.6)
 	await G.rig.fade(1.0, 0.4); G.rig.stand(tk.eye, tk.mid); tk._place(); await G.rig.fade(0.0, 0.4)
 	await tk.say([
 		["큰하르방", "…하늘이 보이는구나. 얼마 만이냐."], ["mongdol", "하르방, 이제 집에 가자!", "joy", "cheer"], ["큰하르방", "내 집은 여기다. 이 못에 비친 하늘이 참 곱구나. 대신 매일 놀러 오너라."], ["mongdol", "매일 올 거야! 하루에 백 번 올 거야!", "joy"],

@@ -6,10 +6,7 @@ import time
 import wave
 from score import *
 
-THEME_A = "A4:1.5 B4:.5 D5:1 | E5:2 D5:1 | F#5:1.5 E5:.5 D5:1 | B4:3 | A4:1.5 B4:.5 D5:1 | E5:1.5 F#5:.5 A5:1 | B5:1 A5:1 F#5:1 | E5:3"
-THEME_B = "F#5:1.5 A5:.5 B5:1 | D6:2 B5:1 | A5:1.5 F#5:.5 E5:1 | F#5:2 D5:1 | E5:1.5 F#5:.5 E5:1 | D5:1 B4:1 D5:1 | E5:1 D5:1 B4:1 | D5:3"
-CH_A = "D:3 A/C#:2 G/B:1 Bm7:3 Gmaj7:3 D/F#:3 A/C#:3 Gmaj7:3 A:3"
-CH_B = "Bm7:3 G:3 D/F#:3 Bm7:3 Em7:3 G:3 Asus4:3 D:3"
+from themes import *
 
 
 def title():
@@ -247,6 +244,9 @@ def journey():
 
 
 ALL = [title, village, field, south, north, west, east, night, battle, boss, dawn, still, ascend, credits, journey]
+if True:                                                # every land after the first has its own book of music
+    import music_l2
+    ALL += music_l2.ALL
 
 
 def save(y, path, q=4):

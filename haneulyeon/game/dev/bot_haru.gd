@@ -8,7 +8,7 @@ func view(n: String, p: Vector3, to: Vector3, fov := 60.0) -> void:
 func run() -> void:
 	var mode := arg("mode", "fight"); var lvl := int(arg("lvl", "15")); var h := G.hero; var a: Array = G.world.marks.spot.crater; var c := Vector3(a[0], a[1], a[2]); var won := [false]
 	var l := Roster.ORDER.duplicate(); l.erase("seolha"); l.append("yeoul"); h.set_team(l); G.st.lvl = lvl; h.revive_all(); h.teleport(c + Vector3(0, 0.3, 3), 0.0); G.rig.snap_to(h.global_position, 0.0); G.main.calm = 0.0; G.world.set_hour(float(arg("hour", "15")))
-	for k: String in ["magma", "lake"]: G.world.moving[k].visible = false
+	G.land.crater(1)
 	await wait(0.4); print(st(), " floor ", G.world.height(c.x, c.z))
 	var b: Harubang = Foe.spawn("harubang", 1, lvl, c, 0.0); var o := b.o
 	b.done = func(): won[0] = true
