@@ -27,6 +27,7 @@ static func on(h: Hero, e: Foe, power: float, el: int, how := "", apply := true,
 		elif beats(el, e.el): d *= 1.4
 	if e.st.has("split"): d *= 1.3
 	if e.st.has("frost"): d *= 1.25
+	d *= e.ward(h, how, el)
 	Fx.hit(p, c, how != "" or power > 1.3); Fx.number(p + Vector3(0, 0.35, 0), d, c, 1.35 if crit else 1.0)
 	Sfx.play("hit_big" if how != "" else "hit", p); G.rumble("right", 0.55 if how != "" else 0.35, 0.06)
 	e.take(d, h, how, el)
@@ -65,7 +66,7 @@ static func mix(h: Hero, e: Foe, el: int) -> void:
 				var f: Foe = l[i]; var q := f.mid(); bolt(q + Vector3(randf_range(-1, 1), 7, randf_range(-1, 1)) if f == e else last, q, r.col); last = q; flat(h, f, k * 1.25, r.col, "stun")
 
 static func flat(h: Hero, e: Foe, d: float, c: Color, how := "") -> void:
-	if e.alive(): Fx.number(e.mid() + Vector3(0, 0.3, 0), d, c, 0.95); e.take(d, h, how, -1)
+	if e.alive(): d *= e.ward(h, how, -1); Fx.number(e.mid() + Vector3(0, 0.3, 0), d, c, 0.95); e.take(d, h, how, -1)
 
 static func bolt(a: Vector3, b: Vector3, c: Color) -> void:
 	var p := a; var n := 5

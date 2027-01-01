@@ -38,7 +38,7 @@ def humanoid(hip, chest, neck, head, sh, el, ha, hj, kn, ft, z=0.):
 
 class Critter:
     def __init__(self, name, base):
-        self.name, self.rig, self.parts, self.t0 = name, Rig(base), [], time.time()
+        self.name, self.rig, self.parts, self.t0, self.extra = name, Rig(base), [], time.time(), {}
 
     def add(self, m, bone=None, seg=None, **kw):
         if isinstance(m, (list, tuple)):
@@ -71,11 +71,12 @@ class Critter:
         out.update(extra or {})
         return out
 
-    def finish(self, out, atlas=1024, density=700, outline=1.):
+    def finish(self, out, atlas=1024, density=700, outline=1., grain=0., ao=.3):
+        """grain: metres covered by one tile of the stone grain (second UV set), 0 = none"""
         rig = self.rig
         for m in self.parts:
             m.W = rig.pad(m.W)
-        bake_ao(self.parts, 18, .3)
+        bake_ao(self.parts, 18, ao)
         ps = []
         for m in self.parts:
             if m.unwrap:
@@ -108,10 +109,13 @@ class Critter:
         ao = np.concatenate([p.ao for p in ps])
         d = dict(v=b.v, n=np.vstack([p.n for p in ps]), uv=np.vstack([p.uv for p in ps]), f=b.f, j=o, w=ww,
                  c=np.stack([ao, np.clip(b.outline * outline, 0, 1), np.zeros(len(ao)), b.outline > -.5], 1))
+        if grain:
+            i = np.abs(d['n']).argmax(1)
+            d['uv2'] = np.stack([np.where(i == 0, b.v[:, 2], b.v[:, 0]), np.where(i == 1, b.v[:, 2], b.v[:, 1])], 1) / grain
         n = w.node(name='Body', mesh=w.mesh('Body', [w.primitive(d, w.material('body'))], None), skin=0)
         w.j['scenes'][0]['nodes'] = [w.node(name=self.name, children=[idx[i] for i, p in enumerate(rig.parent) if p < 0] + [n])]
         w.save(f'{out}/{self.name}.glb')
-        json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
+        json.dump(dict(name=self.name, springs=rig.springs, **self.extra), open(f'{out}/{self.name}.json', 'w'), indent=0)
         print(f'{self.name}: tris {len(b.f)}, bones {len(rig.names)}, atlas {k:.2f}, {time.time() - self.t0:.1f}s')
 
 

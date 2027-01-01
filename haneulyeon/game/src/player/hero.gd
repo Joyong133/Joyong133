@@ -473,7 +473,7 @@ func _find_target() -> void:
 	for e: Foe in G.foes:
 		if not e.alive() or e.hidden: continue
 		var d := e.global_position - global_position; var L := d.length()
-		if L > r or absf(d.y) > 5.0: continue
+		if L > r or absf(d.y) > (5.0 if r < 10.0 else 11.0): continue
 		var s := L * (1.6 - 0.6 * f.dot(d / maxf(L, 0.01))) * (0.75 if e == target else 1.0)
 		if s < bs: bs = s; best = e
 	target = best

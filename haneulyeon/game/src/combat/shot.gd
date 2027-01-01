@@ -33,17 +33,29 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 			var a := CharModel.weapon("arrow"); a.rotation.x = -PI / 2; s.add_child(a); s._glow(c, 0.30); s._tail(c, 1.7, 1.0)
 		"wave":
 			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; m.material_override = Fx.mat(0, c, 0.42, 1.4); m.extra_cull_margin = 1.0; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
+		"bubble":
+			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.shell; m.material_override = Fx.mat(4, c, 0.0, 1.15); m.scale = Vector3.ONE * randf_range(0.26, 0.42); m.extra_cull_margin = 1.0; s.add_child(m)
+		"straw":
+			var m := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.0; cy.bottom_radius = 0.035; cy.height = 0.85; cy.radial_segments = 4; cy.rings = 0; m.mesh = cy; m.rotation.x = -PI / 2; var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color("f2dc9a"); m.material_override = lm; s.add_child(m); s._tail(c, 0.9, 0.6)
 		"fire": s._glow(c, 0.60); s._glow(Color.WHITE, 0.25); s._tail(c, 1.5, 2.6)
 		"jaksal":
 			var a := CharModel.weapon("jaksal"); a.rotation.x = -PI / 2; a.position.z = 0.9; a.scale = Vector3.ONE * 1.12; s.add_child(a); s._glow(c, 0.55); s._tail(c, 2.6, 1.9); out = s; s.back = 1
 			var l := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.011; cy.bottom_radius = 0.011; cy.height = 1.0; cy.radial_segments = 4; cy.rings = 0; cy.cap_top = false; cy.cap_bottom = false; l.mesh = cy
 			var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color("f3e6c8"); l.material_override = lm; l.top_level = true; l.extra_cull_margin = 4.0; s.add_child(l); s._line = l; s._rope()
 			if s.by is Hero: Gear.mainhand(s.by.model).visible = false
+		"magma": s.add_child(lump(0.9)); s._glow(Color("ff8a3a"), 1.3); s._tail(Color("ff8a3a"), 3.2, 5.0)
 		"rock":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
 			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
 	s._aim(); live.append(s)
 	return s
+
+static func lump(k: float) -> MeshInstance3D:
+	## a sleeping 불돌, as the grandfather throws them
+	if _lump == null:
+		var r: Node3D = load("res://assets/chars/buldol.glb").instantiate(); _lump = r.find_children("*", "MeshInstance3D", true, false)[0].mesh; r.free()
+	var m := MeshInstance3D.new(); m.mesh = _lump; m.material_override = CharModel.mat_for(load("res://assets/chars/buldol_body.png"), false, false); m.scale = Vector3.ONE * k; m.lod_bias = 0.25; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 1.0; return m
+static var _lump: Mesh
 
 func _glow(c: Color, r: float) -> void:
 	var m := MeshInstance3D.new(); m.mesh = Fx._mesh.quad; m.material_override = Fx.mat(3, c, 0.15); m.scale = Vector3.ONE * r; m.extra_cull_margin = 1.0; add_child(m)
