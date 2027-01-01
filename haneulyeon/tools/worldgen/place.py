@@ -118,10 +118,10 @@ class Stage:
         return self.P(x, z, face(x, z, *t))
 
 
-def lamps(W, S, mk):
+def lamps(W, S, mk, dyn=None):
     """light after dark: every glowing part of the scenery becomes one soft sprite"""
     P = []
-    for K, M_ in S:
+    for K, M_ in S + [v for k, v in (dyn or {}).items() if k == 'ship']:
         for q in K.p:
             g = q['l'] % 1 > .25
             if not g.any():

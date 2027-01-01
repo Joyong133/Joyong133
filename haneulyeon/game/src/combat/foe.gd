@@ -76,8 +76,7 @@ func setup() -> void:
 	var cs := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = minf(radius, 0.6); c.height = maxf(tall, c.radius * 2.0 + 0.05); cs.shape = c; cs.position.y = c.height * 0.5; add_child(cs)
 	if kind == "mask":
 		mask = Node3D.new(); add_child(mask); mask.position.y = info.fly; var m := CharModel.weapon("talmask"); m.scale = Vector3.ONE * 1.5; mask.add_child(m); mask.set_meta("m", m)
-		var fl := MeshInstance3D.new(); fl.mesh = Fx._mesh.cone; var mt_ := ShaderMaterial.new(); mt_.shader = load("res://shaders/fx_add.gdshader"); mt_.set_shader_parameter("noise", Fx._noise); mt_.set_shader_parameter("kind", 7); mt_.set_shader_parameter("t", 0.5); mt_.set_shader_parameter("gain", 1.4)
-		mt_.set_shader_parameter("col", G.ELEM[el].col); mt_.set_shader_parameter("core", Color.WHITE); fl.material_override = mt_; fl.scale = Vector3(0.62, 1.15, 0.62); fl.position = Vector3(0, -0.42, 0.22); mask.add_child(fl)
+		var fl := MeshInstance3D.new(); fl.mesh = Fx._mesh.cone; fl.material_override = Fx.mat(7, G.ELEM[el].col, 0.5, 1.3); fl.scale = Vector3(0.62, 1.15, 0.62); fl.position = Vector3(0, -0.42, 0.22); mask.add_child(fl)
 	elif kind == "boar":
 		boar = BoarRig.new(); add_child(boar); boar.build(); boar.scale = Vector3.ONE * _size
 	else:
@@ -227,7 +226,7 @@ func _wind(h: Hero, flat: Vector3, dt: float) -> void:
 		if mv.kind in ["ring", "wave"]:
 			var p := global_position
 			if mv.get("lunge", 0.0) > 6.0: p = h.global_position; _goal = p
-			Fx.rune(p, Color("ff5a3c"), mv.size, tele + 0.35)
+			Fx.warn(p, mv.size, tele + maxf(mv.hit - mv.hold, 0.0) / mv.s)
 	if boar: boar.paw = 1.0
 	if mask: mask.scale = Vector3.ONE * (1.0 + 0.35 * t / tele)
 	if t > tele:
@@ -271,7 +270,7 @@ func _deal(h: Hero) -> void:
 			Sfx.play("fireball", o)
 		"rock":
 			var from := o + Vector3(0, tall * 0.9, 0) + f * 0.8; var to := h.global_position + h.velocity * 0.35; var T := clampf(from.distance_to(to) / 14.0, 0.6, 1.4); var w := (to - from) / T; w.y += 8.0 * T
-			Shot.fire(from, w, {look = "rock", foe = true, dmg = p, el = -1, by = self, life = 3.0, drop = 16.0, radius = 0.4, how = "heavy", boom = 2.2}); Fx.rune(to, Color("ff5a3c"), 2.2, T); Sfx.play("whoosh", o)
+			Shot.fire(from, w, {look = "rock", foe = true, dmg = p, el = -1, by = self, life = 3.0, drop = 16.0, radius = 0.4, how = "heavy", boom = 2.2}); Fx.warn(to, 2.2, T); Sfx.play("whoosh", o)
 
 func _charge(h: Hero, flat: Vector3, dt: float) -> Vector3:
 	_vk = _vk.lerp(flat.normalized(), 1.0 - exp(-0.9 * dt)).normalized(); _face(atan2(-_vk.x, -_vk.z))

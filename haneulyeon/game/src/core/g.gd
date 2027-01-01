@@ -84,7 +84,7 @@ func saved_land() -> String:
 func save() -> void:
 	if hero and st.get("begun", false):
 		var p: Vector3 = hero.safe_pos; st.pos = [p.x, p.y, p.z]
-	if world: st.hour = world.hour
+	if world and hero: st.hour = world.hour
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if f == null: return
 	f.store_string(JSON.stringify({st = st, opt = opt})); f.close()

@@ -6,6 +6,7 @@ from garment import *
 from paint import painter, C, cloth, over, band, gold, shade_ao, edge_lines, strokes, gild, pat_flame, pat_fret, pat_rhomb, pat_cloud, pat_star, vnoise, fbm, aa
 from face import iris
 from characters.common import *
+from embroidery import Sheet, flamewheel, cloudlet
 
 BLACK, SOOT, VERM, VERM_D, ASH, BRONZE = '#2b2630', '#1a171f', '#e0472b', '#96231d', '#ece7df', '#c98c43'
 
@@ -46,7 +47,13 @@ def dh_vest(c):
     p = pat_rhomb(x + .5, y, .034, .0006) * .20
     r = over(r, '#8a6a78', p)
     f = ridge(x * 7 + z * 6, y * 5, 3, 8)
-    return r * (1 - .20 * smooth(.82, .97, f))[:, None]
+    r = r * (1 - .20 * smooth(.82, .97, f))[:, None]
+    # the wheel of fire on his back
+    sh = Sheet(x, y)
+    flamewheel(sh, 0, 1.290, .074)
+    k = smooth(.10, .40, c.n[:, 2])
+    r = sh.on(r, k)
+    return gild(r, c, sh.g * k)
 
 
 @painter
@@ -66,6 +73,10 @@ def dh_panel(c, seed=0):
     r = lerp(r, C('#201b26'), (smooth(.2, .8, c.t) * .4)[:, None])
     r = strokes(c, r, 8, 6 + seed, (.05, .95, .0, .75), (80, 100), (.10, .22), (.003, .008), .35, wrap=False)
     r = over(r, '#8a6a78', pat_rhomb(c.x, c.y, .034, .0006) * .20 * smooth(.20, .26, y))
+    sh = Sheet(c.x, y)
+    for u, v, q, fl in ((.30, .300, .046, 1), (.72, .372, .038, -1), (.34, .452, .032, 1)):
+        cloudlet(sh, c.dim[0] * u, v, q, ('#5b2a30', '#8f3230', '#c2452f'), fl)
+    r = sh.on(r)
     a, b, d = pat_flame(c.x + .013 * seed, y, .085, .185, seed)
     line = np.clip(aa(np.abs(np.zeros_like(y)), .1), 0, 1) * 0
     r = over(r, '#7d1d1c', a)
@@ -76,7 +87,7 @@ def dh_panel(c, seed=0):
     g = np.clip(a2 - a, 0, 1)
     e = np.minimum(np.minimum(c.x, c.dim[0] - c.x), y)
     r = over(r, VERM_D, smooth(.0085, .0080, e))
-    g = np.clip(g + band(e, .0085, .0102, .0003) + band(e, .0012, .0024, .0003) + line, 0, 1)
+    g = np.clip(g + band(e, .0085, .0104, .0003) + band(e, .0012, .0026, .0003) + line + sh.g * .8, 0, 1)
     return gild(r, c, g)
 
 
@@ -372,7 +383,7 @@ def make(out):
     ch.add(sphere(f + n * .003, .0088, 12, 8, 'ember_gem', (1, 1, .7)), bone='Head')
 
     ir = iris(256, '#5a1a10', '#d9641e', '#ffd76a', '#2a0c0c', '#34100e', '#fff0a8', seed=5)
-    ch.finish(out, ir, dict(root='#17141b', mid='#241e27', tip='#e0602a', shine='#8d8390', dark=np.array([.55, .50, .55]), mid_at=.55, tip_at=1.02))
+    ch.finish(out, ir, dict(root='#17141b', mid='#241e27', tip='#e0602a', shine='#8d8390', dark=np.array([.55, .50, .55]), mid_at=.55, tip_at=1.02), gloss='#d8a48c')
 
 
 if __name__ == '__main__':

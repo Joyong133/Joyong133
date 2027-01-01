@@ -117,7 +117,7 @@ func tick(dt: float) -> void:
 			if t > 5.0: _go2(CLIMBUP if stage > 0 else ROAM)
 		CLIMBUP:
 			want = Vector3(hp_.x, c.y + 13.0, hp_.z); sp = 16.0; agile = 4.0; jaw = 0.6
-			if t > 1.0 and not _did: _did = true; goal = hp_; goal.y = c.y; Fx.rune(goal, Color("ff5a3c"), 6.5, 1.2); Sfx.play("hiss", pos)
+			if t > 1.0 and not _did: _did = true; goal = hp_; goal.y = c.y; Fx.warn(goal, 6.5, 1.2); Sfx.play("hiss", pos)
 			if t > 1.75: vel = Vector3(0, -30, 0); _go2(SLAM)
 		SLAM:
 			want = goal + Vector3(0, 0.6, 0); sp = 32.0; agile = 14.0; jaw = 0.4
@@ -149,7 +149,7 @@ func _next(h: Hero) -> void:
 	left = stage; _go2(l[n_atk % l.size()] if n_atk < 6 else l.pick_random())
 
 func _strike(p: Vector3, r: float) -> void:
-	Fx.rune(p, Color("7fb6ff"), r, 1.15)
+	Fx.warn(p, r, 1.15, Color("7fb6ff"))
 	get_tree().create_timer(1.05).timeout.connect(func():
 		if not is_instance_valid(self) or not alive(): return
 		Hit.bolt(p + Vector3(randf_range(-1, 1), 13, randf_range(-1, 1)), p, Color("9fd0ff")); Fx.blast(p, Color("9fd0ff"), r); Sfx.play("thunder", p, -4.0)

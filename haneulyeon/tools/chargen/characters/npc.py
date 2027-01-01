@@ -10,7 +10,7 @@ from characters.common import *
 
 
 @painter
-def nb(c, col='#dddddd', trim=None, pat=None, patc='#ffffff', pk=.3, hem=0., gold_=False, deep=None, fold=12, seed=1, up=False, w=.05, flat=False):
+def nb(c, col='#dddddd', trim=None, pat=None, patc='#ffffff', pk=.3, hem=0., gold_=False, deep=None, fold=12, seed=1, up=False, w=.05, flat=False, pleat=0, line=None):
     """generic hanbok cloth: colour, printed pattern, coloured hem"""
     if flat:                                  # jackets and vests: seen straight from the front or the back, free of seams
         c.dim = (.52, .52)
@@ -24,10 +24,16 @@ def nb(c, col='#dddddd', trim=None, pat=None, patc='#ffffff', pk=.3, hem=0., gol
         f = dict(flower=lambda: pat_flower(x, y, w, w * .3, 5), cloud=lambda: pat_cloud(x, y, w * 1.3, lw=.0008), dots=lambda: pat_dots(x, y, w * .4, w * .05), rhomb=lambda: pat_rhomb(x, y, w * .6, .0007),
                  star=lambda: pat_star(x, y, w * .7, w * .16))[pat]()
         r = over(r, patc, f * pk)
+    if pleat:                                 # pressed pleats: a soft crease, a lit edge
+        q = (c.s * pleat) % 1
+        r = r * (1 - .30 * smooth(.62, .98, q) * smooth(0, .12, c.t))[:, None]
+        r = over(r, '#ffffff', band(q, .0, .10, .05) * .16)
     g = np.zeros(len(x))
     if hem and trim:
         d = y if up else c.dim[1] - y
         r = over(r, trim, smooth(hem + .0008, hem - .0008, d))
+        if line:
+            r = over(r, line, band(d, hem * .30, hem * .46, .0008) + band(d, hem, hem * 1.12, .0008))
         if gold_:
             g = band(d, hem, hem + .0018, .0004) + pat_flower(x, d - hem / 2 + hem * .75, hem * 1.5, hem * .32, 5, 0) * (d < hem)
     return gild(r, c, g) if gold_ else (r, 0.)
@@ -150,12 +156,12 @@ def baji(ch, col, tie, gaiter='#e9dfcf', top=None):
         ch.add(B.leg_tube(S, [.338, .334, .318, .314], [.014, .018, .018, .014], 16, 'plain', share='tie', col=tie), S + 'leg')
 
 
-def shoes(ch, col, toe):
+def shoes(ch, col, toe, sock=True):
     sh = ch.base.body['Shoes_CLOTH']
     m = M(sh['v'], sh['f'], sh['uv'], sh['W'], 'nb_shoe', unwrap=True, col=col, toe=toe)
     if ch.sex == 'Female':
         m = clip(m, lambda v: .10 - v[:, 1])
-        for S in 'LR':
+        for S in 'LR' if sock else '':
             ch.add(ch.body.leg_tube(S, [.60, .45, .30, .20, .13, .08], .004, 14, 'plain', share='sock', col='#fbf6ec'), S + 'leg', S + 'foot')
         n = vnormals(m.v, m.f)
         m.v = m.v + n * .002
@@ -252,6 +258,7 @@ def beard(ch, L, col_w=.020, full=True):
 
 def iris_of(k):
     return iris(192, *dict(brown=('#3a2216', '#7a4a2c', '#d0a070', '#1a0e0a', '#241510', '#ffe6b0'), grey=('#2f3440', '#6a7488', '#c4cedc', '#15181f', '#1c2028', '#f0f6ff'), green=('#24402c', '#5c8a4a', '#cfe08a', '#101c12', '#182418', '#f6ffc8'),
+                                sea=('#16384a', '#2f8fa0', '#a8f0dc', '#0c1c28', '#122a34', '#e8fff4'),
                                 amber=('#5a3010', '#b8701e', '#ffd27a', '#241208', '#30180c', '#fff0b8'))[k], seed=4)
 
 
@@ -438,7 +445,108 @@ def peddler(out):
     ch.finish(out, iris_of('amber'), dict(root='#1f1512', mid='#3a261c', tip='#6a4630', shine='#a98a70', dark=np.array([.58, .54, .54])), atlas=1024, density=620, hair_size=(256, 512))
 
 
-ALL = dict(halmae=grandma, beodeul=merchant, beomsoe=smith, hunjang=sage, sori=child, bobusang=peddler)
+def felt_hat(ch, g0, tilt, r0, h, brim, col='#1f1c2a', trim='#d9a24e', lift=.012, back=0.):
+    """jeonnip: round crown of black felt, wide soft brim edged with metal"""
+    a = np.linspace(0, 2 * np.pi, 44, endpoint=False)
+    R_ = rot([1, 0, 0], tilt)
+    g0 = np.asarray(g0, float)
+    rg = lambda r, y: np.stack([np.sin(a) * r, np.full(44, y) if np.isscalar(y) else y, np.cos(a) * r], 1) @ R_.T + g0
+    ch.add(orient_out(loft(np.array([rg(r0 * k, h * q) for k, q in ((0, 1.), (.42, .985), (.74, .90), (.93, .62), (1., .28), (1.02, 0))]), True, 'felt', col=col), g0[None]), bone='Head')
+    wave = lambda k: lift * k * np.cos(a * 2) - back * k * np.maximum(np.cos(a), 0)
+    rs = np.linspace(r0 * .98, brim, 6)
+    m = loft(np.array([rg(r, .004 - .035 * ((r - r0) / (brim - r0)) ** 2 + wave((r - r0) / (brim - r0))) for r in rs]), True, 'felt', col=col)
+    fn = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]])
+    if fn[:, 1].sum() < 0:
+        m.f = m.f[:, ::-1]
+    ch.add(m, bone='Head')
+    ch.add(lining(m, .003, 'plain', col='#7a2a34', size=(48, 48)), bone='Head')
+    e = rg(brim, .004 - .035 + wave(1.))
+    ch.add(tube(np.vstack([e, e[:1]]), .0034, 6, paint='metal', col=trim), bone='Head')
+    b = rg(r0 * 1.03, .012)
+    ch.add(tube(np.vstack([b, b[:1]]), .0065, 7, paint='rope', col='#d9a24e', dark='#8a5a2c', turns=60), bone='Head')
+    return rg
+
+
+@painter
+def felt(c, col='#1f1c2a'):
+    r = np.tile(C(col), (len(c.s), 1)) * (.90 + .20 * fbm(c.s * 60, c.t * 40, 3, 5))[:, None]
+    return shade_ao(c, lerp(r, r * 1.7, (smooth(.5, .0, c.t) * .35)[:, None]), .45), .1
+
+
+@painter
+def plume(c, col='#2f8f8a', tip='#1d2f6e', eye='#e8b84a'):
+    """a peacock feather: vane with fine barbs, an eye near the tip"""
+    u, t = (c.s - .5) * 2, c.t
+    r = lerp(C(col), C('#7fc24a'), (np.abs(u) * .7)[:, None]) * (.82 + .30 * smooth(.2, .8, np.abs(((t * 46 - np.abs(u) * 5) % 1) - .5) * 2))[:, None]
+    d = np.hypot(u * .55, (t - .80) * 2.6)
+    for R, k in ((.42, eye), (.30, '#2f9fb0'), (.17, tip)):
+        r = over(r, k, aa(d - R, .03))
+    return over(r, '#f3e2b0', aa(np.abs(u) - .05, .03) * (t < .7)), 0.
+
+
+def captain(out):
+    """마루: master of the sky ship. A navy coat with pleated skirt, felt hat with a peacock plume, red scarf, spyglass"""
+    ch = Char('maru', 'Female', long=True, skin='#e6b08c', seed=23, face=dict(skin='#e6b08c', brow='#2c2a3c', lash='#1f1c28', eye_h=.90, eye_w=1.05, eye_tilt=5., jaw=1.0, blush_k=.42, blush='#d9705a', lip='#c85f50', fringe=.32))
+    B, rig, H = ch.body, ch.rig, ch.head
+    ch.skin_area(['torso'], lambda v: v[:, 1] - 1.26); ch.skin_area(['Lhand', 'Rhand']); ch.skin_area(['skull'], lambda v: 1.53 - v[:, 1]); ch.skin_area(['Larm', 'Rarm'], lambda v: np.abs(v[:, 0]) - .46)
+    jeogori(ch, '#2a4a86', '#2a4a86', '#c2402f', 'slim', 'rhomb', '#6f97d6', gorm=False)
+    for S in 'LR':                                           # leather bracers over the cuffs
+        ch.add(B.sleeve(S, np.array([.386, .394, .43, .474, .488]), [.022, .028, .026, .024, .012], 16, paint='leather', col='#5a3626'), S + 'arm', smooth_w=2)
+    ys = [1.118, 1.09, 1.04, .97, .88, .79, .70, .62, .56]
+    sk = skirt(B.ring_y(1.118, 96, .014, convex=1.), ys, [0, .008, .024, .046, .072, .096, .118, .136, .146], pleats=32, depth=.014, paint='nb', col='#2a4a86', deep='#1b2f5e', trim='#c2402f', hem=.040, line='#e9b85a', fold=0, pleat=32)
+    ring_chains(rig, 'chima', 'Hips', sk, 7, 3, legs=.62, span=.30, top=.10, stiffness=1.0, drag=.5, gravity=.6, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#8f2f2a', size=(48, 48)))
+    baji(ch, '#e9e0d2', '#c2402f', gaiter='#4b2f24', top=.92)
+    shoes(ch, '#4b2f24', '#c98c43', sock=False)
+    for S in 'LR':                                           # tall boots with a turned-down edge
+        ch.add(B.leg_tube(S, [.395, .390, .372, .358, .30, .22, .15, .10, .07], [.030, .040, .040, .026, .021, .017, .015, .015, .012], 18, 'leather', share='boot', col='#4b2f24'), S + 'leg', S + 'foot')
+    sash = np.array([B.ring_y(y, 44, o, convex=1.) for y, o in ((1.180, .015), (1.174, .021), (1.155, .022), (1.138, .022), (1.120, .022), (1.106, .023), (1.098, .017))])
+    ch.add(loft(sash, True, 'nb', flip=True, col='#c2402f', deep='#8f2a26', fold=14), 'torso')
+    belt = np.array([B.ring_y(y, 44, o, convex=1.) for y, o in ((1.155, .021), (1.152, .033), (1.138, .035), (1.124, .033), (1.121, .021))])
+    ch.add(loft(belt, True, 'leather', flip=True, col='#4b2f24'), 'torso')
+    f = B.ring_y(1.138, 96, .034, convex=1.)[48]
+    ch.add(sphere(f, .017, 12, 8, 'metal'), 'torso')
+    pendant(ch, 'compass', 'Hips', (.075, 1.118, -.128), L=.15, col='#e9b85a', deep='#a8702c', collide='legs')
+    # spyglass at the hip
+    q = np.array([-.158, 1.055, .020])
+    d = nz(np.array([-.14, -1., .26]))
+    for a, b, r, k in ((.045, -.075, .0190, 'leather'), (-.075, -.150, .0160, 'metal'), (-.150, -.205, .0132, 'metal')):
+        ch.add(tube([q - d * a, q - d * b], r, 12, paint=k, **(dict(col='#6b4632') if k == 'leather' else {})), bone='Hips')
+    for a, r in ((.048, .0212), (-.074, .0205), (-.150, .0176), (-.206, .0150)):
+        ch.add(tube([q - d * (a + .004), q - d * (a - .004)], r, 12, paint='metal'), bone='Hips')
+    # scarf: wound round the neck, two ends in the wind
+    n0 = np.array([0, 1.385, .012])
+    a = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    for k, (r, y, w) in enumerate(((.069, .000, .021), (.074, -.024, .023))):
+        P = n0 + np.stack([np.sin(a) * r, y + .010 * np.cos(a) + .004 * np.sin(a * 2 + k), np.cos(a) * r * .98 - .004], 1)
+        ch.add(fur_ring(P, w, 9, 30, bump=.07, seed=3 + k, paint='nb', col='#d9493a', deep='#9a2a2c', fold=10), 'torso')
+    for i, (dx, L, dz) in enumerate(((.030, .46, .0), (-.034, .36, .012))):
+        k = n0 + [dx * .8, -.006, .070]
+        ch.add(hang(rig, f'scarf{i}', 'UpperChest', [k, k + [dx * .7, -.05, .055], k + [dx * 1.4, -L * .5, .105 + dz], k + [dx * 2., -L, .120 + dz]], np.interp(np.linspace(0, 1, 14), [0, .25, 1], [.034, .062, .080]), 4, (0, .2, 1), 'nb', spring=dict(stiffness=.45, drag=.35, gravity=.55, collide='back'), share='scarf', col='#d9493a', deep='#9a2a2c', trim='#f3d58a', hem=.02, fold=12), )
+    # hair: a long tail tied low, a sweep of fringe under the hat
+    end, ids = hair_bun(ch, True, 1., braid=True, sleek=True)
+    side_locks(ch.hair, 1.400, .0125)
+    ch.hair.fringe([(2, 60, -20, 40, -30, 1.478, .021), (6, 60, 2, 42, -6, 1.492, .019), (12, 60, 26, 40, 36, 1.474, .022), (17, 58, 44, 37, 55, 1.462, .019), (-6, 59, -42, 38, -54, 1.464, .019)], lift=.013, tuck=.010)
+    for m in bow(end + [0, .02, .008], (1, 0, 0), (0, .1, 1), .060, .034, 'nb_ribbon', droop=.012, tilt=.1, col='#d9493a', deep='#9a2a2c'):
+        put_chain(ch, ids, m, end + [0, .52, 0], .54, 'Head')
+    # hat, plume and beads
+    g0 = np.array([0, 1.612, .024])
+    rg = felt_hat(ch, g0, -7, .108, .092, .214, back=.020)
+    top = g0 + np.array([0, .094, .0]) + [0, 0, .010]
+    ch.add(sphere(top, .0125, 12, 8, 'metal'), bone='Head'); ch.add(sphere(top + [0, .016, 0], .0085, 10, 7, 'ember_gem'), bone='Head')
+    s0 = g0 + np.array([.097, .040, .020])
+    for k, (e, w) in enumerate((((.205, .165, .135), .052), ((.235, .105, .175), .044))):
+        P = spline(np.array([s0, s0 + np.array([.045, .060, .035]) * (1 - .3 * k), s0 + np.array(e) * .72, s0 + np.array(e)]), 16)
+        ch.add(ribbon(P, np.tile(nz(np.array([-.6, .8, -.1])), (16, 1)), np.interp(np.linspace(0, 1, 16), [0, .15, .72, .90, 1], [.004, .018, w, w * .9, .006]), .0025, 'plume', cross=3), bone='Head')
+    ch.add(sphere(s0, .013, 10, 7, 'metal'), bone='Head')
+    for sg in (-1, 1):                                       # strings of beads under the chin
+        pts = spline(np.array([(sg * .100, 1.606, .010), (sg * .098, 1.540, -.020), (sg * .078, 1.452, -.052), (sg * .030, 1.400, -.092), (0, 1.392, -.098)]), 15)
+        for j, c in enumerate(pts[1:]):
+            ch.add(sphere(c, .0052 if j % 3 else .0072, 7, 5, 'ember_gem' if j % 3 == 0 else 'plain', **({} if j % 3 == 0 else dict(col='#e9b85a'))), bone='Head')
+    ch.finish(out, iris_of('sea'), dict(root='#181c30', mid='#26335a', tip='#4a78b0', shine='#a8d4ff', dark=np.array([.55, .55, .64])), atlas=1024, density=620, hair_size=(256, 512))
+
+
+ALL = dict(maru=captain, halmae=grandma, beodeul=merchant, beomsoe=smith, hunjang=sage, sori=child, bobusang=peddler)
 if __name__ == '__main__':
     for n in (sys.argv[2].split(',') if len(sys.argv) > 2 else ALL):
         ALL[n](sys.argv[1])

@@ -7,6 +7,7 @@ const WHO := {
 	beomsoe = {ko = "범쇠", idle = "hammer", alt = ["idle_arms"], voice = 0.66},
 	sori = {ko = "소리", idle = "idle", alt = ["dance_a", "greet", "clap"], voice = 1.42},
 	bobusang = {ko = "보부상 만복", idle = "idle_arms", alt = ["greet", "idle"], voice = 0.92},
+	maru = {ko = "하늘배 사공 마루", idle = "idle_arms", alt = ["greet", "idle_b", "listen"], voice = 0.96},
 	hani = {ko = "하늬", idle = "idle", alt = [], voice = 1.18},
 	mujin = {ko = "무진", idle = "write", alt = ["idle_b"], voice = 0.80},
 	danhwi = {ko = "단휘", idle = "idle_arms", alt = ["idle_b"], voice = 0.84},

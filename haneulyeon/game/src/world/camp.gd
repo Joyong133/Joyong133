@@ -11,7 +11,7 @@ var awake := false
 var wild := false                # a loose band on the road: no fanfare
 var hush := false                # kept asleep by the story
 var again := 0.0                 # game seconds until it fills up again
-func setup(i: int, p: Vector3, b: Array, level: int) -> void: id = i; pos = p; band = b; lvl = level; cleared = G.st.flags.get("camp%d" % i, false)
+func setup(i: int, p: Vector3, b: Array, level: int) -> void: id = i; pos = p; band = b; lvl = level; cleared = G.st.flags.get(flag(i), false)
 func tick(dt: float) -> void:
 	var d := G.hero.global_position.distance_to(pos)
 	if cleared:
@@ -38,5 +38,6 @@ func fallen(f: Foe) -> void:
 	if foes.is_empty() and not cleared:
 		cleared = true; awake = false; again = 0.0; G.note.emit("camp", id)
 		if wild: G.hud.feed("check", "길이 조용해졌다", Color("bff0c0")); return
-		G.st.flags["camp%d" % id] = true; Sfx.jingle("clear"); G.hud.toast("소굴을 정리했다", "", "camp"); G.main.gain_exp(25 + 8 * lvl)
+		G.st.flags[flag(id)] = true; Sfx.jingle("clear"); G.hud.toast("소굴을 정리했다", "", "camp"); G.main.gain_exp(25 + 8 * lvl)
 		if chest: chest.seal(false)
+static func flag(i: int) -> String: return ("" if G.land.n == 1 else G.land.id) + "camp%d" % i

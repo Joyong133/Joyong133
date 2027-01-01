@@ -6,13 +6,15 @@ from garment import *
 from paint import painter, C, cloth, over, band, gold, shade_ao, edge_lines, strokes, gild, pat_cloud, pat_wave, pat_star, pat_flower, pat_fret, vnoise, fbm, ridge, aa, tile
 from face import iris
 from characters.common import *
+from embroidery import Sheet, flake
 
 SNOW, NAVY, NAVY_D, ICE, AQUA, SILVER, RED = '#f2f5fb', '#25325f', '#161d3f', '#a9cdea', '#5fb6d6', '#cfd8e6', '#c93a4c'
 
 
 def silver(rgb, c, g, mask=0.):
     g = np.clip(g, 0, 1)
-    col = np.array([.90, .95, 1.0]) * (.90 + .14 * vnoise(c.x * 420, c.y * 420, 5))[:, None]
+    c.thread = g if c.thread is None else np.maximum(c.thread, g)
+    col = np.array([.90, .95, 1.0]) * (.88 + .18 * vnoise(c.x * 420, c.y * 420, 5))[:, None]
     return lerp(rgb, col, (g * .95)[:, None]), np.maximum(g * .25, mask)
 
 
@@ -65,7 +67,7 @@ def sh_collar(c):
     s, w = c.s * c.dim[0], c.dim[0]
     r = over(r, '#ffffff', smooth(.0075, .0068, s))
     r = over(r, NAVY_D, band(s, .0075, .0090, .0003))
-    g = band(s, .0115, .0126, .0003) + band(s, w - .0030, w - .0018, .0003) + pat_star(c.y, s - (w + .012) / 2 + .0085, .017, .0036, 4, 0, .3) * (np.abs(s - (w + .012) / 2) < .006)
+    g = band(s, .0115, .0126, .0003) + band(s, w - .0030, w - .0018, .0003) + pat_star(c.y, s - (w + .012) / 2 + .0100, .020, .0058, 4, 0, .3) * (np.abs(s - (w + .012) / 2) < .007)
     return silver(r, c, g)
 
 
@@ -75,8 +77,18 @@ def sh_sleeve(c):
     r = strokes(c, r, 9, 3, (.2, .8, .30, .75), (15, 60), (.05, .10), (.003, .007), .20)
     r = strokes(c, r, 8, 4, (0, 1, .02, .25), (70, 110), (.04, .08), (.003, .006), .18)
     r = strokes(c, r, 8, 7, (0, 1, .80, .98), (-14, 14), (.04, .09), (.002, .005), .24)
-    r = over(r, '#a9c3e6', pat_cloud(c.x, c.y, .070, lw=.0007) * .35)
-    return lerp(r, r * C('#9db8e6'), (smooth(.35, 1., c.t) * .5)[:, None])
+    r = over(r, '#a9c3e6', pat_cloud(c.x, c.y, .070, lw=.0007) * .35 * smooth(.55, .35, c.t))
+    r = lerp(r, r * C('#7fa3de'), (smooth(.35, 1., c.t) * .75)[:, None])
+    # snow gathers towards the hem
+    sh = Sheet(c.x, c.dim[1] - c.y)
+    W, H = c.dim
+    q = np.random.RandomState(12)
+    for i in range(26):
+        v = q.uniform(.012, .60) ** 1.35 * H
+        flake(sh, q.uniform(0, 1) * W, v, q.uniform(.009, .021) * (1 - .35 * v / H), '#ffffff', q.uniform(0, 60))
+    r = sh.on(r, .92)
+    y = c.dim[1] - c.y
+    return silver(r, c, band(y, .0040, .0058, .0004) + band(y, .0078, .0086, .0003))
 
 
 @painter
@@ -453,7 +465,7 @@ def make(out):
     ch.add(sphere(k0 + [0, .004, .010], .011, 10, 8, 'plain', (1, 1.1, .8), col='#3d62a8'), bone='Head')
 
     ir = iris(256, '#1b2f6b', '#4f93d6', '#c8f2ff', '#111a3c', '#141a38', '#f2ffff', seed=9)
-    ch.finish(out, ir, dict(root='#141833', mid='#1c2450', tip='#57b7d8', shine='#7f93d0', dark=np.array([.55, .56, .70]), mid_at=.62, tip_at=1.05))
+    ch.finish(out, ir, dict(root='#141833', mid='#1c2450', tip='#57b7d8', shine='#7f93d0', dark=np.array([.55, .56, .70]), mid_at=.62, tip_at=1.05), gloss='#94c6ff')
 
 
 if __name__ == '__main__':

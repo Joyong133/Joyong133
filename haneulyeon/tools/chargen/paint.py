@@ -226,6 +226,7 @@ def render(parts, W, H, bg=(.5, .5, .5)):
         g.draw(m, i, m.ao)
     img = np.zeros((H, W, 4), np.float32)
     img[..., :3] = bg
+    thread = np.zeros((H, W), np.float32)
     for i, m in enumerate(parts):
         k = g.id == i
         if not k.any():
@@ -235,16 +236,33 @@ def render(parts, W, H, bg=(.5, .5, .5)):
         c.s, c.t = g.st[k, 0].astype(float), g.st[k, 1].astype(float)
         c.dim = m.dim
         c.x, c.y = c.s * m.dim[0], c.t * m.dim[1]
+        c.thread = None
         r = PAINT[m.paint](c, **m.kw)
+        if c.thread is not None:
+            thread[k] = c.thread
         rgb, mask = r if isinstance(r, tuple) else (r, 0.)
         img[k, :3] = np.clip(rgb, 0, 1)
         img[k, 3] = np.clip(mask, 0, 1)
+    if thread.any():
+        img[..., :3] = emboss(img[..., :3], thread, g.id)
     # bleed colours into gutters
     hole = g.id < 0
     if hole.any() and not hole.all():
         ii = ndi.distance_transform_edt(hole, return_distances=False, return_indices=True)
         img = img[ii[0], ii[1]]
     return img, g
+
+
+def emboss(rgb, th, ids):
+    """gold thread stands on the cloth: a dark seat around it, a lit upper edge, a shaded lower one"""
+    soft = ndi.gaussian_filter(th, 1.5)
+    seat = np.clip(soft * 1.5, 0, 1) * (1 - th)
+    up = np.clip(th - np.roll(th, 1, 0), 0, 1) + .6 * np.clip(th - np.roll(th, 1, 1), 0, 1)
+    lo = np.clip(th - np.roll(th, -1, 0), 0, 1) + .6 * np.clip(th - np.roll(th, -1, 1), 0, 1)
+    out = rgb * (1 - .46 * seat)[..., None]
+    out = out * (1 - .34 * np.clip(lo, 0, 1) * th)[..., None]
+    out = out + (np.array([1., .97, .80]) - out) * (.50 * np.clip(up, 0, 1) * th)[..., None]
+    return np.where((ids >= 0)[..., None], out, rgb).astype(np.float32)
 
 
 def save_rgba(img, path):
@@ -293,6 +311,14 @@ def unwrap(m):
     return r
 
 
+def worth(m):
+    """how much of a part is ever seen: 1 open to the light .. .5 buried under other cloth"""
+    if m.ao is None or len(m.f) == 0:
+        return 1.
+    A = np.linalg.norm(np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]]), axis=1)
+    return float(.50 + .50 * smooth(.25, .75, (A * (m.ao[m.f].mean(1) > .30)).sum() / max(A.sum(), 1e-12)))
+
+
 def pack(parts, W, H, density, pad=4):
     """assign uv rects. density texels / metre. returns scale actually used"""
     rects = {}
@@ -316,6 +342,8 @@ def pack(parts, W, H, density, pad=4):
             else:
                 w, h = m.dim
             fixed = False
+            q = max(worth(parts[j]) for j in range(len(parts)) if (parts[j].share == m.share if m.share is not None else j == i))
+            w, h = w * q, h * q
         rects[key] = [(w, h, fixed), [i]]
     lo, hi, best = .1, 3.0, None
 
@@ -460,7 +488,8 @@ def gold(c, k=1.):
 def gild(rgb, c, g, mask=0.):
     """gold leaf printed on cloth"""
     g = np.clip(g, 0, 1)
-    col = np.array([.97, .82, .50]) * (.90 + .16 * vnoise(c.x * 420, c.y * 420, 5))[:, None]
+    c.thread = g if c.thread is None else np.maximum(c.thread, g)
+    col = np.array([.97, .82, .50]) * (.86 + .22 * vnoise(c.x * 420, c.y * 420, 5))[:, None]
     return lerp(rgb, col, (g * .96)[:, None]), np.maximum(g * .25, mask)
 
 

@@ -95,15 +95,18 @@ func _plants(what: String):
 
 func _terrain():
 	var h := FileAccess.get_file_as_bytes(dir + "/h513.bin").to_float32_array()
-	var rim := FileAccess.get_file_as_bytes(dir + "/r513.bin").to_float32_array()
+	var rim := FileAccess.get_file_as_bytes(dir + "/r513.bin").to_float32_array()          # metres inside the edge
 	var root := Node3D.new(); root.name = "Terrain"
 	const C := 64
 	for cz in 8: for cx in 8:
 		var v := PackedVector3Array(); var any := false
 		for z in C + 1: for x in C + 1:
-			var i := (cz * C + z) * N + cx * C + x
-			v.append(Vector3((cx * C + x) * G - 320.0, h[i], (cz * C + z) * G - 320.0))
+			var i := (cz * C + z) * N + cx * C + x; var p := Vector3((cx * C + x) * G - 320.0, h[i], (cz * C + z) * G - 320.0)
 			if rim[i] > 0.0: any = true
+			else:                          # what would stick out over the edge is pulled back to it
+				var r := Vector2(p.x, p.z).length(); var k := (r + rim[i]) / r; var fx := (p.x * k + 320.0) / G; var fz := (p.z * k + 320.0) / G; var ix := clampi(int(fx), 0, N - 2); var iz := clampi(int(fz), 0, N - 2); fx -= ix; fz -= iz; var q := iz * N + ix
+				p = Vector3(p.x * k, lerpf(lerpf(h[q], h[q + 1], fx), lerpf(h[q + N], h[q + N + 1], fx), fz), p.z * k)
+			v.append(p)
 		if not any: continue
 		# skirt ring: copies of the border, lowered
 		var ring := PackedInt32Array()
@@ -116,14 +119,16 @@ func _terrain():
 		var lods := {}; var base := PackedInt32Array()
 		var key := {1: 0.0, 2: 0.11, 4: 0.30, 8: 0.75}
 		for st: int in [1, 2, 4, 8]:
-			var f := PackedInt32Array()
+			var f := PackedInt32Array(); var kept := {}
 			for z in range(0, C, st): for x in range(0, C, st):
 				var a := z * (C + 1) + x; var b := a + st; var c := a + st * (C + 1); var d := c + st
 				var g := (cz * C + z) * N + cx * C + x
 				var r0 := maxf(maxf(rim[g], rim[g + st]), maxf(rim[g + st * N], rim[g + st * N + st]))
-				if r0 < 0.0: continue
-				f.append_array([a, b, d, a, d, c])
+				if r0 <= 0.0: continue
+				kept[Vector2i(x, z)] = true; f.append_array([a, b, d, a, d, c])
 			for i in range(0, ring.size(), st):
+				var o := i % C; var e: Vector2i = [Vector2i(o, 0), Vector2i(C - st, o), Vector2i(C - st - o, C - st), Vector2i(0, C - st - o)][i / C]
+				if not kept.has(e): continue
 				var j := (i + st) % ring.size()
 				f.append_array([ring[i], s0 + i, s0 + j, ring[i], s0 + j, ring[j]])
 			if st == 1: base = f

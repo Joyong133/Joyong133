@@ -38,5 +38,5 @@ for i in range(len(L)):
         g = i * 8 + k
         out[g // C * T:(g // C + 1) * T, g % C * T:(g % C + 1) * T] = np.concatenate([c, al], -1)
 Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{OUT}/far_trees.png')
-json.dump(dict(pal=pal, rows=rows), open(f'{OUT}/far.json', 'w'))
+json.dump(dict(pal=pal, rows=rows, names=[k[0].rsplit('_', 2)[0] for k in L]), open(f'{OUT}/far.json', 'w'))
 print('far trees', len(L), 'rows', rows)

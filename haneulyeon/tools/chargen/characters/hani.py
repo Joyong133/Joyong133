@@ -6,6 +6,7 @@ from garment import *
 from paint import painter, C, cloth, over, band, gold, shade_ao, edge_lines, lerp, smooth, strokes, gild, pat_flower, pat_star, pat_fret, pat_cloud, vnoise, aa, GOLD
 from face import iris
 from characters.common import pendant
+from embroidery import Sheet, blossom, leaf, bough, swallow
 
 JADE, JADE_D, RED, RED_D, CREAM, NAVY = '#6fb8a0', '#2f7a6d', '#cf4250', '#8f2340', '#fbf3e6', '#1d3440'
 
@@ -21,8 +22,17 @@ def hani_top(c):
     d = y - 1.078
     r = over(r, CREAM, band(d, -.02, .010))
     r = over(r, JADE_D, band(d, .010, .013))
-    m = np.zeros(len(x))
-    return r, m
+    # a spray of plum over the heart
+    sh = Sheet(-x, y)
+    bough(sh, [(.112, 1.318), (.098, 1.282), (.106, 1.236), (.082, 1.200), (.088, 1.168)], .0030, .0010, '#5d3b34')
+    bough(sh, [(.100, 1.262), (.074, 1.250), (.056, 1.232)], .0018, .0008, '#5d3b34')
+    for u, v, a, L in ((.110, 1.290, 35, .020), (.092, 1.222, 200, .019), (.090, 1.188, -20, .018)):
+        leaf(sh, u, v, a, L, .0055, '#2b6f62', '#9ed2a6')
+    for u, v, R, q in ((.098, 1.272, .0165, 10), (.060, 1.234, .0145, 40), (.102, 1.226, .0150, 70), (.086, 1.176, .0120, 20)):
+        blossom(sh, u, v, R, '#e8607a', '#ffe9ea', 5, q)
+    k = smooth(-.10, -.45, c.n[:, 2])
+    r = sh.on(r, k)
+    return gild(r, c, sh.g * k)
 
 
 @painter
@@ -32,7 +42,7 @@ def hani_collar(c):
     w = c.dim[0]
     r = over(r, CREAM, smooth(.0088, .0080, s))
     r = over(r, '#1f4f4a', band(s, .0080, .0092, .0003))
-    g = pat_flower(c.y, s - .0185, .017, .0050, 5, 0) * (s > .010)
+    g = pat_flower(c.y, s - .0185, .021, .0068, 5, 0) * (s > .010)
     ln = band(s, w - .0032, w - .0018, .0003)
     k = np.clip(g + ln, 0, 1)
     return gild(r, c, k)
@@ -47,10 +57,23 @@ def hani_sleeve(c):
     y = c.dim[1] - c.y
     r = lerp(r, r * C('#7fbfae'), smooth(.20, .0, y)[:, None] * .5)
     r = over(r, '#d9f3e4', pat_cloud(c.x, c.y, .062, lw=.0007) * .16 * smooth(.05, .06, y))
+    W = c.dim[0]
+    sh = Sheet(c.x, y)
+    for q in (0, .5):                                   # swallows over a plum bough, on both faces of the sleeve
+        X = W * q
+        bough(sh, [(X + W * .02, .050), (X + W * .12, .074), (X + W * .24, .070), (X + W * .36, .098), (X + W * .46, .094)], .0034, .0011, '#5d3b34')
+        bough(sh, [(X + W * .22, .072), (X + W * .27, .100), (X + W * .25, .126)], .0020, .0008, '#5d3b34')
+        for u, v, a, L in ((.10, .070, 100, .024), (.33, .090, -40, .022), (.41, .100, 70, .022), (.26, .112, 20, .018)):
+            leaf(sh, X + W * u, v, a, L, .0066, '#2b6f62', '#a9dcae')
+        for u, v, R, t in ((.15, .078, .0200, 0), (.30, .078, .0170, 30), (.25, .128, .0150, 50), (.38, .100, .0185, 15), (.06, .064, .0140, 60)):
+            blossom(sh, X + W * u, v, R, '#e8607a', '#fff0ee', 5, t)
+        swallow(sh, X + W * .13, .150, .044, 24)
+        swallow(sh, X + W * .37, .172, .036, 152, -1)
+    r = sh.on(r)
     r = over(r, CREAM, smooth(.046, .045, y))
     r = over(r, RED, band(y, .014, .036))
-    g = pat_fret(c.x, y - .0175, .015) * band(y, .0168, .0332) + band(y, .0445, .0465, .0004) + band(y, .0100, .0118, .0004)
-    g = np.clip(g, 0, 1)
+    g = pat_fret(c.x, y - .0165, .0175) * band(y, .0160, .0345) + band(y, .0445, .0468, .0004) + band(y, .0096, .0118, .0004)
+    g = np.where(y < .046, np.clip(g, 0, 1), sh.g)
     return gild(r, c, g)
 
 
@@ -61,8 +84,22 @@ def hani_skirt(c, n=26):
     ph = (c.s * n) % 1
     r = r * (1 - .16 * smooth(.80, .98, ph) * smooth(.05, .3, c.t))[:, None]
     r = over(r, '#ff9b8c', .16 * band(ph, .10, .30, .08))
-    g = band(y, .0065, .0085, .0004) + band(y, .0425, .0440, .0004) + pat_flower(c.x, y - .0255 + .017, .034, .0115, 5, 0) * band(y, .010, .041)
-    g = np.clip(g + pat_star(c.x, y - .060, .034, .0042, 4, 0, .3) * band(y, .05, .07), 0, 1)
+    # a wide border: gold blossoms between two rails, above it boughs of plum with swallows
+    W = c.dim[0]
+    sh = Sheet(c.x, y)
+    for i in range(6):
+        X, f = W * (i + .5) / 6, W / 6
+        bough(sh, [(X - f * .47, .064), (X - f * .22, .086), (X - f * .02, .076), (X + f * .20, .104), (X + f * .44, .094)], .0036, .0012, '#4d2430')
+        bough(sh, [(X - f * .06, .078), (X + f * .02, .112), (X - f * .06, .142)], .0022, .0009, '#4d2430')
+        for u, v, a, L in ((-.30, .080, 120, .024), (.12, .096, -30, .024), (.30, .102, 60, .025), (-.02, .118, 160, .020), (.40, .094, -60, .020)):
+            leaf(sh, X + f * u, v, a, L, .0070, '#2b6f62', '#a9dcae')
+        for u, v, R, t in ((-.22, .088, .0230, 0), (.06, .082, .0190, 30), (.22, .108, .0215, 15), (-.06, .146, .0165, 50), (-.40, .068, .0165, 10), (.42, .098, .0170, 40)):
+            blossom(sh, X + f * u, v, R, '#f08a94', '#fff4ec', 5, t)
+        swallow(sh, X + f * .20, .168 + .016 * (i % 2), .046, 28 if i % 2 else 150, 1 if i % 2 else -1, dark='#1d2f45')
+    r = sh.on(r)
+    r = over(r, RED_D, band(y, .0085, .0425) * .75)
+    g = band(y, .0062, .0086, .0004) + band(y, .0425, .0446, .0004) + pat_flower(c.x, y - .0255 + .019, .038, .0140, 5, 0) * band(y, .010, .041)
+    g = np.where(y < .046, np.clip(g, 0, 1), sh.g)
     return gild(r, c, g)
 
 
@@ -86,7 +123,7 @@ def hani_band(c):
 def hani_sash(c):
     r = cloth(c, '#264d57', folds=0, ao=.45, seed=4)
     d = np.minimum(c.y, c.dim[1] - c.y)
-    g = band(d, .0022, .0036, .0004) + pat_star(c.x, c.y - c.dim[1] / 2 + .013, .026, .0062, 8, 0) * (d > .006)
+    g = band(d, .0022, .0036, .0004) + pat_flower(c.x, c.y - c.dim[1] / 2 + .014, .028, .0088, 6, 0) * (d > .006)
     g = np.clip(g, 0, 1)
     return gild(r, c, g)
 
@@ -322,7 +359,7 @@ def make(out):
     ch.add(disc(pin + out_n * .003, out_n, .0085, 12, .004, 'jade_gem'), bone='Head')
 
     ir = iris(256, '#12343a', '#2f8f7c', '#a9e8a0', '#0b1c22', '#0d1a20', '#f6ffb8', seed=3)
-    ch.finish(out, ir, dict(root='#0f131c', mid='#16252f', tip='#2b6a68', shine='#6690a0', dark=np.array([.50, .52, .62])))
+    ch.finish(out, ir, dict(root='#0f131c', mid='#16252f', tip='#2b6a68', shine='#6690a0', dark=np.array([.50, .52, .62])), gloss='#8fe3d2')
 
 
 if __name__ == '__main__':

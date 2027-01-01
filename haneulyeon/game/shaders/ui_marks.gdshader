@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, blend_premul_alpha, shadows_disabled;
 // many atlas icons in one draw: INSTANCE_CUSTOM = cell x, cell y, disc strength, alpha; COLOR = tint
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec2 cells = vec2(8.0, 9.0);
+uniform vec2 cells = vec2(8.0, 12.0);
 uniform float alpha = 1.0;
 varying flat vec4 cu;
 varying flat vec4 col;

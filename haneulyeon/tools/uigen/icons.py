@@ -1,4 +1,4 @@
-"""Icon atlas for the interface: 8 x 8 cells, white with soft grey details (tinted in the engine).  python icons.py <out.png> <font.ttf>
+"""Icon atlas for the interface: 8 x 12 cells, white with soft grey details (tinted in the engine).  python icons.py <out.png> <font.ttf>
 Weapons, dragon, goblin club, kite, chest and lantern are silhouettes of the real game models."""
 import os
 import sys
@@ -623,6 +623,226 @@ def eye():
     return i.disc(0, 0, .38, .30).disc(0, 0, .17, .05).disc(-.13, -.13, .10)
 
 
+# ------------------------------------------------------------------ travel, pages, the later companions
+@icon
+def sail():                                             # the sky ship: hull and one battened sail
+    i = Ic().poly([(-.98, .36), (-.60, .48), (.55, .48), (.98, .26), (.80, .66), (.50, .84), (-.52, .84), (-.80, .66)])
+    i.poly([(-.60, .48), (.55, .48), (.98, .26), (.80, .66), (.74, .70), (-.76, .70)], .84)
+    i.poly([(.02, -.98), (.50, -.66), (.66, -.10), (.60, .34), (-.36, .34), (-.10, -.30)])
+    for a, b in (((.38, -.74), (-.02, -.62)), ((.56, -.44), (-.09, -.30)), ((.64, -.10), (-.22, .02))):
+        i.line([a, b], .05, .62)
+    return i.line([(-.02, -.98), (-.02, .40)], .07, .74, cap=False)
+
+
+@icon
+def isle():
+    t = np.linspace(-1, 1, 40)
+    i = Ic().poly(np.r_[np.c_[t * .96, .12 - .10 * np.sqrt(np.maximum(1 - t ** 2, 0))], [(.70, .34), (.52, .40), (.34, .70), (.12, .98), (-.06, .74), (-.30, .66), (-.46, .38), (-.74, .32)]], .78)
+    i.poly(np.r_[np.c_[t * .96, .12 - .12 * np.sqrt(np.maximum(1 - t ** 2, 0))], np.c_[t[::-1] * .96, .12 + .10 * np.sqrt(np.maximum(1 - t[::-1] ** 2, 0))]])
+    i.poly([(-.62, .04), (-.24, -.62), (-.02, -.30), (.10, .04)], .88).line([(.42, .06), (.42, -.40)], .09, .70)
+    return i.disc(.42, -.58, .30).disc(.24, -.42, .18, .92).disc(.62, -.42, .18, .92)
+
+
+@icon
+def close():
+    return Ic().line([(-.62, -.62), (.62, .62)], .20).line([(-.62, .62), (.62, -.62)], .20)
+
+
+reg('star', lambda: Ic().poly(star(4, .98, .30)).poly(star(4, .50, .15), .80))
+
+
+@icon
+def flower():
+    i = Ic()
+    for k in range(5):
+        a = np.radians(k * 72 - 90)
+        i.poly(np.c_[np.cos(a) * .52 + .43 * np.cos(np.linspace(0, 6.283, 60)), np.sin(a) * .52 + .43 * np.sin(np.linspace(0, 6.283, 60))], 1. if k % 2 else .90)
+    for k in range(5):
+        a = np.radians(k * 72 - 90)
+        i.line([(np.cos(a) * .22, np.sin(a) * .22), (np.cos(a) * .58, np.sin(a) * .58)], .06, .64, w1=.02)
+    return i.disc(0, 0, .19, .62)
+
+
+def crest(x, y, s, v=1.):
+    """a breaking wave"""
+    a = np.radians(np.linspace(200, 505, 70))
+    r = np.linspace(.62, .10, 70)
+    o = np.c_[np.cos(a) * r + .10, np.sin(a) * r - .16]
+    b = np.radians(np.linspace(505, 230, 70))
+    q = np.linspace(.03, .40, 70)
+    n = np.c_[np.cos(b) * q + .10, np.sin(b) * q - .13]
+    body = np.r_[[(-.98, .62)], [(-.80, .30), (-.62, .00)], o, n, [(-.02, .30), (.28, .52), (.98, .62)]]
+    return body * s + [x, y], v
+
+
+@icon
+def yeoul_skill():
+    p, v = crest(0, -.02, 1.02)
+    i = Ic().poly(p, v)
+    x = np.linspace(-.92, .92, 50)
+    return i.line(np.c_[x, .80 + .07 * np.sin(x * 8)], .13, .84).disc(.62, -.58, .10).disc(.82, -.30, .07, .9).disc(.44, -.82, .06, .9)
+
+
+@icon
+def yeoul_burst():                                      # the tail of a whale over the waves
+    t = np.linspace(0, 1, 30)[:, None]
+    bez = lambda a, b, c: (1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(b) + t ** 2 * np.array(c)
+    L = np.r_[bez((0, -.30), (-.34, -.98), (-.98, -.86)), bez((-.98, -.86), (-.70, -.26), (-.20, -.16)), bez((-.20, -.16), (-.14, .28), (-.34, .56))]
+    i = Ic().poly(np.r_[L, L[::-1] * [-1, 1]])
+    i.poly(np.r_[bez((0, -.30), (.34, -.98), (.98, -.86)), bez((.98, -.86), (.70, -.26), (.20, -.16)), bez((.20, -.16), (.14, .28), (.34, .56)), [(0, .56)]], .82)
+    x = np.linspace(-.95, .95, 60)
+    return i.line(np.c_[x, .60 + .08 * np.sin(x * 9)], .15).line(np.c_[x * .74, .86 + .06 * np.sin(x * 8 + 1)], .11, .82)
+
+
+@icon
+def jaksal():                                           # diver's harpoon
+    i = Ic().line([(-.92, .92), (.44, -.44)], .12, .86)
+    i.poly([(.96, -.96), (.78, -.32), (.62, -.46), (.50, -.34), (.34, -.50), (.46, -.62), (.32, -.78)])
+    i.poly([(.96, -.96), (.78, -.32), (.62, -.46), (.60, -.60)], .78)
+    return i.line([(.18, -.40), (.40, -.18)], .10, .66).line([(-.62, .40), (-.40, .62)], .09, .66)
+
+
+@icon
+def hojin_skill():                                      # three claws of a tiger
+    i = Ic()
+    for k, (x, v) in enumerate(((-.52, .86), (0, 1.), (.52, .86))):
+        t = np.linspace(0, 1, 40)
+        c = np.c_[x + .30 - .62 * t + .10 * np.sin(t * 3.14), -.92 + 1.84 * t]
+        w = .19 * np.sin(np.pi * np.clip(t, .001, .999) ** .75) ** .8
+        i.poly(np.r_[c + np.c_[w, w * .3], (c - np.c_[w, w * .3])[::-1]], v)
+    return i
+
+
+@icon
+def hojin_burst():                                      # face of the mountain lord
+    i = Ic().disc(-.60, -.60, .28).disc(.60, -.60, .28).disc(-.60, -.60, .15, .55).disc(.60, -.60, .15, .55)
+    t = np.linspace(0, 2 * np.pi, 120)
+    i.poly(np.c_[.90 * np.cos(t), .06 + .84 * np.sin(t)])
+    for x, y, L, w in ((0, -.74, .30, .10),):
+        i.line([(x, y), (x, y + L)], w, .30, w1=.05)
+    for y, w in ((-.60, .30), (-.42, .24), (-.25, .16)):
+        i.line([(-w, y), (w, y)], .09, .30)
+    for s in (-1, 1):
+        i.poly([(s * .18, .00), (s * .58, -.18), (s * .56, .10), (s * .30, .14)], .16)
+        i.line([(s * .88, .18), (s * .60, .24)], .09, .34, w1=.04).line([(s * .80, .44), (s * .56, .42)], .09, .34, w1=.04)
+        i.poly([(s * .08, .62), (s * .22, .62), (s * .15, .84)], .98)
+    i.poly([(-.17, .24), (.17, .24), (0, .42)], .20).line([(0, .40), (-.14, .56), (-.32, .54)], .07, .24).line([(0, .40), (.14, .56), (.32, .54)], .07, .24)
+    return i
+
+
+@icon
+def chong():                                            # matchlock of the tiger hunters
+    i = Ic().line([(-.30, .28), (.96, -.80)], .12, .84).line([(-.10, .20), (.70, -.48)], .15, 1.)
+    i.poly([(-.34, .12), (-.06, .34), (-.46, .70), (-.70, .96), (-.94, .72), (-.80, .46)])
+    i.poly([(-.34, .12), (-.20, .23), (-.80, .80), (-.94, .72), (-.80, .46)], .82)
+    return i.ring(-.08, .46, .15, .07, .72).line([(-.16, .02), (-.02, -.22), (.12, -.18)], .08, .66)
+
+
+@icon
+def dodam_skill():                                      # the old star tower
+    i = Ic().poly([(-.56, .90), (-.50, .30), (-.34, -.10), (-.30, -.42), (.30, -.42), (.34, -.10), (.50, .30), (.56, .90)])
+    i.poly([(.02, .90), (.02, -.42), (.30, -.42), (.34, -.10), (.50, .30), (.56, .90)], .84)
+    i.rrect(-.42, -.62, .42, -.42, .03).rrect(-.15, .02, .15, .30, .02, .34)
+    for y, w in ((.62, .54), (.34, .50), (.12, .42)):
+        i.line([(-w, y), (w, y)], .035, .62)
+    return i.poly(star(4, .30, .08, y=-.74)).poly(star(4, .17, .05, x=.72, y=-.52), .9).poly(star(4, .15, .05, x=-.70, y=-.34), .9)
+
+
+@icon
+def dodam_burst():                                      # golden crown with branches and curved beads
+    i = Ic().rrect(-.78, .40, .78, .72, .07)
+    for x, h in ((0, 1.36), (-.50, 1.16), (.50, 1.16)):
+        i.line([(x, .44), (x, .52 - h)], .12, 1.)
+        for k, y in enumerate((.18, -.14, -.46)):
+            if .52 - h < y - .10:
+                i.line([(x - .22, y - .16), (x - .20, y), (x + .20, y), (x + .22, y - .16)], .085, .92)
+        i.disc(x, .52 - h, .10)
+    for x in np.linspace(-.6, .6, 5):
+        i.disc(x, .56, .08, .56)
+    for s in (-1, 1):
+        i.line([(s * .74, .72), (s * .78, .96)], .08, .80).disc(s * .78, .94, .09, .9)
+    return i
+
+
+@icon
+def twin():                                             # a pair of straight ring pommel swords
+    i = Ic()
+    for s, v in ((1, .84), (-1, 1.)):
+        f = lambda x, y: (s * x, y)
+        i.poly([f(.92, -.94), f(.78, -.62), f(-.30, .46), f(-.44, .32), f(.62, -.76)], v)
+        i.line([f(-.50, .20), f(-.18, .52)], .11, .70).line([f(-.38, .40), f(-.68, .70)], .13, .80).ring(s * -.80, .82, .12, .08, v)
+    return i
+
+
+@icon
+def bari_skill():                                       # flower of breath with a drop of the spring
+    i = Ic().line([(.0, .98), (.05, .60), (.0, .26)], .10, .80, w1=.08).poly(leafp(.02, .78, .62, .14, -28), .84).poly(leafp(.02, .84, .56, .13, -152), .84)
+    for a, v in ((-90, 1.), (-140, .86), (-40, .86), (-168, .74), (-12, .74)):
+        i.poly(leafp(0, .30, .98 if a == -90 else .86, .24, a), v)
+    for a in (-116, -64):
+        i.poly(leafp(0, .30, .88, .19, a), .96)
+    return i.disc(0, .22, .15, .60)
+
+
+@icon
+def bari_burst():                                       # a ring of blossoms
+    i = Ic().ring(0, 0, .66, .07, .80)
+    for k in range(6):
+        a = np.radians(k * 60 - 90)
+        x, y = np.cos(a) * .66, np.sin(a) * .66
+        i.poly(round_star(5, .32, .19, a0=k * 31, x=x, y=y), 1. if k % 2 else .88).disc(x, y, .09, .60)
+    return i.poly(star(4, .36, .10)).poly(star(4, .17, .05, a0=-45), .84)
+
+
+@icon
+def fan():
+    i = Ic()
+    c = np.array([0, .74])
+    A = np.radians(np.linspace(-165, -15, 13))
+    for k in range(12):
+        a, b = A[k], A[k + 1]
+        i.poly([c + [np.cos(a) * .52, np.sin(a) * .52], c + [np.cos(a) * 1.62, np.sin(a) * 1.62 * .98], c + [np.cos(b) * 1.62, np.sin(b) * 1.62 * .98], c + [np.cos(b) * .52, np.sin(b) * .52]] * np.array([.62, 1.]), 1. if k % 2 else .80)
+    for k in range(0, 13, 2):
+        i.line([c, c + np.array([np.cos(A[k]) * .60 * .62, np.sin(A[k]) * .60])], .05, .66)
+    return i.disc(0, .74, .11, .9).line([(0, .80), (.10, .98)], .06, .7)
+
+
+@icon
+def gangrim_skill():                                    # lantern of the last road
+    i = Ic().line([(-.62, -.92), (.02, -.92), (.02, -.70)], .10, .84).poly([(-.42, -.52), (0, -.76), (.44, -.52)]).rrect(-.44, -.52, .48, .46, .16)
+    i.rrect(-.32, -.42, .36, .34, .10, .40).poly(flame(.34, .02, -.02))
+    i.poly([(-.34, .46), (.38, .46), (.24, .60), (-.20, .60)], .82)
+    return i.line([(.02, .60), (.02, .96)], .07, .8).line([(-.10, .66), (-.14, .90)], .05, .8).line([(.14, .66), (.18, .90)], .05, .8)
+
+
+@icon
+def gangrim_burst():                                    # black hat of the messenger, burning
+    i = Ic().poly(flame(.62, 0, -.42), .72).poly(flame(.34, .02, -.20), .94)
+    t = np.linspace(0, 2 * np.pi, 90)
+    i.poly(np.c_[.98 * np.cos(t), .46 + .22 * np.sin(t)]).poly([(-.34, .44), (-.27, -.14), (.27, -.14), (.34, .44)])
+    i.poly(np.c_[.35 * np.cos(t), .46 + .08 * np.sin(t)], .60).line([(-.34, .36), (.34, .36)], .10, .60, cap=False)
+    return i.line([(-.40, .62), (-.30, .90), (-.06, .98)], .05, .8).line([(.40, .62), (.30, .90), (.06, .98)], .05, .8)
+
+
+@icon
+def great():                                            # broad sword of the four tigers
+    i = Ic().poly([(.96, -.96), (.86, -.52), (-.12, .42), (-.42, .12), (.52, -.86)])
+    i.poly([(.96, -.96), (.86, -.52), (-.12, .42), (-.27, .27)], .80)
+    for k in range(4):
+        i.disc(.52 - k * .20, -.52 + k * .20, .045, .50)
+    return i.line([(-.62, .10), (-.10, .62)], .14, .70).line([(-.40, .40), (-.78, .78)], .15, .86).disc(-.82, .82, .15)
+
+
+@icon
+def cook():                                             # iron pot, steam
+    i = Ic().poly([(-.86, .06), (.86, .06), (.74, .60), (.44, .88), (-.44, .88), (-.74, .60)]).poly([(.10, .06), (.86, .06), (.74, .60), (.44, .88), (.14, .88)], .82)
+    i.rrect(-1, -.06, 1, .14, .08, .92).poly([(-.70, -.06), (-.40, -.26), (.40, -.26), (.70, -.06)], .84).disc(0, -.30, .10)
+    for x, a in ((-.34, .0), (.04, 1.), (.40, .4)):
+        y = np.linspace(-.44, -.96, 20)
+        i.line(np.c_[x + .07 * np.sin((y + a) * 11), y], .09, .9, w1=.04)
+    return i
+
+
 ORDER = ['wood', 'fire', 'earth', 'metal', 'water', 'sword', 'seed', 'coin',
          'hani_skill', 'danhwi_skill', 'mujin_skill', 'eunbyeol_skill', 'seolha_skill', 'food', 'kite', 'stamina',
          'dragon', 'danhwi_burst', 'mujin_burst', 'eunbyeol_burst', 'seolha_burst', 'chest', 'lantern', 'race',
@@ -631,11 +851,13 @@ ORDER = ['wood', 'fire', 'earth', 'metal', 'water', 'sword', 'seed', 'coin',
          's_l', 's_r', 'c_l', 'c_r', 'b_menu', 'key', 'mouse', 'lock',
          'map', 'scroll', 'party', 'bag', 'gear', 'book', 'save', 'door',
          'hwando', 'woldo', 'brush', 'mallet', 'gakgung', 'shield', 'heart', 'check',
-         'up', 'forge', 'eye']
+         'up', 'forge', 'eye', 'sail', 'isle', 'close', 'star', 'flower',
+         'yeoul_skill', 'yeoul_burst', 'jaksal', 'hojin_skill', 'hojin_burst', 'chong', 'dodam_skill', 'dodam_burst',
+         'twin', 'bari_skill', 'bari_burst', 'fan', 'gangrim_skill', 'gangrim_burst', 'great', 'cook']
 
 if __name__ == '__main__':
     from multiprocessing import Pool
-    R = 9
+    R = 12
     with Pool(4) as p:
         cells = p.map(_run := None or (lambda n: n), []) if False else [ICONS[n]().done() for n in ORDER]
     A = np.zeros((R * C, 8 * C, 4))

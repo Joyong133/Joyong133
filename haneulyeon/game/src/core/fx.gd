@@ -1,12 +1,21 @@
 extends Node3D
 ## Autoload "Fx": pooled spell effects, dust, numbers. Everything is a mesh plus one animated shader value, so a burst costs one draw call.
+## The shapes are painted (tools/uigen/fxart.py), a hand for every element: strokes of wind, tongues of flame, ink and gold, blades of light, splashes.
+
+const LOOK := [                 # deep, colour, core
+	[Color("0f5a46"), Color("3fd6a0"), Color("f2fff4")], [Color("8f1a10"), Color("ff7a2c"), Color("fff3c8")], [Color("141014"), Color("5b4a3a"), Color("ffd257")],
+	[Color("7b86b8"), Color("dfe6ff"), Color.WHITE], [Color("1a5a9c"), Color("5fc4f4"), Color("f4fdff")]]
+const GOLD := [Color("8a5a14"), Color("ffbe4a"), Color("fff3c8")]       # the light of the earth; its strokes are ink
+const USUAL := {tile = 2.0, hug = 0.0, fill = 0.0}
+const SPRAY := [2, 1, 0, 5, 4, 1]                                       # what flies about: leaves, sparks, blots, stars, drops
 
 var _pool := {}
-var _live: Array = []           # [node, mat, t, dur, grow from, grow to, follow, offset, spin]
+var _live: Array = []           # [node, mat, t, dur, grow from, grow to, follow, offset, spin, pool, rise, size]
 var _mesh := {}
 var _nums: Array[Label3D] = []
 var _nl: Array = []
 var _noise: Texture2D
+var _tex := {}                  # what every spell material needs to be given
 var _shell: MeshInstance3D
 var _loose: Array[Node] = []
 var _light_t := 0.0
@@ -15,11 +24,11 @@ var _light_c := Color.BLACK
 var _light_p := Vector4.ZERO
 
 func _ready() -> void:
-	_noise = load("res://assets/world/noise.png")
-	_mesh.arc = _arc(); _mesh.ring = _ring(); _mesh.pillar = _tube(1.0, 1.0, 24, 4); _mesh.cone = _tube(0.35, 1.0, 24, 6); _mesh.quad = QuadMesh.new(); _mesh.quad.size = Vector2(2, 2)
-	var pl := PlaneMesh.new(); pl.size = Vector2(2, 2); _mesh.plane = pl; var sp := SphereMesh.new(); sp.radial_segments = 24; sp.rings = 12; sp.radius = 1.0; sp.height = 2.0; _mesh.shell = sp
+	_noise = load("res://assets/world/noise.png"); _tex = {noise = _noise, shapes = load("res://assets/fx/fx_shapes.png"), circles = load("res://assets/fx/fx_circles.png"), spirits = load("res://assets/fx/fx_spirits.png")}
+	_mesh.arc = _arc(); _mesh.ring = _ring(); _mesh.cup = _tube(0.84, 1.10, 32, 5); _mesh.cone = _tube(0.35, 1.0, 24, 6); _mesh.disc = _disc(); _mesh.sheet = _sheet(); _mesh.quad = QuadMesh.new(); _mesh.quad.size = Vector2(2, 2)
+	var sp := SphereMesh.new(); sp.radial_segments = 24; sp.rings = 12; sp.radius = 1.0; sp.height = 2.0; _mesh.shell = sp
 	_mesh.beam = _beam(); _mesh.motes = _motes(26, 0.0); _mesh.up = _motes(26, 0.8); _mesh.flat = _motes(22, -1.0)
-	var f: Font = load("res://assets/fonts/Jua-Regular.ttf")
+	var f: Font = load("res://assets/fonts/IBMPlexSansKR-SemiBold.ttf")
 	for i in 18:
 		var l := Label3D.new(); l.font = f; l.font_size = 72; l.outline_size = 20; l.pixel_size = 0.0042; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.visible = false; l.render_priority = 50; l.outline_render_priority = 49; l.shaded = false; add_child(l); _nums.append(l)
 
@@ -29,7 +38,8 @@ func _process(dt: float) -> void:
 		var n: MeshInstance3D = e[0]
 		if e[2] >= 1.0 or (e[6] != null and not is_instance_valid(e[6])): n.visible = false; _pool[e[9]].append(n); _live.remove_at(i); continue
 		e[1].set_shader_parameter("t", e[2])
-		if e[4] != e[5]: n.scale = Vector3.ONE * lerpf(e[4], e[5], 1.0 - pow(1.0 - e[2], 2.2))
+		if e[4] != e[5]: n.scale = e[11] * lerpf(e[4], e[5], 1.0 - pow(1.0 - e[2], 2.2))
+		if e[10] != 0.0: n.position.y += e[10] * dt
 		if e[6]: n.global_position = e[6].global_position + e[7]
 		if e[8] != 0.0: n.rotate_y(e[8] * dt)
 	for i in range(_nl.size() - 1, -1, -1):
@@ -45,7 +55,7 @@ func _process(dt: float) -> void:
 func rehearse(h: Node3D, p: Vector3) -> void:
 	## one of everything and enough of the common ones: fills the pools and gets the shaders compiled
 	var c := Color("ffd98a")
-	for q in [["arc", 5, 0], ["ring", 8, 1], ["cone", 7, 2], ["quad", 7, 3], ["pillar", 2, 2], ["plane", 3, 5], ["shell", 2, 4], ["beam", 6, 6]]:
+	for q in [["arc", 5, 0], ["ring", 8, 1], ["cup", 7, 2], ["quad", 7, 3], ["cone", 2, 7], ["disc", 4, 5], ["shell", 2, 4], ["beam", 9, 6], ["sheet", 1, 8]]:
 		for i: int in q[1]: shape(q[2], q[0], Transform3D(Basis(), p), c, 0.4)
 	for q in [["motes", true, 12], ["motes", false, 6], ["up", true, 5], ["up", false, 5], ["flat", false, 6]]:
 		for i: int in q[2]: motes(p, c, i % 6, 0.4, 0.08, 1.0, 0.5, q[0], q[1])
@@ -70,25 +80,47 @@ func _take(kind: String, sh: String, mesh: String) -> Array:
 	var n: MeshInstance3D
 	if _pool[key].is_empty():
 		n = MeshInstance3D.new(); n.mesh = _mesh[mesh]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); m.render_priority = 10
-		if sh == "fx_add": m.set_shader_parameter("noise", _noise)
+		if sh == "fx_add": _give(m)
 		n.material_override = m; n.extra_cull_margin = 3.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	else: n = _pool[key].pop_back()
 	n.visible = true; n.transform = Transform3D.IDENTITY
 	return [n, n.material_override, key]
 
-func shape(kind: int, mesh: String, xf: Transform3D, c: Color, dur: float, s0 := 1.0, s1 := 1.0, gain := 1.0, follow: Node3D = null, spin := 0.0) -> MeshInstance3D:
+func _give(m: ShaderMaterial) -> void:
+	for k: String in _tex: m.set_shader_parameter(k, _tex[k])
+
+func ground(h: Texture2D) -> void:
+	## the height map of the land, so that seals and shock waves lie on the slope
+	_tex.t_h = h
+	for l: Array in _pool.values(): for n: MeshInstance3D in l: n.material_override.set_shader_parameter("t_h", h)
+	for e: Array in _live: e[1].set_shader_parameter("t_h", h)
+
+func _on(p: Vector3) -> float: return 1.0 if G.world and absf(G.world.height(p.x, p.z) - p.y) < 0.7 else 0.0
+
+func style_of(c: Color) -> int:
+	for i in 5: if c.is_equal_approx(G.ELEM[i].col): return i
+	return 5
+
+func paint(m: ShaderMaterial, kind: int, c: Color, style := -1) -> void:
+	## colours and hand of a material. An element's own colour brings its palette, any other colour makes its own
+	var own := style_of(c); if style < 0: style = own
+	var l: Array = LOOK[own] if own < 5 else [Color(c.darkened(0.55), 1.0), c, c.lerp(Color.WHITE, 0.8)]
+	var light_ := kind in [3, 4, 5, 7]; if own == 2 and light_: l = GOLD
+	m.set_shader_parameter("kind", kind); m.set_shader_parameter("style", style); m.set_shader_parameter("deep", l[0]); m.set_shader_parameter("col", l[1]); m.set_shader_parameter("core", l[2]); m.set_shader_parameter("solid", 1.0 if own == 2 and not light_ else 0.0)
+
+func shape(kind: int, mesh: String, xf: Transform3D, c: Color, dur: float, s0 := 1.0, s1 := 1.0, gain := 1.0, follow: Node3D = null, spin := 0.0, style := -1, more := {}) -> MeshInstance3D:
 	var g := _take("s", "fx_add", mesh); var n: MeshInstance3D = g[0]; var m: ShaderMaterial = g[1]
-	n.global_transform = xf; if s0 != s1: n.scale = Vector3.ONE * s0
-	elif s0 != 1.0: n.scale = Vector3.ONE * s0
-	m.set_shader_parameter("kind", kind); m.set_shader_parameter("col", c); m.set_shader_parameter("core", c.lerp(Color.WHITE, 0.75)); m.set_shader_parameter("t", 0.0); m.set_shader_parameter("gain", gain); m.set_shader_parameter("seed", randf())
-	_live.append([n, m, 0.0, dur, s0, s1, follow, xf.origin - follow.global_position if follow else Vector3.ZERO, spin, g[2]])
+	n.global_transform = xf; var size := n.scale; n.scale = size * s0
+	paint(m, kind, c, style); m.set_shader_parameter("t", 0.0); m.set_shader_parameter("gain", gain); m.set_shader_parameter("seed", randf())
+	for k: String in USUAL: m.set_shader_parameter(k, more.get(k, USUAL[k]))
+	_live.append([n, m, 0.0, dur, s0, s1, follow, xf.origin - follow.global_position if follow else Vector3.ZERO, spin, g[2], more.get("rise", 0.0), size])
 	return n
 
 func motes(p: Vector3, c: Color, shape_ := 0, dur := 0.6, size := 0.08, reach := 1.4, fall := 0.6, mesh := "motes", add := true, swirl := 0.0, gain := 1.0) -> void:
 	var g := _take("m", "motes_add" if add else "motes_mix", mesh); var m: ShaderMaterial = g[1]; g[0].position = p; g[0].rotation.y = randf() * TAU
 	for k in {shape = shape_, size = size, reach = reach, fall = fall, col = c, swirl = swirl, gain = gain, t = 0.0}: m.set_shader_parameter(k, {shape = shape_, size = size, reach = reach, fall = fall, col = c, swirl = swirl, gain = gain, t = 0.0}[k])
 	m.set_shader_parameter("core", c.lerp(Color.WHITE, 0.7 if add else 0.25))
-	_live.append([g[0], m, 0.0, dur, 1.0, 1.0, null, Vector3.ZERO, 0.0, g[2]])
+	_live.append([g[0], m, 0.0, dur, 1.0, 1.0, null, Vector3.ZERO, 0.0, g[2], 0.0, Vector3.ONE])
 
 # ------------------------------------------------------------------ recipes
 func slash(h: Node3D, tilt: float, sweep: float, size: float, c: Color) -> void:
@@ -103,14 +135,36 @@ func slash(h: Node3D, tilt: float, sweep: float, size: float, c: Color) -> void:
 func hit(p: Vector3, c: Color, big := false) -> void:
 	shape(3, "quad", Transform3D(Basis(), p), c, 0.20 if not big else 0.30, 0.35, 0.75 if not big else 1.5, 1.2)
 	motes(p, c, 1, 0.35 if not big else 0.55, 0.045 if not big else 0.07, 1.0 if not big else 2.0, 0.5)
+	var a := randf_range(-0.9, 0.9); var side: Vector3 = G.rig.cam.global_basis.x if G.rig else Vector3.RIGHT; var d := (side * cos(a) + Vector3.UP * sin(a)).normalized(); var L := 1.5 if not big else 2.8     # the cut itself
+	shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT) * Basis.from_scale(Vector3(0.34, 0.34, L)), p - d * L * 0.5), c, 0.18, 1.0, 1.0, 1.5)
 	if big: light(p, c, 7.0)
 
-func ring(p: Vector3, c: Color, r: float, dur := 0.5) -> void:
-	shape(1, "ring", Transform3D(Basis(), p + Vector3(0, 0.08, 0)), c, dur, r * 0.25, r, clampf(1.45 - r * 0.07, 0.75, 1.25))
+func ring(p: Vector3, c: Color, r: float, dur := 0.5, style := -1) -> void:
+	## a wave that runs over the ground
+	shape(1, "ring", Transform3D(Basis(), p + Vector3(0, 0.08, 0)), c, dur, r * 0.25, r, clampf(1.45 - r * 0.07, 0.75, 1.25), null, 0.0, style, {tile = 4.0, hug = _on(p)})
 
-func blast(p: Vector3, c: Color, r: float) -> void:
-	ring(p, c, r); shape(2, "cone", Transform3D(Basis.from_scale(Vector3(r * 0.55, r * 0.75, r * 0.55)), p), c, 0.55, 1.0, 1.0, 1.1)
-	motes(p + Vector3(0, 0.3, 0), c, 1, 0.7, 0.09, r * 0.9, 1.0, "up"); light(p + Vector3(0, 1, 0), c, r * 2.0, 0.5)
+func crown(p: Vector3, c: Color, r: float, h: float, dur := 0.7, style := -1, gain := 1.1) -> void:
+	## flames, splashes, blades or peaks that shoot up in a circle
+	shape(2, "cup", Transform3D(Basis.from_scale(Vector3(r, h, r)), p - Vector3(0, 0.05, 0)), c, dur, 0.72, 1.0, gain, null, 0.0, style, {tile = maxf(roundf(TAU * r / (h * 2.0)), 1.0), hug = _on(p)})
+
+func spray(p: Vector3, c: Color, r: float, style := -1) -> void:
+	if style < 0: style = style_of(c)
+	motes(p + Vector3(0, 0.3, 0), Color("a6e07c") if style == 0 else Color("2a2226") if style == 2 else c, SPRAY[style], 0.8, [0.085, 0.09, 0.10, 0.12, 0.09, 0.09][style], r * 0.9, -0.4 if style == 1 else 1.0, "up", not style in [0, 2])
+
+func blast(p: Vector3, c: Color, r: float, style := -1) -> void:
+	ring(p, c, r, 0.55, style); crown(p, c, r * 0.46, r * 0.40, 0.75, style)
+	if r > 3.0: crown(p, c, r * 0.24, r * 0.62, 0.95, style)
+	spray(p, c, r, style); light(p + Vector3(0, 1, 0), c, r * 2.0, 0.5)
+
+func spirit(i: int, p: Vector3, r: float, dur: float, up := false, rise := 0.0, s0 := 1.0) -> void:
+	## the guardian of an element: lying on the ground or standing and turned to the viewer
+	var b := Basis()
+	if up: var d: Vector3 = G.rig.head() - p; d.y = 0.0; b = Basis.looking_at(-d.normalized() if d.length() > 0.1 else Vector3.FORWARD, Vector3.UP)
+	shape(8, "sheet" if up else "disc", Transform3D(b * Basis.from_scale(Vector3.ONE * r), p), G.ELEM[i].col, dur, s0, 1.0, 1.0, null, 0.0, i, {hug = 0.0 if up else _on(p), rise = rise})
+
+func warn(p: Vector3, r: float, dur: float, c := Color("ff4a30")) -> void:
+	## here it will strike: the seal fills until the blow falls
+	shape(5, "disc", Transform3D(Basis.from_scale(Vector3(r, 1, r)), p + Vector3(0, 0.12, 0)), c, dur, 1.0, 1.0, 1.2, null, 0.0, 5, {hug = _on(p), fill = 1.0})
 
 func dust(p: Vector3, k: float) -> void:
 	motes(p + Vector3(0, 0.08, 0), Color(0.86, 0.80, 0.68, 0.75), 3, 0.5 + 0.2 * k, 0.22 * k, 0.75 * k, -0.12, "flat", false)
@@ -118,41 +172,45 @@ func dust(p: Vector3, k: float) -> void:
 func splash(p: Vector3, k: float) -> void:
 	motes(p, Color(0.80, 0.95, 1.0, 0.9), 4, 0.55, 0.07 * k, 1.1 * k, 1.5 * k, "up", false); ripple(p + Vector3(0, 0.03, 0), k)
 
-func ripple(p: Vector3, k := 1.0) -> void:
-	shape(1, "ring", Transform3D(Basis(), p), Color(0.8, 0.95, 1.0), 0.9, 0.2 * k, 1.25 * k, 0.6)
+func ripple(p: Vector3, k := 1.0, land := false) -> void:
+	shape(1, "ring", Transform3D(Basis(), p), Color(0.8, 0.95, 1.0), 0.9, 0.2 * k, 1.25 * k, 0.6, null, 0.0, 4, {tile = 4.0, hug = 1.0 if land else 0.0})
 
 func dash(h: Node3D, c: Color) -> void:
 	dust(h.global_position, 0.9); motes(h.global_position + Vector3(0, 0.9, 0), c, 1, 0.35, 0.05, 1.3, 0.0)
 
 func swap(p: Vector3, c: Color) -> void:
-	shape(2, "pillar", Transform3D(Basis.from_scale(Vector3(0.7, 2.2, 0.7)), p), c, 0.5, 1.0, 1.0, 1.0); ring(p, c, 1.5, 0.4); motes(p + Vector3(0, 0.9, 0), c, 5, 0.7, 0.08, 1.3, -0.3)
+	crown(p, c, 0.95, 1.7, 0.6); ring(p, c, 1.7, 0.45); spray(p + Vector3(0, 0.6, 0), c, 1.4)
 
 func glint(h: Node3D, c: Color) -> void:
 	shape(3, "quad", Transform3D(Basis(), h.global_position + Vector3(0, 1.25, 0)), c, 0.35, 0.3, 1.3, 1.4)
 
 func heal(h: Node3D) -> void:
-	motes(h.global_position + Vector3(0, 0.3, 0), Color("8dffb0"), 5, 1.1, 0.08, 1.0, -1.1, "motes", true, 2.0); ring(h.global_position, Color("8dffb0"), 1.3)
+	motes(h.global_position + Vector3(0, 0.3, 0), Color("8dffb0"), 5, 1.1, 0.08, 1.0, -1.1, "motes", true, 2.0); rune(h.global_position, Color("8dffb0"), 1.4, 1.1, 0)
 
 func leaves(p: Vector3, c: Color, r := 2.0, n := 1) -> void:
 	for i in n: motes(p, c, 2, 1.0 + 0.3 * i, 0.075, r, 0.4, "motes", false, 2.5)
 
-func rune(p: Vector3, c: Color, r: float, dur: float) -> void:
-	shape(5, "plane", Transform3D(Basis.from_scale(Vector3(r, 1, r)), p + Vector3(0, 0.12, 0)), c, dur, 1.0, 1.0, 1.2)
+func rune(p: Vector3, c: Color, r: float, dur: float, style := -1) -> void:
+	shape(5, "disc", Transform3D(Basis.from_scale(Vector3(r, 1, r)), p + Vector3(0, 0.12, 0)), c, dur, 1.0, 1.0, 1.2, null, 0.0, style, {hug = _on(p)})
 
 func whirl(p: Vector3, c: Color, r: float, h: float, dur: float) -> void:
-	shape(7, "cone", Transform3D(Basis.from_scale(Vector3(r, h, r)), p), c, dur, 1.0, 1.0, 0.9, null, 3.0)
+	shape(7, "cone", Transform3D(Basis.from_scale(Vector3(r, h, r)), p), c, dur, 1.0, 1.0, 1.0, null, 3.0)
 
 func shield(h: Node3D, on: bool) -> void:
 	if not is_instance_valid(_shell):
-		_shell = MeshInstance3D.new(); _shell.mesh = _mesh.shell; var m := ShaderMaterial.new(); m.shader = load("res://shaders/fx_add.gdshader"); m.set_shader_parameter("noise", _noise); m.set_shader_parameter("kind", 4); m.set_shader_parameter("t", 0.5)
-		m.set_shader_parameter("col", Color("ffd98a")); m.set_shader_parameter("core", Color("fff6e0")); _shell.material_override = m; _shell.scale = Vector3(0.75, 1.05, 0.75); _shell.position.y = 0.92; h.add_child(_shell)
+		_shell = _keep(4, "shell", Color("ffd98a"), 0.5, 1.0); _shell.scale = Vector3(0.75, 1.05, 0.75); _shell.position.y = 0.92; h.add_child(_shell)
 	if _shell.visible != on and not on: motes(h.global_position + Vector3(0, 1, 0), Color("ffd98a"), 1, 0.4, 0.06, 1.2, 0.5)
 	_shell.visible = on
 
+func mat(kind: int, c: Color, t: float, gain := 1.0, style := -1, more := {}) -> ShaderMaterial:
+	## the same light for something that stays: shots, flames under a mask, seals on chests
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/fx_add.gdshader"); m.render_priority = 9; _give(m); paint(m, kind, c, style)
+	m.set_shader_parameter("t", t); m.set_shader_parameter("gain", gain)
+	for k: String in more: m.set_shader_parameter(k, more[k])
+	return m
+
 func _keep(kind: int, mesh: String, c: Color, t: float, gain: float) -> MeshInstance3D:
-	var n := MeshInstance3D.new(); n.mesh = _mesh[mesh]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/fx_add.gdshader"); m.render_priority = 9; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 1.0
-	for k in {noise = _noise, kind = kind, t = t, gain = gain, col = c, core = c.lerp(Color.WHITE, 0.75), seed = 0.0}: m.set_shader_parameter(k, {noise = _noise, kind = kind, t = t, gain = gain, col = c, core = c.lerp(Color.WHITE, 0.75), seed = 0.0}[k])
-	n.material_override = m; return n
+	var n := MeshInstance3D.new(); n.mesh = _mesh[mesh]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 1.0; n.material_override = mat(kind, c, t, gain); return n
 
 func glow(size: float, c: Color, gain := 0.9) -> MeshInstance3D:
 	## a star of light that stays; the caller adds it to the tree
@@ -170,7 +228,8 @@ func number(p: Vector3, v: float, c: Color, k := 1.0, txt := "") -> void:
 	l.global_position = p + Vector3(randf_range(-0.25, 0.25), randf_range(0.0, 0.25), randf_range(-0.25, 0.25)); _nl.append([l, 0.0, Vector3(randf_range(-0.35, 0.35), 1.7, 0), k])
 
 func moon(p: Vector3, c: Color) -> void:
-	shape(4, "shell", Transform3D(Basis(), p + Vector3(0, 0.8, 0)), c, 0.8, 1.0, 5.5, 0.7); shape(3, "quad", Transform3D(Basis(), p + Vector3(0, 1.5, 0)), c, 0.6, 1.5, 6.0, 0.7)
+	## the full moon with its rabbit rises behind the blow
+	spirit(3, p + Vector3(0, 3.1, 0), 3.4, 1.9, true, 0.5, 0.45); shape(4, "shell", Transform3D(Basis(), p + Vector3(0, 0.8, 0)), c, 0.7, 1.0, 5.5, 0.5)
 	for i in 3: motes(p + Vector3(0, 0.6 + i, 0), Color("fff3c4"), 5, 1.2 + 0.2 * i, 0.13, 4.5, 0.6)
 
 func dragon(p: Vector3, c: Color, r := 3.2, h := 7.0, dur := 2.6) -> void:
@@ -183,7 +242,7 @@ func dragon(p: Vector3, c: Color, r := 3.2, h := 7.0, dur := 2.6) -> void:
 	for k in {noise = 0, col = 0}: mt.set_shader_parameter(k, _noise if k == "noise" else c)
 	mt.set_shader_parameter("radius", r); mt.set_shader_parameter("height", h); mt.set_shader_parameter("girth", 0.36); m.material_override = mt; root.add_child(m)
 	var hd: Node3D = load("res://assets/chars/imugi_head.glb").instantiate(); root.add_child(hd); var an: Node3D = load("res://assets/chars/antlers.glb").instantiate(); hd.add_child(an)
-	var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/fx_add.gdshader"); hm.set_shader_parameter("noise", _noise); hm.set_shader_parameter("kind", 4); hm.set_shader_parameter("t", 0.5); hm.set_shader_parameter("col", c); hm.set_shader_parameter("core", Color.WHITE); hm.set_shader_parameter("gain", 1.6)
+	var hm := mat(4, c, 0.5, 1.6)
 	for x: MeshInstance3D in hd.find_children("*", "MeshInstance3D", true, false): x.material_override = hm
 	hd.scale = Vector3.ONE * 1.25
 	var at := func(u: float) -> Vector3:
@@ -209,13 +268,21 @@ func _strip(cols: int, rows: int, at: Callable) -> ArrayMesh:
 		var i := r * (cols + 1) + c; f.append_array([i, i + 1, i + cols + 2, i, i + cols + 2, i + cols + 1])
 	return _commit(v, n, u, f)
 
-func _arc() -> ArrayMesh:       # forward is -Z; sweeps from right to left; crescent
+func _arc() -> ArrayMesh:       # forward is -Z; sweeps from right to left; a crescent whose inner edge hangs lower, so that it shows its face to someone behind the fighter
 	return _strip(28, 3, func(x: float, y: float) -> Vector3:
 		var a := deg_to_rad(lerpf(-105, 105, x)); var w := 0.52 * pow(sin(PI * clampf(x, 0.02, 0.98)), 0.6); var r := 1.0 - w * (1.0 - y)
-		return Vector3(-sin(a) * r, 0.05 * sin(PI * x), -cos(a) * r * 0.95))
+		return Vector3(-sin(a) * r, 0.05 * sin(PI * x) - 0.55 * w * (1.0 - y), -cos(a) * r * 0.95))
+
+func _disc() -> ArrayMesh:      # flat, seen from above; uv.y 0 lies towards -Z
+	var m := _strip(32, 5, func(x: float, y: float) -> Vector3: return Vector3(cos(x * TAU) * y, 0.0, sin(x * TAU) * y)); var a := m.surface_get_arrays(0)
+	for i in a[Mesh.ARRAY_VERTEX].size(): var v: Vector3 = a[Mesh.ARRAY_VERTEX][i]; a[Mesh.ARRAY_TEX_UV][i] = Vector2(v.x, v.z) * 0.5 + Vector2(0.5, 0.5)
+	return _commit(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_INDEX])
+
+func _sheet() -> ArrayMesh:     # upright, faces +Z
+	return _strip(16, 4, func(x: float, y: float) -> Vector3: return Vector3(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0))
 
 func _ring() -> ArrayMesh:
-	return _strip(48, 2, func(x: float, y: float) -> Vector3: var r: float = lerpf(0.55, 1.0, y); return Vector3(cos(x * TAU) * r, 0.0, sin(x * TAU) * r))
+	return _strip(48, 3, func(x: float, y: float) -> Vector3: var r: float = lerpf(0.55, 1.0, y); return Vector3(cos(x * TAU) * r, 0.0, sin(x * TAU) * r))
 
 func _tube(r0: float, r1: float, s: int, rows: int) -> ArrayMesh:   # uv.y 1 at the bottom
 	return _strip(s, rows, func(x: float, y: float) -> Vector3: var r: float = lerpf(r1, r0, pow(y, 0.8)); return Vector3(cos(x * TAU) * r, 1.0 - y, sin(x * TAU) * r))

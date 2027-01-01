@@ -295,8 +295,19 @@ class Hair:
             p.W = self.rig.pad(p.W)
         return concat(self.parts)
 
+    def ring(self, lat=36., wide=9.):
+        """where each vertex lies against the band of light around the head: (1 + offset of its lock, -1..1 across the band)"""
+        out = []
+        rnd = np.random.RandomState(5)
+        for p in self.parts:
+            d = p.v - self.h.c
+            L = np.linalg.norm(d, axis=1)
+            la = np.degrees(np.arcsin(np.clip(d[:, 1] / np.maximum(L, 1e-6), -1, 1)))
+            out.append(np.stack([np.where(L < 1.45 * self.h.r.mean(), 1 + rnd.rand(), 0.), (la - lat) / wide], 1))
+        return np.vstack(out)
 
-def hair_texture(W, H, root, mid, tip, shine, dark, columns=4, mid_at=.45, tip_at=.95, inner=None, seed=3, band_at=.27, band_w=.075, strands=1.):
+
+def hair_texture(W, H, root, mid, tip, shine, dark, columns=4, mid_at=.45, tip_at=.95, inner=None, seed=3, band_at=.27, band_w=.075, strands=1., band=.34):
     """RGBA; s across `columns` lock strips, t root->tip. alpha = material mask (0.5 = hair)"""
     from paint import C, vnoise, fbm, ridge
     X, Y = np.meshgrid((np.arange(W) + .5) / W, (np.arange(H) + .5) / H)
@@ -319,6 +330,6 @@ def hair_texture(W, H, root, mid, tip, shine, dark, columns=4, mid_at=.45, tip_a
     jag = band_at + .05 * (vnoise(q * 9, 0 * Y + 1, seed + 6) - .5) + .035 * (vnoise(q * 27, 0 * Y + 4, seed + 7) - .5)
     d = np.abs(Y - jag) / (band_w * (.55 + .8 * vnoise(q * 15, 0 * Y + 9, seed + 8)))
     b = smooth(1, .55, d) * smooth(.02, .2, u) * smooth(.98, .8, u)
-    g = lerp(g, shine, (b * .62)[..., None])
+    g = lerp(g, shine, (b * band)[..., None])
     out = np.dstack([g, np.full((H, W), .5)])
     return np.clip(out, 0, 1).astype(np.float32)

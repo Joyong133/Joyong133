@@ -121,7 +121,7 @@ class Char:
             if m.tucked is not None:           # no deep shade under the sleeves: a corner that shows must look like cloth
                 m.ao = m.ao + np.clip(.9 - m.ao, 0, 1) * m.tucked(m.v)
 
-    def finish(self, out, iris_img, hair_cols, atlas=2048, density=1150, hair_size=(512, 1024), skin_fn=None, sex_face=None):
+    def finish(self, out, iris_img, hair_cols, atlas=2048, density=1150, hair_size=(512, 1024), skin_fn=None, sex_face=None, ring=(30., 7.5), gloss=None):
         rig = self.rig
         os.makedirs(out, exist_ok=True)
         fc = Face(self.base, self.cfg.get('face', {}))
@@ -131,6 +131,8 @@ class Char:
         ns = len(fc.skin_v)
         self.facev = (face['v'], face['f'][(face['f'] < ns).all(1)])
         hair = self.hair.merged() if self.hair.parts else None
+        if hair is not None:
+            hair.uv2 = self.hair.ring(*ring)
         for m in self.parts:
             m.W = weld_w(m.v, rig.pad(m.W))
         allm = self.parts + ([hair] if hair is not None else [])
@@ -162,7 +164,7 @@ class Char:
             p.push = np.minimum(leg + p.push, 1)
         body.push = np.concatenate([p.push for p in parts])
         self.write(f'{out}/{self.name}.glb', body, hair, face)
-        json.dump(dict(name=self.name, springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
+        json.dump(dict(name=self.name, shine=gloss or hair_cols['shine'], springs=rig.springs), open(f'{out}/{self.name}.json', 'w'), indent=0)
         tri = [len(body.f), len(hair.f) if hair is not None else 0, len(face['f'])]
         print(f'{self.name}: tris body/hair/face {tri} = {sum(tri)}, bones {len(rig.names)}, atlas scale {k:.2f}, {time.time() - self.t0:.1f}s')
 
@@ -190,7 +192,7 @@ class Char:
 
         def put(name, d, morphs=None):
             jo, we = jw(d['W'])
-            m = dict(v=d['v'], n=d['n'], uv=d['uv'], f=d['f'], c=d['c'], j=jo, w=we)
+            m = dict(v=d['v'], n=d['n'], uv=d['uv'], uv2=d.get('uv2'), f=d['f'], c=d['c'], j=jo, w=we)
             if morphs:
                 m['morphs'] = {k: (dv, np.zeros_like(dv)) for k, dv in morphs.items()}
             me = w.mesh(name, [w.primitive(m, w.material(name))], morphs.keys() if morphs else None)
@@ -198,7 +200,7 @@ class Char:
         col = lambda m: np.stack([m.ao, np.clip(m.outline, 0, 1), m.push if m.push is not None else np.zeros(len(m.v)), m.outline > -.5], 1)
         put('Body', dict(v=body.v, n=body.n, uv=body.uv, f=body.f, W=body.W, c=col(body)))
         if hair is not None:
-            put('Hair', dict(v=hair.v, n=hair.n, uv=hair.st, f=hair.f, W=hair.W, c=col(hair)))
+            put('Hair', dict(v=hair.v, n=hair.n, uv=hair.st, uv2=hair.uv2, f=hair.f, W=hair.W, c=col(hair)))
         put('Face', face, face['morph'])
         root = w.node(name=self.name, children=[idx[0]] + nodes)
         w.j['scenes'][0]['nodes'] = [root]

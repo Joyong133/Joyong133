@@ -1,4 +1,4 @@
-"""Import settings for the pictures of a folder: compressed on the graphics chip, with mipmaps.  python imports.py <folder in game/assets>"""
+"""Import settings for the pictures of a folder: compressed on the graphics chip, with mipmaps.  python imports.py <folder in game/assets>   (world, chars, fx, lands/l1 ..)"""
 import json
 import os
 import re
@@ -21,7 +21,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=ALPHA
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
@@ -31,14 +31,16 @@ detect_3d/compress_to=0
 '''
 d = sys.argv[1]
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'assets')
-ARR = {'world_tex.png': (1, 32), 'leaf_cards.png': (1, 12)}
+# colours may only be pulled over a transparent rim where alpha really is transparency; elsewhere it carries data
+SEE = ('clouds.png',)
+ARR = {'world_tex.png': (1, 32), 'leaf_cards.png': (1, 12), 'fx_shapes.png': (1, 12), 'fx_circles.png': (1, 6), 'fx_spirits.png': (1, 5)}
 if os.path.exists(f'{G}/{d}/far.json'):
     ARR['far_trees.png'] = (16, json.load(open(f'{G}/{d}/far.json'))['rows'])
 for f in sorted(os.listdir(f'{G}/{d}')):
     if not f.endswith('.png'):
         continue
     p = f'{G}/{d}/{f}.import'
-    par = ONE + ('compress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nslices/horizontal=%d\nslices/vertical=%d\n' % ARR[f] if f in ARR else REST)
+    par = ONE + ('compress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nslices/horizontal=%d\nslices/vertical=%d\n' % ARR[f] if f in ARR else REST.replace('ALPHA', 'true' if f.endswith('_face.png') or f in SEE else 'false'))
     old = open(p).read() if os.path.exists(p) else ''
     if old.endswith('[params]\n\n' + par):
         continue

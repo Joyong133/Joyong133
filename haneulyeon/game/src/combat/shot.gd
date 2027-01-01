@@ -27,12 +27,10 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 	var c: Color = G.ELEM[s.el].col if s.el >= 0 else Color.WHITE
 	match o.get("look", ""):
 		"arrow":
-			var a := CharModel.weapon("arrow"); a.rotation.x = -PI / 2; s.add_child(a); s._glow(c, 0.30)
+			var a := CharModel.weapon("arrow"); a.rotation.x = -PI / 2; s.add_child(a); s._glow(c, 0.30); s._tail(c, 1.7, 1.0)
 		"wave":
-			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx_add.gdshader")
-			mt.set_shader_parameter("noise", Fx._noise); mt.set_shader_parameter("kind", 0); mt.set_shader_parameter("col", c); mt.set_shader_parameter("core", c.lerp(Color.WHITE, 0.7)); mt.set_shader_parameter("t", 0.62); mt.set_shader_parameter("gain", 1.8)
-			m.material_override = mt; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
-		"fire": s._glow(c, 0.55); s._glow(Color.WHITE, 0.25)
+			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; m.material_override = Fx.mat(0, c, 0.42, 1.4); m.extra_cull_margin = 1.0; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
+		"fire": s._glow(c, 0.60); s._glow(Color.WHITE, 0.25); s._tail(c, 1.5, 2.6)
 		"rock":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
 			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
@@ -40,8 +38,10 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 	return s
 
 func _glow(c: Color, r: float) -> void:
-	var m := MeshInstance3D.new(); m.mesh = Fx._mesh.quad; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx_add.gdshader")
-	mt.set_shader_parameter("noise", Fx._noise); mt.set_shader_parameter("kind", 3); mt.set_shader_parameter("col", c); mt.set_shader_parameter("core", Color.WHITE); mt.set_shader_parameter("t", 0.15); m.material_override = mt; m.scale = Vector3.ONE * r; m.extra_cull_margin = 1.0; add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = Fx._mesh.quad; m.material_override = Fx.mat(3, c, 0.15); m.scale = Vector3.ONE * r; m.extra_cull_margin = 1.0; add_child(m)
+
+func _tail(c: Color, L: float, w: float) -> void:
+	var m := MeshInstance3D.new(); m.mesh = Fx._mesh.beam; m.material_override = Fx.mat(6, c, 0.10, 1.2, -1 if el != 2 else 5); m.scale = Vector3(w, w, L); m.position.z = L; m.extra_cull_margin = 1.0; add_child(m)
 
 func _aim() -> void:
 	if v.length() > 0.1: basis = Basis.looking_at(v.normalized(), Vector3.UP if absf(v.normalized().y) < 0.98 else Vector3.RIGHT)

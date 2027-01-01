@@ -54,6 +54,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 		var tp := DIR + "%s_%s.png" % [n, key]
 		if not ResourceLoader.exists(tp): tp = DIR + "%s_body.png" % n
 		var m := mat_for(load(tp), is_face, shadow and not is_face)
+		if key == "hair": m.set_shader_parameter("shine", Color(Color(String(info(n).get("shine", "#ffffff"))), 0.8))
 		mi.material_override = m
 		mi.extra_cull_margin = 1.2; mi.lod_bias = 0.28       # half the triangles at the usual distance behind the hero, everything in a close-up
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

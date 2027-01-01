@@ -10,24 +10,28 @@ const NAMES := ["wood", "fire", "earth", "metal", "water", "sword", "seed", "coi
 	"s_l", "s_r", "c_l", "c_r", "b_menu", "key", "mouse", "lock",
 	"map", "scroll", "party", "bag", "gear", "book", "save", "door",
 	"hwando", "woldo", "brush", "mallet", "gakgung", "shield", "heart", "check",
-	"up", "forge", "eye"]
-const FACES := ["hani", "danhwi", "mujin", "eunbyeol", "seolha"]
-const GOLD := Color("f4d58a")
-const CREAM := Color("fff6e2")
-const INK := Color("1a2338")
+	"up", "forge", "eye", "sail", "isle", "close", "star", "flower",
+	"yeoul_skill", "yeoul_burst", "jaksal", "hojin_skill", "hojin_burst", "chong", "dodam_skill", "dodam_burst",
+	"twin", "bari_skill", "bari_burst", "fan", "gangrim_skill", "gangrim_burst", "great", "cook"]
+const FACES := ["hani", "danhwi", "mujin", "eunbyeol", "seolha", "bari", "gangrim", "dodam", "hojin", "yeoul"]
+const GOLD := Color("efcf8c")
+const CREAM := Color("fdf4e0")
+const IVORY := Color("f3e8cd")           # paper of buttons and chosen things
+const MIST := Color("b9c5de")            # quieter text
+const INK := Color("1d2642")
 const VR := {move = "s_l", look = "s_r", jump = "b_a", dash = "b_b", atk = "t_r", skill = "g_r", burst = "t_l", wheel = "g_l", act = "b_x", menu = "b_y", lock = "c_r"}
 const PC := {move = "WASD", look = "마우스", jump = "Space", dash = "Shift", atk = "클릭", skill = "E", burst = "Q", wheel = "Tab", act = "F", menu = "Esc", lock = "R", food = "Z", map = "M"}
 static var _font := {}
 static var _quad := {}
 static var _sh := {}
 
-static func font(k := "jua") -> Font:
+static func font(k := "ui") -> Font:        # ui labels and numbers, body longer texts, title names and headings
 	if not _font.has(k):
-		var p: String = {jua = "Jua-Regular", body = "GowunDodum-Regular", title = "YeonSung-Regular"}[k]; var f: Font = load("res://assets/fonts/%s.ttf" % p)
-		if k == "body": var v := FontVariation.new(); v.base_font = f; v.variation_embolden = 0.55; f = v
-		_font[k] = f
+		var p: String = {ui = "IBMPlexSansKR-SemiBold", body = "IBMPlexSansKR-Medium", title = "GowunBatang-Bold"}[k]; _font[k] = load("res://assets/fonts/%s.ttf" % p)
 	return _font[k]
 
+static func face_cell(n: String) -> Vector2: var i := maxi(FACES.find(n), 0); return Vector2(i % 5, i / 5)
+static func burst(n: String) -> String: return "dragon" if n == "hani" else n + "_burst"
 static func cell(n: String) -> Vector2:
 	var i := maxi(NAMES.find(n), 0); return Vector2(i % 8, i / 8)
 
@@ -48,12 +52,12 @@ static func icon(n: String, size: float, tint := Color.WHITE, disc := Color(0, 0
 
 static func face(n: String, size: float, pri := 62) -> MeshInstance3D:
 	var c: Color = G.ELEM[Roster.WHO[n].el].col
-	return quad(size, size, mat("ui_icon", {atlas = load(DIR + "faces.png"), cells = Vector2(5, 1), cell = Vector2(FACES.find(n), 0), disc = c.darkened(0.25), rim = Color.WHITE, inset = 1.0, shadow = 0.0}, pri))
+	return quad(size, size, mat("ui_icon", {atlas = load(DIR + "faces.png"), cells = Vector2(5, 2), cell = face_cell(n), disc = c.darkened(0.25), rim = GOLD, inset = 1.0, shadow = 0.0, pop = 1.0}, pri))
 
-static func panel(w: float, h: float, kind := 0, pri := 58) -> MeshInstance3D:
-	return quad(w, h, mat("ui_panel", {size = Vector2(w, h), kind = kind, radius = minf(0.022, h * 0.5) if kind == 0 else h * 0.5 - 0.002}, pri))
+static func panel(w: float, h: float, kind := 0, pri := 58) -> MeshInstance3D:        # 0 plate, 1 band, 2 pill, 3 plate that fades to the right
+	return quad(w, h, mat("ui_panel", {size = Vector2(w, h), kind = kind, radius = minf(0.022, h * 0.5) if kind in [0, 3] else h * 0.5 - 0.002}, pri))
 
-static func text(s: String, h: float, c := Color.WHITE, f := "jua", align := HORIZONTAL_ALIGNMENT_CENTER, pri := 64) -> Label3D:
+static func text(s: String, h: float, c := Color.WHITE, f := "ui", align := HORIZONTAL_ALIGNMENT_CENTER, pri := 64) -> Label3D:
 	var l := Label3D.new(); l.font = font(f); l.font_size = 52; l.pixel_size = h / 52.0; l.outline_size = 12; l.modulate = c; l.outline_modulate = Color(0.03, 0.05, 0.10, 0.72)
 	l.no_depth_test = true; l.shaded = false; l.double_sided = false; l.render_priority = pri; l.outline_render_priority = pri - 1; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	l.horizontal_alignment = align; l.text = s; l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; l.line_spacing = 4.0
@@ -71,8 +75,12 @@ static func wrap(s: String, w: float, h: float, f := "body") -> String:
 		out += line + "\n"
 	return out.trim_suffix("\n")
 
-static func width(s: String, h: float, f := "jua") -> float:
+static func width(s: String, h: float, f := "ui") -> float:
 	return font(f).get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x * h / 52.0
+
+static func light(p: MeshInstance3D, on: bool) -> void:
+	## a pill that is chosen turns to paper
+	var m := p.material_override; m.set_shader_parameter("top", Color(0.985, 0.955, 0.875, 0.98) if on else Color(0.060, 0.088, 0.185, 0.90)); m.set_shader_parameter("bottom", Color(0.920, 0.860, 0.740, 0.98) if on else Color(0.030, 0.042, 0.095, 0.92)); m.set_shader_parameter("line", Color(1.0, 0.97, 0.88, 1.0) if on else Color(GOLD, 0.6))
 
 static func glyph(act: String, size: float) -> Node3D:
 	## the button that does this, for the controls in use

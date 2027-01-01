@@ -2,9 +2,9 @@
 import sys, time
 import arch, flora
 from kit import *
-import extra
+import extra, harbour
 from export import *
-env = {**{k: getattr(extra, k) for k in dir(extra)}, **{k: getattr(arch, k) for k in dir(arch)}, **{k: getattr(flora, k) for k in dir(flora)}}
+env = {**{k: getattr(harbour, k) for k in dir(harbour)}, **{k: getattr(extra, k) for k in dir(extra)}, **{k: getattr(arch, k) for k in dir(arch)}, **{k: getattr(flora, k) for k in dir(flora)}}
 env['L'] = lambda K, y: (lambda o: (o.merge(K, T(0, y, 0)), o)[1])(Kit())          # L(piece,height): hang it in the air
 out = {}
 for a in sys.argv[2:]:

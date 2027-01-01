@@ -15,7 +15,7 @@ static func raise(who: Hero, p: Vector3, dur: float, scale_ := 1.0, beats := tru
 	var r := Rock.new(); r.h = who; r.left = dur; r.k = scale_; r.pulse = beats; G.main.add_child(r); r.global_position = p; r.rotation.y = randf() * TAU
 	if _mesh == null: _mesh = _build()
 	r.mi = MeshInstance3D.new(); r.mi.mesh = _mesh; var m := ShaderMaterial.new(); m.shader = load("res://shaders/inkrock.gdshader"); m.set_shader_parameter("noise", Fx._noise); r.mi.material_override = m; r.add_child(r.mi); live.append(r)
-	Fx.dust(p, 2.0); Fx.ring(p, G.ELEM[2].col, 2.6 * scale_); Sfx.play("rock", p)
+	Fx.dust(p, 2.0); Fx.ring(p, G.ELEM[2].col, 2.6 * scale_); Fx.crown(p, G.ELEM[2].col, 1.5 * scale_, 1.5 * scale_, 0.8); Sfx.play("rock", p)
 	while live.size() > 7: live[0]._end()
 
 static func _build() -> ArrayMesh:

@@ -75,6 +75,17 @@ func release(y := INF) -> void:
 	if y != INF: yaw = y - _orbit
 	_p = h.global_position; _place(_p, 0.0, true); _last = position; G.ctl.look = Vector2.ZERO
 
+func hold() -> Array:
+	## the viewer leaves the world for a page; returns what resume needs
+	var s := [yaw, cam.transform]; free = true; _vig.visible = false
+	if not G.vr: var e := head(); stand(e, e + flat())
+	_stand = []; return s
+
+func resume(s: Array) -> void:
+	free = false; _stand = []
+	if not G.vr: yaw = s[0]; cam.transform = s[1]
+	_p = G.hero.global_position; _place(_p, 0.0, true); _last = position; G.ctl.look = Vector2.ZERO
+
 func recenter(y := INF) -> void:
 	## the way the viewer sits and looks right now becomes the resting pose; y keeps a world heading
 	if not G.vr: return

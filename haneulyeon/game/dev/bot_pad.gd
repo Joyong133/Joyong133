@@ -28,8 +28,8 @@ func click(b: Board, text: String) -> bool:
 	print("   no button called ", text); return false
 
 func before(b: Board) -> float:
-	## how far a page is from its place, straight ahead of the eyes
-	var d := b.global_position - G.rig.head(); d.y = 0; return (d - G.rig.flat() * 1.62).length()
+	## how far a page is from its place, a little to the right of the eyes
+	var d := b.global_position - G.rig.head(); d.y = 0; return (d - Basis(Vector3.UP, deg_to_rad(-Menu.SIDE)) * G.rig.flat() * 1.72).length()
 
 func until(f: Callable, sec: float) -> bool:
 	var t := 0.0
@@ -43,7 +43,7 @@ func converse() -> Array:
 	await until(func(): return not G.paused, 4.0); return [n, said.size()]
 
 func run() -> void:
-	var m := G.main; G.opt.turn = "snap"; m.title.place(1.9, 0.36); await wait(0.6); check("nothing is saved yet", not G.has_save())
+	var m := G.main; G.opt.turn = "snap"; m.title.place(2.0, 0.10); await wait(0.6); check("nothing is saved yet", not G.has_save())
 	await click(m.title, "새로 시작"); check("beam and trigger start a new tale", await until(func(): return m.playing, 30.0))
 	check("the first scene opens", await until(func(): return m.talk.open and m.talk.box.visible, 40.0))
 	var c := await converse(); check("X, trigger and A lead through the conversation", not m.talk.open and not G.paused and c[1] >= 11, "%d presses, %d lines" % c)

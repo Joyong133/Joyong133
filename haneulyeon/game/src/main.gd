@@ -30,7 +30,7 @@ func _ready() -> void:
 	G.main = self; get_tree().set_auto_accept_quit(true); Engine.time_scale = 1.0; G.paused = false; G.foes.clear(); Zone.live.clear(); Shot.live.clear(); Rock.live.clear(); Hit.seen.clear(); G.hud = null; G.quest = null; G.hero = null
 	var known := G.load_save(true); var x := Headset.find(); var kind := ""; var mode := "free"; G.vr = x != null; var to := next; next = {}; var place: String = to.get("land", G.saved_land())
 	for q in OS.get_cmdline_user_args():
-		if q.begins_with("bot="): kind = q.trim_prefix("bot=")
+		if q.begins_with("bot="): kind = q.trim_prefix("bot="); RenderingServer.render_loop_enabled = not OS.has_feature("editor")      # tests draw only what they save
 		if q.begins_with("play="): mode = q.trim_prefix("play="); if mode in ["free", "new"] and to.is_empty(): place = "l1"
 		if q.begins_with("land=") and to.is_empty(): place = q.trim_prefix("land=")
 		if q == "stereo=1": G.vr = Headset.stand_in(get_viewport())
@@ -40,7 +40,7 @@ func _ready() -> void:
 		headset = Headset.new(); add_child(headset); headset.start(x); await headset.tracked()
 		if not known: G.opt.quality = Headset.usual()
 	elif G.vr: await get_tree().process_frame; await get_tree().process_frame; rig.recenter()
-	_cap = Ui.text("바람을 부르는 중…", 0.075, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 125); _cap.top_level = true; add_child(_cap)
+	_cap = Ui.text("바람을 부르는 중…" if not to.get("go", false) else "하늘배가 구름을 가른다…", 0.075, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 125); _cap.top_level = true; add_child(_cap)
 	for i in 5: var d := Ui.icon(G.ELEM[i].id, 0.10, Color.WHITE, G.ELEM[i].col.darkened(0.25), Color("fff3d0"), 126); d.position = Vector3((i - 2) * 0.16, -0.17, 0); _cap.add_child(d); _dots.append(d)
 	_progress(0.0)
 	for i in 3: _cap_at(); await get_tree().process_frame
@@ -57,17 +57,21 @@ func _ready() -> void:
 
 func _title() -> void:
 	world.day_speed = 0.0; _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2], G.land.view[3])
-	_cap.visible = false; title = Title.new(); add_child(title); title.place(1.9, 0.36); title.open(true); Sfx.music("title"); rig.fade(0.0, 1.4)
+	_cap.visible = false; title = Title.new(); add_child(title); title.place(2.0 if G.vr else 1.55, 0.10 if G.vr else 0.02); title.open(true); Sfx.music("title"); rig.fade(0.0, 1.4)
 	if not G.vr and not G.bot: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var fresh: bool = await title.chosen
-	await rig.fade(1.0, 0.8); title.queue_free(); title = null; Sfx.music("", 0.8); await begin(fresh, true)
+	var r: Dictionary = await title.chosen
+	await rig.fade(1.0, 0.8); title.queue_free(); title = null; Sfx.music("", 0.8)
+	if r.land == G.land.id: await begin(r.fresh, true); return
+	if r.fresh: G.reset()
+	else: G.load_save()
+	G.enter(r.land); G.st.begun = true; G.save(); _again({land = r.land, go = true})
 
 func _vista(y: float, to: Vector3, h: float) -> void:
 	world.set_hour(h); rig.stand(Vector3(G.land.view[0].x, y, G.land.view[0].y), to); world.trees.refresh(rig.head(), rig.fwd())
 
 func begin(fresh: bool, story: bool) -> void:
 	## build everything that depends on the save, then hand over to the player
-	_cap.text = "바람을 부르는 중…"; _cap.visible = true; _cap_at(); _progress(0.75); await get_tree().process_frame; await get_tree().process_frame
+	_cap.visible = true; _cap_at(); _progress(0.75); await get_tree().process_frame; await get_tree().process_frame
 	if fresh: G.reset()
 	else: G.load_save()
 	G.enter(G.land.id); Crew.ready(); if G.bot and bot.has_method("prepare"): bot.prepare()
@@ -130,6 +134,7 @@ func _process(dt0: float) -> void:
 	calm = maxf(calm - dt, 0.0); Foe.busy = maxf(Foe.busy - dt, 0.0)
 	if talk.open: talk.tick(rt)
 	menu.tick(rt)
+	if menu.room.up: menu.room.tick(rt); _music(rt); return
 	if not G.paused:
 		if G.ctl.hit("menu"): menu.toggle(true)
 		elif G.ctl.hit("map"): menu.toggle(true, 0)
@@ -142,8 +147,8 @@ func _process(dt0: float) -> void:
 	else:
 		for n in places.npcs: n.tick(dt)
 		if scene_foe and is_instance_valid(scene_foe): scene_foe.tick(dt)
-	if not rig.free: rig.follow(hero, dt); menu.hang()
-	world.tick(dt if not G.paused else 0.0, rig.head(), rig.fwd(), hero.global_position)
+	if not rig.free: rig.follow(hero, dt)
+	world.tick(dt, rig.head(), rig.fwd(), hero.global_position, G.paused)
 	G.hud.tick(rt); _music(rt)
 
 func _music(dt: float) -> void:
@@ -187,10 +192,12 @@ func travel(k: String) -> void:
 	var s: Vector3 = places.sotdae[k].global_position; var c := Vector3(G.land.middle.x, 0, G.land.middle.y) - s; c.y = 0; c = c.normalized() * 4.2; var p := s + c; p.y = Props.top(p.x, p.z, s.y + 2.0); hero.teleport(p, atan2(-c.x, -c.z)); rig.snap_to(p, hero.face); world.trees.refresh(rig.head(), rig.fwd()); G.paused = false; calm = 3.0; await get_tree().create_timer(0.15).timeout
 	Fx.swap(p, G.ELEM[G.land.shrines[k][2]].col); await rig.fade(0.0, 0.6, Color(1, 1, 1))
 
+func room_up() -> bool: return menu != null and menu.room.up
+
 func arrange() -> void:
 	## the viewer has chosen a new front: pages that hang in the air come along
-	if title: title.place(1.9, 0.36)
-	if menu and menu.on: menu.place(1.62)
+	if title: title.place(2.0 if G.vr else 1.55, 0.10 if G.vr else 0.02)
+	if menu and menu.on: menu.place()
 	if talk and talk.open: talk._place()
 	if _cap and _cap.visible: _cap_at()
 
@@ -238,7 +245,19 @@ func caption(t: String, secs: float) -> void:
 		if e > 0.4 and (G.ctl.hit("act") or G.ctl.hit("atk") or G.ctl.hit("jump")): break
 	tw.kill(); _cap.visible = false
 
-const CREDITS := "하늘연\n다섯 기운의 섬\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n\n마을 사람들\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n그리고\n천 년을 받쳐 준 용\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\n주아체 · 고운돋움 · 연성체 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
+func curtain(big: String, small := "", secs := 4.0) -> void:
+	## a chapter begins or ends: its name between two gold lines on the closed curtain
+	var n := Node3D.new(); n.top_level = true; add_child(n); var f := rig.flat(); n.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), rig.head() + f * 2.4 - Vector3(0, 0.05, 0)); var w := Ui.width(big, 0.15, "title")
+	for k: float in [-1.0, 1.0]: var l := Ui.quad(maxf(w * 0.75, 0.6), 0.010, Ui.mat("ui_line", {}, 121)); n.add_child(l); l.position = Vector3(k * maxf(w * 0.75, 0.6) * 0.5, -0.115, 0); if k < 0.0: l.rotation.z = PI
+	var g := Ui.icon("quest", 0.045, Ui.GOLD, Color(0, 0, 0, 0), Color(0, 0, 0, 0), 122); n.add_child(g); g.position.y = -0.115; var b := Ui.text(big, 0.15, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 123); n.add_child(b); b.position.y = 0.02 if small != "" else 0.0
+	if small != "": var t := Ui.text(small, 0.058, Ui.GOLD, "title", HORIZONTAL_ALIGNMENT_CENTER, 123); n.add_child(t); t.position.y = -0.20
+	var e := 0.0
+	while e < secs:
+		Ui.set_alpha(n, clampf(minf(e / 0.8, (secs - e) / 0.7), 0.0, 1.0)); await get_tree().process_frame; e += get_process_delta_time()
+		if e > 0.9 and e < secs - 0.7 and (G.ctl.hit("act") or G.ctl.hit("atk") or G.ctl.hit("jump")): e = secs - 0.7
+	n.queue_free()
+
+const CREDITS := "하늘연\n다섯 기운의 섬\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n\n마을 사람들\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n그리고\n천 년을 받쳐 준 용\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\nIBM Plex Sans KR · 고운바탕 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
 func credits() -> void:
 	Sfx.music("credits", 1.0); _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2] + Vector3(0, 8, 0), 18.2); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
 	var f := rig.flat(); var o := rig.head() + f * 3.0; var h := CREDITS.count("\n") * 0.105 + 1.0; var t := 0.0; await rig.fade(0.0, 1.5)

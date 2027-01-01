@@ -31,8 +31,8 @@ func tick(dt: float) -> void:
 	if _v <= 0.0:
 		var a := randf() * TAU; var q := p + Vector3(cos(a), 0, sin(a)) * r * sqrt(randf())
 		match look:
-			"fire": _v = 0.10; Fx.shape(2, "cone", Transform3D(Basis.from_scale(Vector3(0.5, randf_range(0.9, 1.7), 0.5)), q), c, 0.6, 1.0, 1.0, 1.2); Fx.motes(q + Vector3(0, 0.3, 0), c, 0, 0.7, 0.05, 0.7, -1.0)
-			"pond": _v = 0.35; Fx.ripple(q + Vector3(0, 0.06, 0), 0.9)
+			"fire": _v = 0.10; Fx.crown(q, c, randf_range(0.35, 0.7), randf_range(0.8, 1.6), 0.7); Fx.motes(q + Vector3(0, 0.3, 0), c, 0, 0.7, 0.05, 0.7, -1.0)
+			"pond": _v = 0.35; Fx.ripple(q + Vector3(0, 0.06, 0), 0.9, Fx._on(p) > 0.5)
 			"rain":
 				_v = 0.07; Fx.shape(6, "beam", Transform3D(Basis.looking_at(Vector3(0.12, -1, 0.05).normalized(), Vector3.RIGHT) * Basis.from_scale(Vector3(0.7, 0.7, 7.0)), q + Vector3(-0.8, 7, -0.3)), c, 0.28, 1.0, 1.0, 2.0); Fx.splash(q + Vector3(0, 0.1, 0), 0.7)
 			"pull": _v = 0.3; Fx.leaves(p + Vector3(0, 0.6, 0), Color("a6e07c"), r * 0.7)

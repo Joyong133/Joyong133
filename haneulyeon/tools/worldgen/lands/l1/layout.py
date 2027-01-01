@@ -5,13 +5,14 @@ import arch as A
 import flora as F
 import extra as E
 import water as Q
+import harbour
 from kit import *
 from place import *
 from terrain import rim_radius
 
 KINDS = dict(ginkgo=3, maple=3, maple2=3, zelk=3, pine=3, plum=3, poplar=2, willow=2, persimmon=2, bamboo=3, bush_red=3, bush_dry=3, bush_green=3, bush_azalea=3, bush_blue=3, mushroom=3, reeds=3, lotus=3)
-MOVING = ('wheel', 'mochi')              # turn or swing: no light baked in
-SOLID = ('altar', 'rim')                 # separate pieces one can stand on
+MOVING = ('wheel', 'mochi', 'ship')              # turn or swing: no light baked in
+SOLID = ('altar', 'rim', 'ship')                 # separate pieces one can stand on
 
 
 def build(W):
@@ -101,6 +102,7 @@ def build(W):
     look(A.pavilion(6, 2.6), -53, 61, -66, 50, clear=5)
     look(A.bench(), -63, 45, 0, 6)
     look(A.bench(), -58, 52, 0, 6)
+    harbour.dock(W, S, dyn, mk, free, (-76.5, 62.5), (-88, 76))
     # ---------------------------------------------------------------- waystones
     for k, e in (('centre', 'earth'), ('north', 'water'), ('east', 'wood'), ('south', 'fire'), ('west', 'metal')):
         x, z = SOTDAE[k]
@@ -234,7 +236,7 @@ def build(W):
         K = Kit().add(A.rock(int(i % 14), 1., .75), ROCK, '#d9a988' if ks else '#efe6d6', 28, var=.15)
         put(K, x, z, r.random() * 360, s, dy=-.25 * s)
     spots(W, mk)
-    lamps(W, S, mk)
+    lamps(W, S, mk, dyn)
     return S, dyn, inst, mk
 
 
@@ -326,12 +328,12 @@ def spots(W, mk):
     P = lambda x, z, ry=0.: [round(x, 2), round(W.y(x, z), 2), round(z, 2), round(ry, 1)]
     V = (2, 8)
     f = lambda x, z, t=V: P(x, z, face(x, z, *t))
-    mk['npc'] = dict(halmae=f(-10.5, -13), hunjang=f(-3, -10.5, (2, 8)), beodeul=f(-20.5, 1.2), beomsoe=f(30.6, 13.4), sori=f(8.5, 17.5), bobusang=f(14.5, 5.5),
+    mk['npc'] |= dict(halmae=f(-10.5, -13), hunjang=f(-3, -10.5, (2, 8)), beodeul=f(-20.5, 1.2), beomsoe=f(30.6, 13.4), sori=f(8.5, 17.5), bobusang=f(14.5, 5.5),
                      mujin=f(-59, 47, (-20, 20)), danhwi=f(-14, 184, (-8, 170)), seolha=f(26, -192.5, (26, -150)), eunbyeol=f(-216.5, 8, (-200, 14)))
     mk['spawn'] = f(-56, 46, (0, 6))
     mk['chest'] = [f(*q) for q in ((-55.5, 63.5), (54, -31), (-34, -192), (95.5, -224), (-122, 93), (123, 64), (-179, -73), (160, -170), (-126.5, -174), (64, 224), (-104, 219), (187, 64), (152, -3), (-233, 9), (-150, 18), (147, 203), (-60, 209), (-73, -107),
                                           (153, 103), (22, -202), (12, 183), (-46, 247), (-52, -84), (118, -96), (-168, 104), (232, 74), (-196, -110), (36, 146), (-150, 152), (222, -84))]
-    mk['wind'] = [P(*q) for q in ((-40, 142), (-110, 150), (-96, -118), (92, -236), (150, -122), (252, -10), (-250, 40), (20, 252), (166, 196), (60, 70))]
+    mk['wind'] = [P(*q) for q in ((-40, 142), (-110, 150), (-96, -118), (69.9, -264.6), (150, -122), (252, -10), (-250, 40), (20, 252), (166, 196), (60, 70))]
 
 
 def _level(self, x, z):

@@ -19,6 +19,8 @@ var mat_fall: ShaderMaterial
 var mat_leaf: ShaderMaterial
 var tex: TextureLayered
 var noise: Texture2D
+var ground: Node3D                   # the pieces of the ground, and of everything built on it
+var things: Node3D
 var moving := {}                     # scenery that is not still: name -> node
 var grass: Grass
 var trees: Trees
@@ -39,7 +41,7 @@ func build() -> void:
 	sun = (load(L.path("sunmap.res")) as Image).get_data()
 	marks = JSON.parse_string(FileAccess.get_file_as_string(L.path("markers.json")))
 	tex = load(DIR + "world_tex.png"); noise = load(DIR + "noise.png")
-	var th := ImageTexture.create_from_image(load(L.path("height.res")))
+	var th := ImageTexture.create_from_image(load(L.path("height.res"))); Fx.ground(th)
 	var tcol: Texture2D = load(L.path("ground_col.png")); var tmask: Texture2D = load(L.path("ground_mask.png"))
 	mat_world = _mat("world", {tex = tex})
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(L.path("far.json"))); var hues := PackedVector3Array()
@@ -51,9 +53,9 @@ func build() -> void:
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"
 	var cs := CollisionShape3D.new(); cs.shape = shp; cs.scale = Vector3(GRID, 1, GRID); body.add_child(cs); add_child(body)
 	await _step(0.62)
-	var t: Node3D = load(L.path("terrain.scn")).instantiate(); add_child(t)
+	var t: Node3D = load(L.path("terrain.scn")).instantiate(); add_child(t); ground = t
 	for m: MeshInstance3D in t.get_children(): m.material_override = mat_ground
-	var s: Node3D = load(L.path("static.scn")).instantiate(); add_child(s)
+	var s: Node3D = load(L.path("static.scn")).instantiate(); add_child(s); things = s
 	for m: MeshInstance3D in s.get_children():
 		var nm := String(m.name)
 		if nm.begins_with("f_"): m.material_override = mat_far
@@ -154,13 +156,17 @@ func set_hour(h: float) -> void:
 func night() -> bool:
 	return hour < 5.4 or hour > 19.4
 
-func tick(dt: float, eye: Vector3, fwd: Vector3, hero: Vector3) -> void:
-	clock += dt
-	hour = fposmod(hour + dt * day_speed, 24.0)
+func tick(dt: float, eye: Vector3, fwd: Vector3, hero: Vector3, still := false) -> void:
+	clock += dt                          # wind and water never stop, the sun does while the game is paused
+	if not still: hour = fposmod(hour + dt * day_speed, 24.0)
 	if absf(hour - _pal_t) > 0.01: set_hour(hour)
 	RenderingServer.global_shader_parameter_set("g_time", clock)
 	RenderingServer.global_shader_parameter_set("g_hero", Vector4(hero.x, hero.y, hero.z, 0.95))
 	sky.position = Vector3(eye.x, 0, eye.z)
+	if moving.has("ship"):
+		var m: Node3D = moving.ship
+		if not m.has_meta("at"): m.set_meta("at", m.transform)
+		var a: Transform3D = m.get_meta("at"); m.transform = a * Transform3D(Basis.from_euler(Vector3(0.010 * sin(clock * 0.7), 0.0, 0.008 * sin(clock * 0.53 + 1.0))), Vector3(0, 0.07 * sin(clock * 0.9), 0))
 	for k: String in G.land.turns:
 		if moving.has(k): moving[k].rotate_object_local(G.land.turns[k][0], dt * G.land.turns[k][1])
 	grass.follow(eye)

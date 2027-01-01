@@ -225,7 +225,28 @@ def credits():
     return s.mix(-18, 2.9)
 
 
-ALL = [title, village, field, south, north, west, east, night, battle, boss, dawn, still, ascend, credits]
+def journey():
+    """the sky ship under sail: the theme in a rolling six"""
+    s = Song(276, 40 * 6, 4.0)
+    for k, d, w, p in [("gay", -21.5, .26, .35), ("flute", -19.5, .3, .48), ("fid", -20, .3, .6), ("str", -21.5, .4, .5), ("bass", -23.5, .18, .5), ("harp", -26.5, .36, .68), ("brass", -20.5, .32, .44), ("drum", -22, .26, .5), ("shake", -33, .2, .62), ("cym", -30, .4, .5), ("choir", -27, .5, .5)]: s.ch(k, d, w, p)
+    A = "A4:2 B4:1 D5:3 | E5:3 D5:2 E5:1 | F#5:3 E5:2 D5:1 | B4:6 | A4:2 B4:1 D5:3 | E5:2 F#5:1 A5:3 | B5:3 A5:2 F#5:1 | E5:6"; AC = "D:6 A/C#:6 Bm7:6 Gmaj7:6 D/F#:6 A/C#:6 Gmaj7:6 A:6"
+    B = "F#5:2 A5:1 B5:3 | D6:3 B5:2 A5:1 | A5:3 F#5:2 E5:1 | F#5:6 | E5:2 F#5:1 A5:3 | B5:2 A5:1 F#5:3 | E5:3 D5:2 E5:1 | D5:6"; BC = "Bm7:6 G:6 D/F#:6 Bm7:6 Em7:6 G:6 A7sus4:6 D:6"
+    C = "D5:3 F5:2 E5:1 | E5:3 G5:2 E5:1 | F#5:6 | A5:4 F#5:2 | D5:3 F5:2 E5:1 | E5:2 F5:1 G5:3 | A5:6 | A5:4 -:2"; CC = "Bb:6 C:6 D:6 D/F#:6 Bb:6 C:6 Asus4:6 A:6"
+    i = prog("D:6 G/D:6 D:6 Asus4:6"); a = prog(AC, 24); b = prog(BC, 72); c = prog(CC, 120); a2 = prog(AC, 168); o = prog("D:6 G/D:6 D:6 Asus4:6", 216); al = i + a + b + c + a2 + o
+    ma, mb, mc, m2 = mel(A, 24, .7), mel(B, 72, .78), mel(C, 120, .8), mel(A, 168, .88)
+    for q, h in ((ma, a), (mb, b), (mc, c)): clash("journey", q, h, 2)
+    s.arp("gay", gayageum, al, [0, 2, 3, 4, 3, 2], 1, 50, .55, vib=0, accent=[1.15, .85, .85, 1.05, .85, .85]); s.arp("harp", harp, b + c + a2, [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1], .5, 57, .4)
+    s.line("flute", daegeum, ma, seed=80); s.line("fid", haegeum, mb, seed=81, vib=30); s.line("flute", daegeum, mel("D5:6 | B4:6 | A4:6 | D5:6 | B4:6 | D5:6 | A4:3 C#5:3 | D5:6", 72, .5), seed=82); s.line("brass", horn, [(t, d, p - 12, v) for t, d, p, v in mc], seed=83, voices=3); s.line("fid", haegeum, mc, seed=84)
+    s.line("flute", daegeum, m2, seed=85); s.line("fid", haegeum, m2, seed=86, vib=30); s.line("brass", horn, mel("F#4:6 | E4:6 | D4:6 | D4:3 G4:3 | A4:6 | A4:3 C#5:3 | D5:6 | C#5:6", 168, .74), seed=87)
+    s.line("flute", daegeum, mel("F#5:3 E5:2 D5:1 | B4:6 | F#5:3 E5:2 A5:1 | E5:6", 216, .5), seed=88)
+    s.pad("str", strings, i + a, 4, 50, 70, .36, a=.6, r=1.0); s.pad("str", strings, b, 4, 52, 73, .5, a=.4, r=.9); s.pad("str", strings, c, 5, 50, 75, .6, a=.25, r=.7, bright=1.1); s.pad("str", strings, a2, 5, 50, 77, .68, a=.2, r=.7, bright=1.1); s.pad("str", strings, o, 4, 50, 70, .4, a=.5, r=1.0); s.pad("choir", choir, c + a2, 4, 57, 76, .5, vow="a", a=.3, r=.8)
+    s.bass("bass", cello, a + b + c + a2 + o, [(0, 3, 0), (3, 3, 7)], 38, .6, line=True); s.bass("bass", pizz, a + b + c + a2, [(0, 2, 0), (3, 2, 7), (5, 1, 0)], 38, .6)
+    s.beat("shake", [(shaker, "o.xo.x")], 24, 32, 1); s.beat("drum", [(kung, "x..o.."), (deok, "..o..x")], 24, 8, 1, g=.7); s.beat("drum", [(kung, "x..x.o"), (deok, "..xg.x")], 72, 8, 1, g=.8); s.beat("drum", [(buk, "X..x.xX.xx.x"), (daego, "X...........")], 120, 4, 1, g=.9); s.beat("drum", [(buk, "X..x.xX.xx.x"), (daego, "X.....x....."), (deok, "x.oxoxx.oxxr")], 168, 4, 1)
+    for t in (72, 120, 168): s.put("cym", cymbal(2.6, .8), t); s.put("cym", cymbal(1.8, .7, True), t - 1.8 / s.spb)
+    return s.mix(-17, 2.4)
+
+
+ALL = [title, village, field, south, north, west, east, night, battle, boss, dawn, still, ascend, credits, journey]
 
 
 def save(y, path, q=4):

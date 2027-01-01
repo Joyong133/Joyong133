@@ -12,8 +12,11 @@ uniform float ghost = 0.0;           // see-through when the camera is pressed a
 uniform float near_cut = 0.0;        // seen from inside: what comes this close to the eyes gives way
 uniform float sun = 1.0;            // 0 when the character stands in baked shade
 uniform vec4 rim_tint : source_color = vec4(1.0);
+uniform vec4 shine : source_color = vec4(0.0);                      // light on the hair, a = strength
 varying vec3 wn;
 varying vec3 wp;
+
+float refl_up(vec3 r) { return 1.0 - abs(r.y - 0.35) * 2.2; }
 
 void vertex() {
 	wn = mat3(MODEL_MATRIX) * NORMAL;
@@ -56,9 +59,19 @@ void fragment() {
 	vec3 r = reflect(-v, n);
 	float refl = smoothstep(0.02, 0.10, r.y) * smoothstep(0.62, 0.50, r.y) + smoothstep(0.80, 0.90, dot(r, g_sun_dir)) * 1.4;
 	col = mix(col, a * (0.55 + 1.05 * refl) * mix(shade, g_sun_col.rgb, 0.35 + 0.65 * lit) + vec3(0.10) * refl, metal);
-	// cloth sheen / leather highlight
-	float spec = smoothstep(0.90, 0.97, dot(normalize(v + g_sun_dir), n)) * lit;
-	col += spec * vec3(0.10) * smoothstep(0.15, 0.24, t.a) * (1.0 - metal) * (1.0 - hair);
+	// silk, leather and gold thread
+	float hn = dot(normalize(v + g_sun_dir), n);
+	float thread = smoothstep(0.15, 0.24, t.a) * (1.0 - metal) * (1.0 - hair) * (1.0 - skin) * (1.0 - glow);
+	float silk = 1.0 - smoothstep(0.02, 0.15, t.a);
+	col += (smoothstep(0.90, 0.97, hn) * lit * 0.10 + a * a * (smoothstep(0.45, 0.95, hn) * lit * 0.85 + smoothstep(0.80, 0.90, refl_up(r)) * 0.35)) * thread;
+	col += a * g_sun_col.rgb * (smoothstep(0.70, 1.0, hn) * lit * 0.13 * silk);
+	// the ring of light around the head: every lock carries its own piece, pointed below
+	if (UV2.x > 0.5 && shine.a > 0.0) {
+		float s = abs(fract(UV.x * 4.0) - 0.5) * 2.0;
+		float q = UV2.y - v.y * 1.1 + (UV2.x - 1.5) * 0.55;
+		float ring = smoothstep(1.05, 0.70, q + s * 0.35) * smoothstep(-1.05 + s * 1.25, -0.80 + s * 1.25, q) * smoothstep(0.10, 0.55, dot(n, v));
+		col = mix(col, shine.rgb * mix(shade * 0.9, g_sun_col.rgb, 0.25 + 0.75 * lit), ring * shine.a * mix(0.62, 1.0, lit) * hair);
+	}
 	// rim light, stronger towards the sun
 	float fr = 1.0 - max(dot(n, v), 0.0);
 	float rim = smoothstep(0.62, 0.78, fr) * (0.30 + 0.70 * smoothstep(-0.3, 0.6, ndl)) * mix(0.35, 1.0, ao);

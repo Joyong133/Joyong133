@@ -6,6 +6,7 @@ from garment import *
 from paint import painter, C, cloth, over, band, gold, shade_ao, edge_lines, strokes, gild, pat_star, pat_flower, pat_cloud, pat_dots, vnoise, fbm, ridge, aa, tile
 from face import iris
 from characters.common import *
+from embroidery import Sheet, constellation, star, DIPPER, CROWN, RABBIT
 
 NAVY, NAVY_D, PINK, PINK_D, MILK, SUN = '#2c2f63', '#1b1c42', '#f28ba6', '#b9476e', '#fff8f0', '#f7cf62'
 SAEK = ['#f28ba6', '#fff4e6', '#f8c65a', '#6cc3b4', '#fff4e6', '#7b8fe0', '#c58be0', '#fff4e6']
@@ -17,7 +18,7 @@ def stars(c, x, y, seed=0, dens=.55):
     h = vnoise(i * 7.3 + 5, j * 9.1 + 2, seed + 11)
     h2 = vnoise(i * 3.1 + 9, j * 5.7 + 4, seed + 5)
     ox, oy = (h - .5) * .010, (h2 - .5) * .010
-    r = .0022 + .0050 * smooth(.45, .95, h2)
+    r = .0030 + .0060 * smooth(.45, .95, h2)
     a, d = np.arctan2(u - ox, v - oy), np.hypot(u - ox, v - oy)
     k = np.abs(((a / (2 * np.pi) * np.where(h > .5, 4, 5)) % 1) - .5) * 2
     return aa(d - r * lerp(.32, 1, k ** 1.7), .0004) * (h > 1 - dens)
@@ -44,7 +45,10 @@ def eb_top(c):
     r = r * (1 - .16 * smooth(.82, .97, q))[:, None]
     g = stars(c, x + np.sign(z) * .2, y) * (1 - smooth(.055, .045, np.hypot(x, y - 1.17)) * (z > 0))
     g = np.maximum(g, moon(x, 1.17 - y, .036) * (z > 0))
-    return gild(r, c, g)
+    sh = Sheet(-x, y)
+    constellation(sh, .030, 1.195, .105, *RABBIT, r=.0085)
+    k = smooth(-.10, -.45, c.n[:, 2])
+    return gild(r, c, np.maximum(g * (1 - smooth(.095, .075, np.hypot(x + .062, y - 1.21)) * (z < 0)), sh.g * k))
 
 
 @painter
@@ -53,10 +57,14 @@ def eb_peplum(c):
     r = lerp(r, r * C('#a79af0') * 1.35, (smooth(.0, 1., c.t) * .5)[:, None])
     r = strokes(c, r, 16, 4, (0, 1, .0, .7), (80, 100), (.06, .12), (.003, .008), .24)
     d = c.dim[1] - c.y
-    g = stars(c, c.x, c.y, 7, .62)
+    W = c.dim[0]
+    sh = Sheet(c.x, d)
+    for i, (P, f) in enumerate(((DIPPER, 1), (CROWN, 1), (RABBIT, 1), (DIPPER, -1), (CROWN, -1), (RABBIT, -1))):
+        constellation(sh, W * (i + (.12 if f > 0 else .88)) / 6, .062 + .022 * (i % 2), W / 6 * .78, *P, r=.0085, flip=f)
+    g = np.maximum(stars(c, c.x, c.y, 7, .20), sh.g)
     r = over(r, PINK, band(d, -.02, .013))
     g = np.where(d < .020, 0, g) + band(d, .0135, .0152, .0004) + band(d, .0020, .0032, .0003)
-    g = g + pat_star(c.x, d - .0083 + .012, .024, .0042, 5, 0, .42) * (d < .0128)
+    g = g + pat_star(c.x, d - .0083 + .012, .024, .0050, 5, 0, .42) * (d < .0128)
     return gild(r, c, g)
 
 
@@ -64,7 +72,7 @@ def eb_peplum(c):
 def eb_belt(c):
     r = cloth(c, PINK, folds=0, ao=.45)
     d = np.minimum(c.y, c.dim[1] - c.y)
-    return gild(r, c, band(d, .0018, .0032, .0004) + pat_star(c.x, c.y - c.dim[1] / 2 + .012, .024, .0062, 5, 0, .42) * (d > .005))
+    return gild(r, c, band(d, .0018, .0032, .0004) + pat_star(c.x, c.y - c.dim[1] / 2 + .014, .028, .0085, 5, 0, .42) * (d > .005))
 
 
 @painter
@@ -72,7 +80,7 @@ def eb_collar(c):
     r = cloth(c, MILK, folds=0, ao=.4)
     s, w = c.s * c.dim[0], c.dim[0]
     r = over(r, PINK, band(s, .0085, w - .0040))
-    g = band(s, .0078, .0088, .0003) + band(s, w - .0044, w - .0032, .0003) + pat_star(c.y, s - (w + .0045) / 2 + .0095, .019, .0040, 5, 0, .42) * (np.abs(s - (w + .0045) / 2) < .0055)
+    g = band(s, .0078, .0088, .0003) + band(s, w - .0044, w - .0032, .0003) + pat_star(c.y, s - (w + .0045) / 2 + .0110, .022, .0062, 5, 0, .42) * (np.abs(s - (w + .0045) / 2) < .0070)
     return gild(r, c, g)
 
 
@@ -81,8 +89,11 @@ def eb_sleeve(c):
     """saekdong stripes from the elbow down, navy with stars above"""
     t = c.t
     r = cloth(c, NAVY, folds=0, ao=.55, seed=5)
-    g = stars(c, c.x, c.y, 3)
     y = c.dim[1] - c.y
+    sh = Sheet(c.x, y)
+    for q, P in ((.04, DIPPER), (.54, CROWN)):
+        constellation(sh, c.dim[0] * q, .205, c.dim[0] * .34, *P, r=.0085)
+    g = np.maximum(stars(c, c.x, c.y, 3, .25), sh.g)
     L = .150
     k = np.clip(((L - y) / (L - .026) * 8), 0, 7.999)
     j = k.astype(int)
@@ -94,7 +105,7 @@ def eb_sleeve(c):
     r = np.where(m[:, None], st, r)
     r = strokes(c, r, 9, 3, (.2, .8, .35, .85), (60, 120), (.05, .10), (.003, .007), .18)
     r = over(r, MILK, smooth(.0265, .0255, y))
-    g = np.where(m, 0, g) + band(y, L - .0004, L + .0020, .0004) + band(y, .0258, .0276, .0004) + pat_star(c.x, y - .0135 + .0125, .025, .0052, 5, 0, .42) * (y < .024) * (y > .003)
+    g = np.where(m, 0, g) + band(y, L - .0004, L + .0020, .0004) + band(y, .0258, .0276, .0004) + pat_star(c.x, y - .0135 + .0125, .025, .0075, 5, 0, .42) * (y < .024) * (y > .003)
     return gild(r, c, g)
 
 
@@ -105,7 +116,7 @@ def eb_ribbon(c, col=PINK, deep=PINK_D):
     r = strokes(c, r, 7, 6, (.2, .8, .0, .8), (80, 100), (.05, .12), (.0015, .004), .26, wrap=False)
     d = np.minimum(np.minimum(c.x, c.dim[0] - c.x), y)
     u = c.x - c.dim[0] / 2
-    g = band(d, .0012, .0024, .0003) + pat_star(u + .011, y - .002, .022, .0052, 5, 0, .42) * (y < .066) * (d > .004)
+    g = band(d, .0012, .0024, .0003) + pat_star(u + .014, y - .002, .028, .0085, 5, 0, .42) * (y < .066) * (d > .004)
     return gild(r, c, g)
 
 
@@ -114,7 +125,7 @@ def eb_shorts(c):
     r = cloth(c, '#fff7f1', folds=0, ao=.6, seed=9, cool=(.80, .80, .98))
     r = strokes(c, r, 16, 2, (0, 1, .1, .95), (70, 110), (.05, .12), (.003, .008), .20)
     y = c.dim[1] - c.y
-    r = over(r, '#e9d3ea', pat_dots(c.x, c.y, .018, .0014) * .8)
+    r = over(r, '#e9d3ea', pat_dots(c.x, c.y, .026, .0026) * .8)
     r = over(r, PINK, band(y, .006, .020))
     return gild(r, c, band(y, .0204, .0220, .0004) + band(y, .0042, .0058, .0004))
 
@@ -375,7 +386,7 @@ def make(out):
         ch.add(star_plate(r, .009).xform(R=rot(n, a) @ R, t=pin), bone='Head')
 
     ir = iris(256, '#7a2c5a', '#e0718f', '#ffd9b0', '#3a1430', '#43203c', '#fff3c8', style='round', star=.34, seed=12)
-    ch.finish(out, ir, dict(root='#cfc6e4', mid='#efeaf8', tip='#f6c9da', shine='#ffffff', dark=np.array([.74, .70, .86]), mid_at=.42, tip_at=1.08))
+    ch.finish(out, ir, dict(root='#cfc6e4', mid='#efeaf8', tip='#f6c9da', shine='#ffffff', dark=np.array([.74, .70, .86]), mid_at=.42, tip_at=1.08), gloss='#ffffff')
 
 
 if __name__ == '__main__':

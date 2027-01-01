@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c334o16kqylyp"
-path="res://.godot/imported/YeonSung-Regular.ttf-d4cc0b0ca25a87844e1cf0f8032357c3.fontdata"
+uid="uid://d4h0m7rkmdwag"
+path="res://.godot/imported/IBMPlexSansKR-SemiBold.ttf-2ae98c67b6dbb38fb2d6f5dbe43ddce9.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/YeonSung-Regular.ttf"
-dest_files=["res://.godot/imported/YeonSung-Regular.ttf-d4cc0b0ca25a87844e1cf0f8032357c3.fontdata"]
+source_file="res://assets/fonts/IBMPlexSansKR-SemiBold.ttf"
+dest_files=["res://.godot/imported/IBMPlexSansKR-SemiBold.ttf-2ae98c67b6dbb38fb2d6f5dbe43ddce9.fontdata"]
 
 [params]
 

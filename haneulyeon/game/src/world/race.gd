@@ -18,8 +18,8 @@ func setup(q: Dictionary) -> void:
 		var v := Vector2(w[0], w[1]); y -= v.distance_to(last) * 0.150 * d.drop; last = v; p = Vector3(v.x, maxf(y, G.world.height(v.x, v.y) + 3.2), v.y); rings.append(p)
 	add_to_group("race")
 
-func ready_for(_h: Hero) -> bool: return on and not run and G.st.flags.get("race_open", false)
-func shown() -> bool: return G.st.flags.get("race_open", false) and not run
+func ready_for(_h: Hero) -> bool: return on and not run and known()
+func shown() -> bool: return known() and not run
 
 func use(h: Hero) -> void:
 	run = true; i = 0; t = d.sec; h.stam = h.stam_max; h.face = _dir(start, rings[0]); G.main.calm = 60.0; Sfx.ui("count")
@@ -50,3 +50,4 @@ func _finish(ok: bool) -> void:
 		if first or used < best: G.st.races[d.id] = used
 		G.st.coin += pay; Sfx.jingle("clear"); G.hud.toast("결승!", "%.1f초%s" % [used, "  새 기록" if first or used < best else ""], "race"); G.hud.feed("coin", "엽전 %d냥" % pay, Color("ffd257")); G.note.emit("race", d.id); G.save()
 	else: G.hud.toast("아쉽다", "출발 고리에서 다시 도전할 수 있다", "race", 2.4); Sfx.ui("no")
+static func known() -> bool: return G.land.n > 1 or G.st.flags.get("race_open", false)        # the first land tells of them later

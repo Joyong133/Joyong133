@@ -1,0 +1,105 @@
+{
+"name": "maru",
+"shine": "#a8d4ff",
+"springs": [
+{
+"name": "chima0",
+"root": "chima0_0",
+"end": "chima0_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima1",
+"root": "chima1_0",
+"end": "chima1_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima2",
+"root": "chima2_0",
+"end": "chima2_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima3",
+"root": "chima3_0",
+"end": "chima3_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima4",
+"root": "chima4_0",
+"end": "chima4_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima5",
+"root": "chima5_0",
+"end": "chima5_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima6",
+"root": "chima6_0",
+"end": "chima6_2",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "compass",
+"root": "compass_0",
+"end": "compass_3",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 1.0,
+"collide": "legs"
+},
+{
+"name": "scarf0",
+"root": "scarf0_0",
+"end": "scarf0_3",
+"stiffness": 0.45,
+"drag": 0.35,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "scarf1",
+"root": "scarf1_0",
+"end": "scarf1_3",
+"stiffness": 0.45,
+"drag": 0.35,
+"gravity": 0.55,
+"collide": "back"
+},
+{
+"name": "braid",
+"root": "braid_0",
+"end": "braid_4",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.6,
+"collide": "back"
+}
+]
+}

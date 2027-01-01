@@ -6,6 +6,10 @@ const D := PI / 180.0
 static func _xf(p: Vector3, r: Vector3) -> Transform3D:
 	return Transform3D(Basis.from_euler(r * D), p)
 
+static func _back(p: Vector3, tilt: float, edge := -90.0) -> Transform3D:
+	## across the back: the shaft leans over a shoulder, the flat of the blade lies against the cloth
+	return Transform3D(Basis(Vector3.BACK, tilt * D) * Basis(Vector3.UP, edge * D), p)
+
 static func dress(m: CharModel, n: String) -> void:
 	var g := {}
 	match n:
@@ -14,13 +18,13 @@ static func dress(m: CharModel, n: String) -> void:
 			g.sheath = _worn(m, "scabbard", "Hips", _xf(Vector3(-0.155, 0.02, -0.03), Vector3(118, 14, 6)))
 			g.rest = _worn(m, "hwando", "Hips", _xf(Vector3(-0.155, 0.02, -0.03), Vector3(118, 14, 6)))
 		"danhwi":
-			g.main = m.hold("woldo"); g.rest = _worn(m, "woldo", "UpperChest", _xf(Vector3(0.02, -0.02, 0.165), Vector3(0, 90, 32)))
+			g.main = m.hold("woldo"); g.rest = _worn(m, "woldo", "UpperChest", _back(Vector3(0.0, -0.10, 0.165), -31.0))
 		"seolha":
 			g.main = m.hold("gakgung", true); g.string = CharModel.weapon("bowstring"); g.main.add_child(g.string)
 			g.arrow = CharModel.weapon("arrow"); g.main.add_child(g.arrow); g.arrow.visible = false
-			g.rest = _worn(m, "gakgung", "UpperChest", _xf(Vector3(0.0, -0.02, 0.17), Vector3(0, 90, 38)))
+			g.rest = _worn(m, "gakgung", "UpperChest", _back(Vector3(0.02, -0.06, 0.185), -40.0))
 		"eunbyeol":
-			g.main = m.hold("mallet"); g.rest = _worn(m, "mallet", "UpperChest", _xf(Vector3(0.05, -0.16, 0.20), Vector3(0, 90, -30)))
+			g.main = m.hold("mallet"); g.rest = _worn(m, "mallet", "UpperChest", _back(Vector3(-0.06, -0.26, 0.215), -36.0))
 		"mujin":
 			g.main = m.hold("brush"); g.rest = _worn(m, "brush", "UpperChest", _xf(Vector3(0.0, -0.08, 0.175), Vector3(0, 0, 150)))
 	m.set_meta("gear", g); draw(m, false)

@@ -8,7 +8,7 @@ var story: Story
 var waiting := {}                # villager key -> callable for whoever wants to be spoken to by the story
 
 func start() -> void:
-	story = Story.new(); story.q = self; add_child(story)
+	story = load(G.land.story).new(); story.q = self; add_child(story)
 	for l: Array in story.list(): lines.append(QuestLine.new(l[0], l[1], l[2], l.size() > 3 and l[3]))
 	track = G.st.quest.get("track", "main")
 	for l in lines:

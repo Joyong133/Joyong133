@@ -22,6 +22,11 @@ static func meet(n: String) -> void:
 	if not n in G.st.joined[G.land.id]: G.st.joined[G.land.id].append(n)
 	G.st.front[str(Roster.WHO[n].el)] = n
 
+static func may(k: String) -> bool:
+	## lands the ship goes to: those already seen, and the one after a finished tale
+	if not Land.known(k): return false
+	var i := Land.ALL.find(k); return i == 0 or G.st.land == k or G.st.lands.has(k) or G.finished(Land.ALL[i - 1])
+
 static func ready() -> void:
 	## who is here when a land begins. The first land tells how its companions meet: until that is over nobody else is with 하늬 there
 	var s := G.st; var k: String = G.land.id

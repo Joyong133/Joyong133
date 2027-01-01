@@ -1,7 +1,7 @@
 class_name Wheel extends Node3D
 ## 오행 원반: hold the button, time slows, lean the stick to a companion, let go to change.
 
-const R := 0.40
+const R := 0.43
 var open := false
 var pick := 0
 var disc: MeshInstance3D
@@ -17,9 +17,9 @@ func _ready() -> void:
 	for e in G.ELEM: cc.append(Vector3(e.col.r, e.col.g, e.col.b))
 	disc.material_override.set_shader_parameter("cols", cc)
 	for i in 5:
-		var n: String = Roster.ORDER[i]; var a := i * TAU / 5.0; var p := Vector3(sin(a), cos(a), 0) * R * 0.66; var f := Ui.face(n, 0.155, 84); add_child(f); f.position = p + Vector3(0, 0, 0.004); var e := Ui.icon(G.ELEM[i].id, 0.052, Color.WHITE, G.ELEM[i].col.darkened(0.35), Color.WHITE, 86); add_child(e); e.position = p * 1.32 + Vector3(0, 0, 0.006); slots.append([f, e, n])
-	name_ = Ui.text("", 0.052, Color.WHITE, "jua", HORIZONTAL_ALIGNMENT_CENTER, 88); add_child(name_); name_.position = Vector3(0, 0.022, 0.006)
-	info_ = Ui.text("", 0.026, Ui.GOLD, "jua", HORIZONTAL_ALIGNMENT_CENTER, 88); add_child(info_); info_.position = Vector3(0, -0.030, 0.006)
+		var n: String = Roster.ORDER[i]; var a := i * TAU / 5.0; var p := Vector3(sin(a), cos(a), 0) * R * 0.66; var f := Ui.face(n, 0.172, 84); add_child(f); f.position = p + Vector3(0, 0, 0.004); var e := Ui.icon(G.ELEM[i].id, 0.056, Color.WHITE, G.ELEM[i].col.darkened(0.40), Ui.GOLD, 86); add_child(e); e.position = p * 1.29 + Vector3(0, 0, 0.006); slots.append([f, e, n])
+	name_ = Ui.text("", 0.060, Color.WHITE, "title", HORIZONTAL_ALIGNMENT_CENTER, 88); add_child(name_); name_.position = Vector3(0, 0.022, 0.006)
+	info_ = Ui.text("", 0.027, Ui.GOLD, "ui", HORIZONTAL_ALIGNMENT_CENTER, 88); add_child(info_); info_.position = Vector3(0, -0.030, 0.006)
 
 func tick(dt: float) -> void:
 	var c := G.ctl; var h := G.hero; _clk += dt
@@ -51,7 +51,7 @@ var _anchor := Transform3D()
 func _refresh() -> void:
 	var h := G.hero; disc.material_override.set_shader_parameter("pick", pick); var n: String = Crew.front(pick); var has := n in h.team
 	for i in 5:
-		var q: String = Crew.front(i); var ok: bool = q in h.team; var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (G.ELEM[i].col if i == pick else Color.WHITE) if ok else Color(0.35, 0.4, 0.5))
+		var q: String = Crew.front(i); var ok: bool = q in h.team; var dead: bool = ok and h.hp[q] <= 0.0; slots[i][0].scale = Vector3.ONE * (1.22 if i == pick else 1.0); slots[i][0].material_override.set_shader_parameter("tint", Color.WHITE if ok and not dead else Color(0.02, 0.03, 0.07)); slots[i][0].material_override.set_shader_parameter("rim", (Color(1.0, 0.97, 0.88) if i == pick else Ui.GOLD) if ok else Color(0.35, 0.4, 0.5))
 	name_.text = Roster.WHO[n].ko if has else "?"; name_.modulate = Color(G.ELEM[pick].col).lerp(Color.WHITE, 0.45)
 	var t: String = "%s의 기운" % G.ELEM[pick].name
 	if has and h.hp[n] <= 0.0: t = "쓰러졌다"

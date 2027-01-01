@@ -4,7 +4,8 @@ class_name Roster
 ## go = [clip time from, to, metres per second], fx = slash arcs [clip time, tilt degrees, yaw sweep, size]
 
 const WHO := {
-	hani = {ko = "하늬", title = "청대숲의 바람칼", el = 0, weapon = "hwando", hp = 760.0, atk = 25.0, scale = 1.0, cost = 60.0,
+	hani = {ko = "하늬", title = "청대숲의 바람칼", about = "청대숲에서 자란 연지기. 바람이 멎은 뒤로 연줄만 감고 있던 손에, 할아버지의 환도를 쥐었다. 겁은 나도 물러서지는 않는다.",
+		blow = "바람칼 다섯 결", blow_d = "바람을 실어 다섯 번 이어 벤다. 길게 모았다 놓으면 바람처럼 꿰뚫고 나간다.", el = 0, weapon = "hwando", hp = 760.0, atk = 25.0, scale = 1.0, cost = 60.0,
 		skill = "바람매듭", skill_d = "바람을 타고 앞으로 베어 나가며 적을 한곳으로 끌어모읍니다.", cd = 6.0,
 		burst = "청룡의 숨", burst_d = "푸른 용의 숨결로 네 번 베고, 적을 휘감는 회오리를 남깁니다.", bcd = 16.0,
 		combo = [
@@ -14,7 +15,8 @@ const WHO := {
 			{a = "slash1", s = 1.7, hit = [[0.34, 0.5, "arc", 2.6, 90], [0.92, 0.6, "arc", 2.7, 90]], end = 1.25, stop = 1.7, go = [0.20, 0.95, 4.0], fx = [[0.25, 30, -1, 1.05], [0.82, -26, 1, 1.05]]},
 			{a = "sword4", s = 1.25, hit = [[0.47, 1.35, "arc", 3.1, 110, "push"]], end = 1.0, stop = 1.6, go = [0.22, 0.48, 7.0], fx = [[0.36, 72, 1, 1.35]]}],
 		charge = {a = "cross", s = 1.15, hit = [[0.47, 1.9, "line", 5.5, 1.5, "push"]], end = 0.95, stop = 1.4, go = [0.22, 0.52, 13.0], fx = [[0.38, 0, 1, 1.6]]}},
-	danhwi = {ko = "단휘", title = "단풍골의 불지기", el = 1, weapon = "woldo", hp = 860.0, atk = 28.0, scale = 1.0, cost = 70.0,
+	danhwi = {ko = "단휘", title = "단풍골의 불지기", about = "삼백 년 된 가마의 불을 지키는 장인. 말수는 적고 밥은 많이 먹는다. 불 앞에서만은 누구보다 다정하다.",
+		blow = "월도 다섯 불길", blow_d = "긴 월도로 넓게 휩쓴다. 길게 모았다 놓으면 불길을 끌며 멀리 찌른다.", el = 1, weapon = "woldo", hp = 860.0, atk = 28.0, scale = 1.0, cost = 70.0,
 		skill = "불길 돌개", skill_d = "월도를 크게 돌려 주위를 불길로 휩쓸고 몸에 불의 기운을 두릅니다.", cd = 8.0,
 		burst = "가마불 터뜨리기", burst_d = "하늘로 솟았다가 내려찍어 천 도의 가마불을 터뜨립니다.", bcd = 18.0,
 		combo = [
@@ -24,7 +26,8 @@ const WHO := {
 			{a = "staff1", s = 1.75, hit = [[0.63, 0.7, "ring", 3.2], [0.95, 0.75, "ring", 3.3]], end = 1.45, stop = 2.0, go = [0.4, 1.0, 3.0], fx = [[0.5, 3, 1, 1.5], [0.82, -4, 1, 1.5]]},
 			{a = "two2", s = 1.45, hit = [[0.70, 1.55, "arc", 3.5, 100, "down"]], end = 1.15, stop = 1.7, go = [0.4, 0.72, 6.0], fx = [[0.58, 80, 1, 1.7]]}],
 		charge = {a = "spear1", s = 1.0, hit = [[0.30, 2.1, "line", 7.0, 1.4, "push"]], end = 0.8, stop = 1.2, go = [0.12, 0.40, 16.0], fx = [[0.22, 0, 0, 1.8]]}},
-	seolha = {ko = "설하", title = "달못의 활지기", el = 4, weapon = "gakgung", hp = 690.0, atk = 27.0, scale = 1.05, cost = 60.0,
+	seolha = {ko = "설하", title = "달못의 활지기", about = "달못을 지키는 활지기 집안의 마지막 딸. 차갑다는 말을 자주 듣지만, 못에 비친 달에게는 날마다 인사를 한다.",
+		blow = "물화살 세 대", blow_d = "멀리서 물화살을 잇달아 쏜다. 길게 모았다 놓으면 모든 것을 꿰뚫는다.", el = 4, weapon = "gakgung", hp = 690.0, atk = 27.0, scale = 1.05, cost = 60.0,
 		skill = "달못 물결", skill_d = "발밑에 달못의 물을 불러 적을 적시고 곁에 있는 동료를 천천히 치유합니다.", cd = 12.0,
 		burst = "은하수 화살비", burst_d = "은하수에서 끌어온 물화살을 넓은 자리에 쏟아붓습니다.", bcd = 18.0,
 		combo = [
@@ -32,7 +35,8 @@ const WHO := {
 			{a = "bow_rel", s = 2.0, hit = [[0.10, 0.62, "shot", 34.0, 0]], end = 0.62, stop = 1.0, go = [0, 0, 0], fx = []},
 			{a = "bow_rel", s = 1.7, hit = [[0.10, 0.5, "shot", 34.0, -5], [0.12, 0.5, "shot", 34.0, 5]], end = 0.70, stop = 1.0, go = [0, 0, 0], fx = []}],
 		charge = {a = "bow_rel", s = 1.2, hit = [[0.04, 2.3, "pierce", 48.0, 0]], end = 0.6, stop = 1.0, go = [0, 0, 0], fx = []}},
-	eunbyeol = {ko = "은별", title = "달에서 온 떡메지기", el = 3, weapon = "mallet", hp = 940.0, atk = 27.0, scale = 0.90, cost = 70.0,
+	eunbyeol = {ko = "은별", title = "달에서 온 떡메지기", about = "떡을 찧다 달에서 떨어진 옥토끼. 이곳의 모든 것이 신기하고, 배가 고프면 떡메가 두 배로 무거워진다.",
+		blow = "떡메 네 방", blow_d = "묵직하게 내리치고 퍼 올린다. 길게 모았다 놓으면 땅이 울린다.", el = 3, weapon = "mallet", hp = 940.0, atk = 27.0, scale = 0.90, cost = 70.0,
 		skill = "달떡 방아", skill_d = "떡메를 내리쳐 달빛 방패를 두르고 둘레의 적을 튕겨 냅니다.", cd = 9.0,
 		burst = "보름달 내려찍기", burst_d = "보름달만큼 커진 떡메로 온 땅을 울립니다.", bcd = 18.0,
 		combo = [
@@ -41,7 +45,8 @@ const WHO := {
 			{a = "two2", s = 1.35, hit = [[0.70, 1.2, "arc", 2.8, 90]], end = 1.1, stop = 1.6, go = [0.4, 0.72, 5.0], fx = [[0.58, 66, 1, 1.25]]},
 			{a = "pound", s = 1.35, hit = [[0.93, 1.9, "ring", 3.4, 0, "down"]], end = 1.45, stop = 2.1, go = [0.5, 0.9, 4.0], fx = [[0.82, 85, 1, 1.3]], from = 0.30}],
 		charge = {a = "pound", s = 1.2, hit = [[0.93, 2.6, "ring", 4.4, 0, "down"]], end = 1.5, stop = 2.1, go = [0.5, 0.9, 6.0], fx = [[0.82, 85, 1, 1.6]], from = 0.30}},
-	mujin = {ko = "무진", title = "산천을 그리는 붓", el = 2, weapon = "brush", hp = 900.0, atk = 26.0, scale = 1.0, cost = 65.0,
+	mujin = {ko = "무진", title = "산천을 그리는 붓", about = "산과 물을 그리러 떠도는 화공. 그린 것이 종이 밖으로 걸어 나오는 바람에 늘 쫓기듯 산다. 농담 뒤에 깊은 산이 있다.",
+		blow = "먹물 네 획", blow_d = "붓을 그을 때마다 먹물결이 날아간다. 길게 모았다 놓으면 굵은 한 획이 뻗는다.", el = 2, weapon = "brush", hp = 900.0, atk = 26.0, scale = 1.0, cost = 65.0,
 		skill = "산수화 병풍", skill_d = "붓을 그어 바위 봉우리를 세웁니다. 봉우리는 때때로 땅을 울리고 방패를 채워 줍니다.", cd = 11.0,
 		burst = "일필휘지", burst_d = "한 획으로 커다란 산을 그려 적을 짓누르고 돌로 굳힙니다.", bcd = 18.0,
 		combo = [
@@ -51,6 +56,11 @@ const WHO := {
 			{a = "two2", s = 1.35, hit = [[0.70, 1.5, "ring", 3.6, 0, "down"]], end = 1.15, stop = 1.6, go = [0.4, 0.7, 4.0], fx = [[0.58, 78, 1, 1.5]]}],
 		charge = {a = "two2", s = 1.2, hit = [[0.70, 2.2, "wave", 20.0, 0, "push"]], end = 1.15, stop = 1.6, go = [0.4, 0.7, 4.0], fx = [[0.58, 78, 1, 1.8]]}}}
 const ORDER := ["hani", "danhwi", "mujin", "eunbyeol", "seolha"]        # the wheel: wood, fire, earth, metal, water
+const LATER := []                # who joins in the later lands
+
+static func all() -> Array:
+	## everybody there is, the two of an element side by side
+	var l := ORDER + LATER; l.sort_custom(func(a, b): return WHO[a].el < WHO[b].el or (WHO[a].el == WHO[b].el and ORDER.has(a) and not ORDER.has(b))); return l
 
 static func hp(n: String, lvl: int) -> float: return WHO[n].hp * (1.0 + 0.17 * (lvl - 1))
 static func atk(n: String, lvl: int) -> float: return WHO[n].atk * (1.0 + 0.16 * (lvl - 1))

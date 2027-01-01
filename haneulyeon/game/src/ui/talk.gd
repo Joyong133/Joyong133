@@ -1,7 +1,9 @@
 class_name Talk extends Node3D
 ## Conversations: the viewer stands beside the speakers, a panel under their faces carries the words.
 
-const W := 1.30
+const W := 1.62                  # the band; the words keep clear of its melting ends
+const H := W * 340.0 / 1440.0
+const TW := 1.18
 const BACK: Array[float] = [0.72, 1.56, 1.75, 3.38]        # where companions stand behind the hero
 const ASIDE: Array[float] = [0.55, 1.25, 0.50, 1.40]
 const OPEN := 0.36                                          # how far both speakers turn towards the viewer
@@ -13,6 +15,8 @@ var cast := {}                   # name -> CharModel or Npc on stage
 var box: Node3D
 var panel: MeshInstance3D
 var nm: Label3D
+var gem_: MeshInstance3D
+var line_: MeshInstance3D
 var tx: Label3D
 var more: MeshInstance3D
 var opts: Node3D
@@ -38,10 +42,12 @@ signal _go
 
 func _ready() -> void:
 	box = Node3D.new(); add_child(box); box.visible = false
-	panel = Ui.panel(W, 0.30, 0, 70); box.add_child(panel)
-	nm = Ui.text("", 0.052, Ui.GOLD, "jua", HORIZONTAL_ALIGNMENT_LEFT, 76); box.add_child(nm); nm.position = Vector3(-W * 0.5 + 0.055, 0.098, 0.002)
-	tx = Ui.text("", 0.044, Ui.CREAM, "body", HORIZONTAL_ALIGNMENT_LEFT, 76); tx.vertical_alignment = VERTICAL_ALIGNMENT_TOP; box.add_child(tx); tx.position = Vector3(-W * 0.5 + 0.055, 0.058, 0.002)
-	more = Ui.icon("arrow", 0.036, Ui.GOLD, Color(0, 0, 0, 0), Color(0, 0, 0, 0), 76); more.rotation.z = PI; box.add_child(more)
+	panel = Ui.quad(W, H, Ui.mat("ui_lacquer", {art = load(Ui.DIR + "ribbon.png"), ends = 0.16, body = 0.93}, 70)); box.add_child(panel)
+	gem_ = Ui.icon("quest", 0.040, Ui.GOLD, Color(0, 0, 0, 0), Color(0, 0, 0, 0), 76); box.add_child(gem_); gem_.position = Vector3(-TW * 0.5 + 0.014, 0.112, 0.002)
+	nm = Ui.text("", 0.058, Ui.GOLD, "title", HORIZONTAL_ALIGNMENT_LEFT, 76); box.add_child(nm); nm.position = Vector3(-TW * 0.5 + 0.048, 0.114, 0.002)
+	line_ = Ui.quad(1.0, 0.012, Ui.mat("ui_line", {}, 74)); box.add_child(line_)
+	tx = Ui.text("", 0.044, Ui.CREAM, "body", HORIZONTAL_ALIGNMENT_LEFT, 76); tx.vertical_alignment = VERTICAL_ALIGNMENT_TOP; box.add_child(tx); tx.position = Vector3(-TW * 0.5, 0.066, 0.002)
+	more = Ui.icon("quest", 0.030, Ui.GOLD, Color(0, 0, 0, 0), Color(0, 0, 0, 0), 76); box.add_child(more)
 	opts = Node3D.new(); box.add_child(opts)
 
 # ------------------------------------------------------------------ stage
@@ -63,8 +69,12 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	var i := 0
 	for n: String in others:
 		if n == h.cur or cast.has(n): continue
-		var p: Vector3 = hp - along * BACK[mini(i, 3)] - side * ASIDE[mini(i, 3)]; p.y = Props.top(p.x, p.z, hp.y + 1.2)
-		if absf(p.y - hp.y) > 0.6: p.y = hp.y
+		var p := hp; var firm := false
+		for q: Vector2 in [Vector2(1, 1), Vector2(1, 0.45), Vector2(1.2, -0.45), Vector2(1.5, 0.3), Vector2(1.9, -0.3), Vector2(2.3, 0.2), Vector2(2.8, 0.0)]:      # on a pier or a ledge they close ranks
+			p = hp - along * BACK[mini(i, 3)] * q.x - side * ASIDE[mini(i, 3)] * q.y; p.y = _floor(p, hp.y + 1.2); firm = absf(p.y - hp.y) < 0.6
+			for m: CharModel in cast.values(): if m.global_position.distance_to(p) < 0.5: firm = false
+			if firm: break
+		if not firm: p.y = hp.y
 		var f := o - p; var r := atan2(-f.x, -f.z); i += 1
 		if Npc.by.has(n) and not n in h.team:            # not travelling with us yet: the villager comes over
 			var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
@@ -73,12 +83,31 @@ func stage(who: Npc, others: Array = [], fade := true, lead := "") -> void:
 	G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look(who.key)
 	if fade: await G.rig.fade(0.0, 0.25)
 
+func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
+	## a scene laid out by hand: name -> [place, what they face], the eyes of the viewer and what they rest on
+	open = true; G.paused = true; G.ctl.clear()
+	if fade: await G.rig.fade(1.0, 0.22)
+	var h := G.hero; h.velocity = Vector3.ZERO; h.kite.visible = false; cast = {}; _back = ""
+	if h.state != Hero.GROUND: h._state(Hero.GROUND)
+	if h.cur != "hani" and spots.has("hani"): _back = h.cur; h.hp.hani = maxf(h.hp.hani, 1.0); h.swap("hani", true)
+	for n: String in spots:
+		var p: Vector3 = spots[n][0]; p.y = _floor(p, p.y + 1.2); var f: Vector3 = spots[n][1] - p; var r := atan2(-f.x, -f.z)
+		if n == h.cur: h.global_position = p; h.face = r; h._pose(); h.safe_pos = p; Gear.draw(h.model, false); h._armed = 0.0; h._shadow(); h.model.play("idle", 0.0); cast[n] = h.model
+		elif Npc.by.has(n) and not n in h.team: var g: Npc = Npc.by[n]; g.go(p, r); g.held = true; g.m.visible = true; g.m.process_mode = Node.PROCESS_MODE_INHERIT; g.m.lod(0); g.m.play("idle", 0.0); cast[n] = g.m
+		else: var a := _actor(n); a.global_position = p; a.rotation.y = r; _ground(a)
+	eye = e; mid = m; G.rig.stand(eye, mid - Vector3(0, 0.16, 0)); _place(); _look("")
+	if fade: await G.rig.fade(0.0, 0.25)
+
 func _actor(n: String) -> CharModel:
 	var a := CharModel.make(n); G.main.add_child(a); a.scale = Vector3.ONE * Roster.WHO[n].scale; Gear.dress(a, n); a.play("idle" if n != "danhwi" else "idle_arms", 0.0, 1.0, randf()); cast[n] = a; _extra.append(a); return a
 
 func add(n: String, p: Vector3, look_at_: Vector3) -> CharModel:
 	## an extra companion at a place of our choosing
-	var a := _actor(n); p.y = Props.top(p.x, p.z, p.y + 1.2); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); return a
+	var a := _actor(n); p.y = _floor(p, p.y + 1.2); a.global_position = p; var f := look_at_ - p; a.rotation.y = atan2(-f.x, -f.z); _ground(a); return a
+
+static func _floor(p: Vector3, y: float) -> float:
+	## what one stands on, not what lies under a gap between two planks
+	return maxf(Props.top(p.x, p.z, y), maxf(Props.top(p.x + 0.11, p.z + 0.07, y), Props.top(p.x - 0.07, p.z + 0.11, y)))
 
 func _ground(a: CharModel) -> void: a.set_shadow(a.global_position + Vector3(0, 0.02, 0), G.world.normal(a.global_position.x, a.global_position.z), 0.5 if G.world.lit(a.global_position.x, a.global_position.z) else 0.2)
 
@@ -101,7 +130,7 @@ func _spot(o: Vector3, was: Vector3) -> Array:
 	return best
 
 func _place() -> void:
-	var e := G.rig.head(); var d := mid - e; d.y = 0; d = d.normalized(); var b := Basis.looking_at(d, Vector3.UP); box.global_transform = Transform3D(b * Basis(Vector3.RIGHT, deg_to_rad(-19.0)), e + b * Vector3(0, -0.52, -1.42))
+	var e := G.rig.head(); var d := mid - e; d.y = 0; d = d.normalized(); var b := Basis.looking_at(d, Vector3.UP); box.global_transform = Transform3D(b * Basis(Vector3.RIGHT, deg_to_rad(-19.0)), e + b * Vector3(0, -0.53, -1.44)) if G.vr else Transform3D(b.scaled(Vector3.ONE * 1.12), e + b * Vector3(0, -0.62, -1.44))
 
 func close(fade := true) -> void:
 	## back to play
@@ -126,7 +155,7 @@ func say(l: Array) -> void:
 
 func line(who: String, t: String, mood := "", clip := "") -> void:
 	var m: CharModel = cast.get(who); nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
-	_full = Ui.wrap(t, W - 0.12, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else 0.6; _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
+	var lx := nm.position.x + Ui.width(nm.text, 0.058, "title") + 0.03; line_.scale.x = TW * 0.5 - lx; line_.position = Vector3((lx + TW * 0.5) * 0.5, 0.110, 0.002); gem_.material_override.set_shader_parameter("tint", nm.modulate); _full = Ui.wrap(t, TW, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else 0.6; _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
 	if m:
 		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); m.talk(sec)
 		if m != _mover: _rest()
@@ -154,16 +183,19 @@ func ask(who: String, t: String, choices: Array) -> int:
 
 func _build() -> void:
 	for c in opts.get_children(): c.queue_free()
-	var y := 0.21 + 0.088 * _rows.size()
+	var y := H * 0.5 + 0.03 + 0.098 * _rows.size(); var w := 0.56
+	for t: String in _rows: w = maxf(w, Ui.width(t, 0.042) + 0.17)
 	for i in _rows.size():
-		var w := Ui.width(_rows[i], 0.040) + 0.12; var p := Ui.panel(maxf(w, 0.5), 0.074, 2, 72); opts.add_child(p); p.position = Vector3(W * 0.5 - maxf(w, 0.5) * 0.5, y - i * 0.088, 0.01); p.set_meta("i", i)
-		var l := Ui.text(_rows[i], 0.040, Ui.CREAM, "jua", HORIZONTAL_ALIGNMENT_CENTER, 77); opts.add_child(l); l.position = p.position + Vector3(0, 0, 0.002)
+		var p := Ui.panel(w, 0.084, 2, 72); opts.add_child(p); p.position = Vector3(TW * 0.5 - w * 0.5, y - i * 0.098, 0.01); p.set_meta("i", i)
+		var g := Ui.icon("quest", 0.034, Ui.GOLD, Color(0, 0, 0, 0), Color(0, 0, 0, 0), 77); opts.add_child(g); g.position = p.position + Vector3(-w * 0.5 + 0.052, 0, 0.002); g.set_meta("g", i)
+		var l := Ui.text(_rows[i], 0.042, Ui.CREAM, "ui", HORIZONTAL_ALIGNMENT_LEFT, 77); opts.add_child(l); l.position = p.position + Vector3(-w * 0.5 + 0.088, 0, 0.002); l.set_meta("l", i)
 	_mark()
 
 func _mark() -> void:
 	for c in opts.get_children():
-		if c.has_meta("i"):
-			var on: bool = c.get_meta("i") == _pick; c.material_override.set_shader_parameter("glow", 0.9 if on else 0.0); c.material_override.set_shader_parameter("line", Color(Ui.GOLD, 1.0 if on else 0.35))
+		if c.has_meta("i"): Ui.light(c, c.get_meta("i") == _pick)
+		elif c.has_meta("g"): c.material_override.set_shader_parameter("tint", Color("c8803a") if c.get_meta("g") == _pick else Ui.GOLD); c.material_override.set_shader_parameter("shadow", 0.0)
+		elif c.has_meta("l"): var on: bool = c.get_meta("l") == _pick; c.modulate = Ui.INK if on else Ui.CREAM; c.outline_size = 0 if on else 12
 
 func _look(who: String) -> void:
 	## everyone turns their eyes to the speaker, the speaker to whoever listens
@@ -191,7 +223,7 @@ func tick(dt: float) -> void:
 		var was := int(_n); _n = minf(_n + dt * 34.0, _full.length()); _blip -= dt
 		if int(_n) > was: tx.text = _full.substr(0, int(_n))
 		if int(_n) > was and _blip <= 0.0 and _full[int(_n) - 1] not in [" ", ".", ",", "\n", "…", "?", "!"]: _blip = 0.075; Sfx.voice(_pitch)
-	var full := _n >= _full.length(); more.visible = full and _rows.is_empty(); more.position = Vector3(W * 0.5 - 0.06, -0.105 + 0.008 * sin(_clk * 5.0), 0.003); opts.visible = full and not _rows.is_empty()
+	var full := _n >= _full.length(); more.visible = full and _rows.is_empty(); more.position = Vector3(TW * 0.5 - 0.01, -0.118 + 0.008 * sin(_clk * 5.0), 0.003); opts.visible = full and not _rows.is_empty()
 	var c := G.ctl
 	if opts.visible:
 		var v := c.move.y

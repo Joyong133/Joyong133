@@ -6,6 +6,7 @@ from garment import *
 from paint import painter, C, cloth, over, band, gold, shade_ao, edge_lines, strokes, gild, pat_fret, pat_rhomb, pat_cloud, pat_flower, vnoise, fbm, ridge, aa, tile
 from face import iris
 from characters.common import *
+from embroidery import Sheet, inkhills, pine, sundisc, swallow
 
 CREAM, INK, OCHRE, OCHRE_D, AMBER, MOSS = '#f3ead8', '#272228', '#b9813a', '#7c4f22', '#f0a63a', '#5d6b45'
 
@@ -46,8 +47,17 @@ def mj_sleeve(c):
     r = strokes(c, r, 12, 3, (.2, .8, .25, .85), (40, 95), (.08, .18), (.004, .010), .26)
     r = strokes(c, r, 8, 4, (0, 1, .02, .2), (70, 110), (.04, .08), (.003, .006), .20)
     y = c.dim[1] - c.y
+    W = c.dim[0]
+    sh = Sheet(c.x, y)
+    for q in (.27, .77):
+        sundisc(sh, W * q, .165, .017)
+    inkhills(sh, .185, .040, W, ('#b9c0bd', '#8c9a98', '#5f716f'), 3)
+    for q in (.02, .52):
+        pine(sh, W * q, .052, .105, 1 if q < .5 else -1)
+    r = sh.on(r)
     r = over(r, INK, smooth(.040, .0393, y))
-    g = band(y, .0405, .0420, .0004) + band(y, .0340, .0350, .0004) + pat_fret(c.x, y - .010, .016) * (y > .010) * (y < .026)
+    g = band(y, .0405, .0424, .0004) + band(y, .0340, .0353, .0004) + pat_fret(c.x, y - .009, .019) * (y > .009) * (y < .028)
+    g = np.where(y < .043, np.clip(g, 0, 1), sh.g)
     return gild(r, c, g)
 
 
@@ -56,9 +66,18 @@ def mj_skirt(c):
     y = c.dim[1] - c.y
     r = cloth(c, CREAM, grad=('#d9c3a0', .5, 1.2), folds=0, ao=.5, seed=7)
     r = strokes(c, r, 34, 5, (0, 1, .0, .85), (84, 96), (.16, .40), (.005, .014), .26)
-    r = over(r, '#9c8a68', mount(c.x, y - .085, .17, .085) * .55 * (y > .085))
+    # his own brush went over the robe: mountains in mist, old pines, a red sun
+    W = c.dim[0]
+    sh = Sheet(c.x, y)
+    for q in (.10, .43, .77):
+        sundisc(sh, W * q, .335, .030)
+    inkhills(sh, .400, .060, W / 2, ('#c3cac6', '#9aa8a5', '#708482', '#48605f'), 1)
+    for i, q in enumerate((.04, .21, .37, .55, .70, .88)):
+        pine(sh, W * q, .066, .150 + .035 * (i % 2), 1 if i % 2 else -1)
+    r = sh.on(r)
     r = over(r, INK, smooth(.062, .0612, y))
-    g = band(y, .0625, .0642, .0004) + band(y, .0060, .0074, .0004) + band(y, .0545, .0556, .0004) + pat_cloud(c.x, y - .030, .070, lw=.0010) * band(y, .010, .052)
+    g = band(y, .0625, .0646, .0004) + band(y, .0060, .0077, .0004) + band(y, .0545, .0558, .0004) + pat_cloud(c.x, y - .030, .070, lw=.0012) * band(y, .010, .052)
+    g = np.where(y < .066, np.clip(g, 0, 1), sh.g)
     return gild(r, c, g)
 
 
@@ -89,7 +108,7 @@ def mj_panel(c):
 def mj_trim(c):
     r = cloth(c, INK, folds=0, ao=.45)
     w, q = c.dim[0], c.x
-    g = band(q, .0018, .0030, .0003) + band(q, w - .0030, w - .0018, .0003) + pat_rhomb(c.y, q - w / 2 + .0055, .011, .0007) * (np.abs(q - w / 2) < .0055)
+    g = band(q, .0018, .0030, .0003) + band(q, w - .0030, w - .0018, .0003) + pat_rhomb(c.y, q - w / 2 + .0075, .015, .0009) * (np.abs(q - w / 2) < .0075)
     return gild(r, c, g)
 
 
@@ -395,7 +414,7 @@ def make(out):
     ch.add(tube(spline([c + [-.0145, -.002, .004], c + [0, .003, 0], c + [.0145, -.002, .004]], 8), .0013, 5, paint='metal', share='gls'), bone='Head')
 
     ir = iris(256, '#3d2411', '#a5702e', '#f3d27a', '#22130c', '#2c1a12', '#fff2b8', seed=15)
-    ch.finish(out, ir, dict(root='#241a17', mid='#3f2c22', tip='#7a5436', shine='#b9987a', dark=np.array([.58, .54, .54]), mid_at=.5, tip_at=1.05))
+    ch.finish(out, ir, dict(root='#241a17', mid='#3f2c22', tip='#7a5436', shine='#b9987a', dark=np.array([.58, .54, .54]), mid_at=.5, tip_at=1.05), gloss='#dcb88e')
 
 
 @painter
