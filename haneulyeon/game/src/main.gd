@@ -160,7 +160,7 @@ func _music(dt: float) -> void:
 	_fight = 5.0 if hot else _fight - 0.4
 	var night := world.night(); var air: Dictionary = G.land.air(p)
 	air.birds = 0.0 if night else air.get("birds", 0.5) * (1.0 if p.y < 80.0 else 0.2); air.wind = clampf((p.y - 40.0) / 70.0, 0.12, 0.9) if hero.state != Hero.GLIDE else 1.0; air.night = 0.5 if night else 0.0; air.water = world.near_water(p); Sfx.air(air)
-	if G.paused or Sfx.track in ["boss", "boss2", "still", "ascend", "credits"]: return
+	if G.paused or Sfx.track.begins_with("boss") or Sfx.track in ["still", "ascend", "credits"]: return
 	if _fight > 0.0: Sfx.music(G.land.battle(), 0.5)
 	elif dark or night: Sfx.music(G.land.night(), 2.5)
 	else: Sfx.music(G.land.music(p), 2.5)

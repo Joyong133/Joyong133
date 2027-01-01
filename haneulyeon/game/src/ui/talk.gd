@@ -42,6 +42,7 @@ const VOICES := {"아이 목소리": 1.62, "하르방들": 0.50, "큰하르방":
 	"할아버지 목소리": 0.70, "누군가의 목소리": 1.00, "아버지 목소리": 0.62, "장산범": 0.56, "산군": 0.36, "깨어난 심마니": 0.86, "산사람들": 0.94}        # speakers who are not on stage
 var dark := Callable()           # done while the curtain is down at the end of a scene
 var mouths := {}                 # speakers without a body on stage: what moves while they talk
+var alias := {}                  # who has not told a name yet -> what he is called until then
 var _still := false              # the line is a gesture, not speech
 var _breath := 0.5
 var _homes := {}                 # villagers who came over for the scene, and where they live
@@ -173,7 +174,7 @@ func close(fade := true) -> void:
 		if Npc.by.has(n): var q: Npc = Npc.by[n]; q.held = false; q._t = 3.0; q.m.express(""); q.m.play(q.idle, 0.3)
 	for n: String in _homes:
 		if Npc.by.has(n): Npc.by[n].go(_homes[n][0], _homes[n][1])
-	_homes.clear(); mouths.clear()
+	_homes.clear(); mouths.clear(); alias.clear()
 	for m in cast.values(): if is_instance_valid(m) and m is CharModel: m.detail(1.0)
 	cast.clear(); var h := G.hero
 	if _back != "" and _back in h.team: h.swap(_back, true)
@@ -188,14 +189,15 @@ func say(l: Array) -> void:
 
 func line(who: String, t: String, mood := "", clip := "") -> void:
 	_still = t.begins_with("("); var m: CharModel = cast.get(who); if mouths.has(who): mouths[who].call(t.length() * 0.042 + 0.2)
-	nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
+	nm.text = alias.get(who, Npc.WHO[who].ko if Npc.WHO.has(who) else who); nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
 	var lx := nm.position.x + Ui.width(nm.text, 0.058, "title") + 0.03; line_.scale.x = TW * 0.5 - lx; line_.position = Vector3((lx + TW * 0.5) * 0.5, 0.110, 0.002); gem_.material_override.set_shader_parameter("tint", nm.modulate); _full = Ui.wrap(t, TW, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else VOICES.get(who, 0.6); _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
 	if m:
 		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); if not _still: m.talk(sec)          # in brackets: what somebody does instead of speaking
 		if m != _mover: _rest()
 		var g := clip
-		if g == "" and m.cur in CALM and t.length() > 9: g = _gesture(t, mood)
+		if g == "" and m.cur in CALM and t.length() > 9 and not m.has_meta("sit"): g = _gesture(t, mood)
 		if g != "": _mover = m; _move = g; m.play(g, 0.3, 1.0, -1.0, clip != "" or m.cur != g); _hold = maxf(sec + 0.9, 2.0) if m.looped(g) else m.length(g) - 0.35
+		elif m.has_meta("sit"): m.play(m.get_meta("sit"), 0.3)
 		elif m.cur not in CALM and m.cur != "sit_talk": m.play("idle", 0.3)
 	_look(who); G.ctl.clear(); await _go
 
@@ -207,7 +209,7 @@ func _gesture(t: String, mood: String) -> String:
 
 func _rest() -> void:
 	## the hands come down again
-	if is_instance_valid(_mover) and _mover.cur == _move: _mover.play("idle_arms" if _mover.nm == "danhwi" else "idle", 0.45)
+	if is_instance_valid(_mover) and _mover.cur == _move: _mover.play(_mover.get_meta("sit", "idle_arms" if _mover.nm == "danhwi" else "idle"), 0.45)
 	_mover = null
 
 func ask(who: String, t: String, choices: Array) -> int:

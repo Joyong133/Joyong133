@@ -103,6 +103,7 @@ func lead(n: Npc, way: Array, l: QuestLine = null, speed := 3.4) -> void:
 func guide(n: Npc, way: Array, l: QuestLine = null, words := [], speed := 4.3) -> void:
 	## somebody who knows the country goes ahead: waits when one falls behind, leaves tracks in the snow, says a few words on the way [after so many metres, text]
 	n.held = true; var gone := 0.0; var said := 0; var step := 0.0; var side := 1.0; var run := "rifle_run" if n.key == "hojin" else "run"; var stand := "rifle_idle" if n.key == "hojin" else n.idle; var first := 0; var b := 1e9
+	if n.key == "hojin": Gear.draw(n.m, true)
 	for i in way.size(): var d: float = (way[i] as Vector2).distance_to(Vector2(n.global_position.x, n.global_position.z)); if d < b: b = d; first = i
 	for i in range(first, way.size()):
 		var to := Vector3(way[i].x, 0, way[i].y); var wait := false
@@ -125,7 +126,7 @@ func guide(n: Npc, way: Array, l: QuestLine = null, words := [], speed := 4.3) -
 var _aid := false                # somebody helps in the fight that is on
 func cover(n: Npc, every := 2.6, k := 0.55) -> void:
 	## the hunter shoots along from where he stands until the fight is over
-	_aid = true; n.held = true; var t := 1.2; n.m.play("rifle_idle", 0.2)
+	_aid = true; n.held = true; var t := 1.2; Gear.draw(n.m, true); n.m.play("rifle_idle", 0.2)
 	while _aid and is_instance_valid(n):
 		await frame()
 		if G.paused: continue
@@ -136,7 +137,7 @@ func cover(n: Npc, every := 2.6, k := 0.55) -> void:
 		if t > 0.0: if n.m.cur == "rifle_fire" and n.m.time() > 1.1: n.m.play("rifle_idle", 0.2)
 		else:
 			t = every * randf_range(0.8, 1.2); n.m.play("rifle_fire", 0.06, 1.0, 0.0, true); var o := n.global_position + Vector3(0, 1.38, 0) + Vector3(-sin(n.face), 0, -cos(n.face)) * 0.95; var v := (b.mid() - o).normalized(); Arts.flash(o, v, false, true); Shot.fire(o, v * 52.0, {look = "ball", power = k, el = G.METAL, by = G.hero, life = 0.8, radius = 0.45})
-	if is_instance_valid(n): n.held = false; n.m.play(n.idle, 0.3)
+	if is_instance_valid(n): n.held = false; Gear.draw(n.m, false); n.m.play(n.idle, 0.3)
 
 var foes := []                   # who is left of the fight that is on: the compass finds them
 func _fetch(f: Foe, p: Vector3, r: float) -> void:
@@ -217,12 +218,14 @@ func _shop() -> void:
 
 const SMITH := {
 	beomsoe = ["망치질은 박자야, 박자! 땅, 땅, 따앙!", "이 이상은 하늘의 대장장이가 와도 못 벼려! 내 평생의 역작이다!", "무기를 더 벼려 볼 테냐?", "땅! 땅! 따앙! …어떠냐, 바람도 베겠지?", "쇠는 외상이 안 돼! 엽전부터 벌어 와."],
+	soebi = ["화차 심지부터 갈아야 해. 무기는 그다음!", "더는 못 벼려. 이 이상이면 바람이 먼저 베여서 운다.", "산성 쇠맛 좀 볼래?", "치이익! …봐, 서리꽃이 피었지? 이 산 쇠는 이렇게 울어.", "외상은 안 돼. 산성 살림도 빠듯하거든."],
 	seokdol = ["돌은 말이 없어. 그래서 내가 대신 떠들지! 하하!", "여기서 더 갈면 날이 아니라 바람이 돼 버려! 내 숫돌이 낼 수 있는 끝이다!", "현무암 숫돌로 날을 세워 줄까?", "스윽, 스으윽… 자, 봐라! 물결이 비치지?", "숫돌도 밥은 먹어야지! 엽전부터 들고 와라."]}
+const TOPS := {soebi = 12}            # how far somebody can take a blade; everybody else knows eight steps
 func _smith(w := "beomsoe", first := 1) -> void:
 	## sharper weapons for coins, the same steps whoever does it
 	var tk: Talk = G.main.talk; var f: int = G.st.get("forge", 0); var t: Array = SMITH[w]
 	if f < first: await tk.line(w, t[0], "joy"); return
-	if f >= 8: await tk.line(w, t[1], "joy"); return
+	if f >= TOPS.get(w, 8): await tk.line(w, t[1], "joy"); return
 	var c := 60 + 50 * f
 	var i: int = await tk.ask(w, "%s 지금은 %d단이다.  (가진 엽전 %d냥)" % [t[2], f, G.st.coin], ["%d단으로 벼리기  ·  %d냥" % [f + 1, c], "나중에 할게요"])
 	if i == 0:
@@ -231,6 +234,7 @@ func _smith(w := "beomsoe", first := 1) -> void:
 
 const STARS := {
 	hunjang = ["별씨가 다섯 개 모이면 다시 오거라.  (지금 %d개)", "별씨 다섯 개의 빛을 어디에 쓰겠느냐?", "별빛이 네 안에 뿌리내렸느니라. 정진하거라."],
+	mukeon = ["(눈 위에 별 다섯 개를 그려 보인다.)  지금 %d개", "(두 손을 모으고 눈으로 묻는다. 별씨 다섯 개의 빛을 어디에 담겠느냐고.)", "(별빛이 스미는 것을 지켜보다가, 깊이 합장한다.)"],
 	yeonhwa = ["별씨 다섯이 모이면 바람신께 올려 드릴게요.  (지금 %d개)", "별씨 다섯 개의 빛을 어디에 담을까요?", "별빛이 몸에 스몄습니다. 바람이 늘 함께하기를."]}
 func _star(w := "hunjang") -> void:
 	## five fallen stars make the breath longer or the body stronger
@@ -247,6 +251,7 @@ func _star(w := "hunjang") -> void:
 
 const OVEN := {
 	beodeul = ["bake", "불 앞에 서 있으면 하루가 금방 가. 하늬도 끼니 거르지 마!", "또 왔구나! 갓 구운 거 있는데, 가져갈래?", "약과 3개  ·  20냥", "단골이니까 싸게 준 거야. 비밀!", "어머, 주머니가 비었네. 조심히 다니고 또 와!"],
+	gudeul = ["l3_fried", "", "빙어튀김 막 건졌다! 더 싸 주랴?", "빙어튀김 3개  ·  20냥", "호호 불어 먹어라. 입천장 다 덴다!", "엽전은 다음에 가져와도 돼. …농담이다, 다음에 오너라."],
 	samchun = ["l2_gyul_done", "", "귤정과 막 쪘져! 몇 개 싸 주카?", "귤정과 3개  ·  20냥", "껍질도 버리지 말앙 차로 마시라이!", "엽전이 없으면 웃음으로 받주. 농담이라! 다음에 오라."]}
 func _baker(w := "beodeul") -> void:
 	var tk: Talk = G.main.talk; var t: Array = OVEN[w]

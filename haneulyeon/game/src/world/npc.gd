@@ -27,6 +27,7 @@ const WHO := {
 	soebi = {ko = "산성지기 쇠비", idle = "hammer", alt = ["idle_arms"], voice = 1.00},
 	mukeon = {ko = "묵언스님", idle = "pray", alt = ["listen", "idle_b"], voice = 0.62},
 	mani = {ko = "어인마니", idle = "idle_arms", alt = ["confused", "listen", "greet"], voice = 0.72},
+	dongja = {ko = "동자삼", idle = "idle", alt = ["greet", "dance_a", "cheer", "confused"], voice = 1.95, perch = 0.55},
 	kkadong = {ko = "까동", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.86, perch = 0.62, scale = 0.78}}
 static var by := {}
 var key := ""

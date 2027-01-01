@@ -8,6 +8,7 @@ var fires := []                      # [place, radius]: where one gets warm
 var storm := 0.0                     # here and now
 var force := -1.0                    # weather the story wants, 0..1; below zero the place decides
 var felt := 0.0                      # how much the cold bites right now
+var bite := 1.0                      # the tale may want the storm for the eyes more than for the bones
 var puffs: Puffs
 var _prints: MultiMeshInstance3D
 var _k := 0
@@ -72,18 +73,18 @@ func near_fire(p: Vector3) -> bool:
 func of(n: String) -> float: return warm.get(n, 100.0)
 func sap(x: float) -> void: warm[G.hero.cur] = maxf(of(G.hero.cur) - x, 0.0)                       # a blow that takes the warmth with it
 func thaw(x: float) -> void: for n in G.hero.team: warm[n] = minf(of(n) + x, 100.0)
-func weather(k: float, now := false) -> void:
-	force = k
+func weather(k: float, now := false, sharp := 1.0) -> void:
+	force = k; bite = sharp
 	if now: storm = k if k >= 0.0 else G.land.storm(G.hero.global_position); G.world.storm = storm; G.world.set_hour(G.world.hour)
 
 func tick(dt: float) -> void:
 	var h := G.hero; var p := h.global_position; var w := G.world; var want: float = force if force >= 0.0 else G.land.storm(p); storm = move_toward(storm, want, dt * 0.24)
 	if absf(w.storm - storm) > 0.004 or (storm != w.storm and storm in [0.0, 1.0]): w.storm = storm; w.set_hour(w.hour)
-	var fire := near_fire(p); felt = 0.0 if fire else smoothstep(0.30, 0.75, storm)
+	var fire := near_fire(p); felt = 0.0 if fire else smoothstep(0.30, 0.75, storm) * bite
 	for n in h.team:
 		var x := of(n)
 		if fire: x += 42.0 * dt
-		elif felt > 0.0 and n == h.cur: x -= 5.2 * felt * HARDY.get(n, 1.0) * dt
+		elif felt > 0.0 and n == h.cur: x -= 5.2 * felt * HARDY.get(n, 1.0) * (0.5 if G.flag("l3_gloves") else 1.0) * dt
 		else: x += (5.6 if felt > 0.0 else 12.0) * dt
 		warm[n] = clampf(x, 0.0, 100.0)
 	if felt > 0.0 and h.alive():
