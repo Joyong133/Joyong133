@@ -33,7 +33,7 @@ d = sys.argv[1]
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'assets')
 # colours may only be pulled over a transparent rim where alpha really is transparency; elsewhere it carries data
 SEE = ('clouds.png',)
-ARR = {'world_tex.png': (1, 32), 'leaf_cards.png': (1, 16), 'fx_shapes.png': (1, 12), 'fx_circles.png': (1, 6), 'fx_spirits.png': (1, 5)}
+ARR = {'world_tex.png': (1, 32), 'leaf_cards.png': (1, 16), 'fx_shapes.png': (1, 12), 'fx_circles.png': (1, 6), 'fx_spirits.png': (1, 7)}
 if os.path.exists(f'{G}/{d}/far.json'):
     ARR['far_trees.png'] = (16, json.load(open(f'{G}/{d}/far.json'))['rows'])
 for f in sorted(os.listdir(f'{G}/{d}')):

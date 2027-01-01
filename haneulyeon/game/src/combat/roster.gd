@@ -65,9 +65,18 @@ const WHO := {
 			{a = "staff2", s = 1.05, hit = [[0.34, 0.78, "arc", 3.3, 110]], end = 0.58, stop = 0.79, go = [0.1, 0.36, 5.0], fx = [[0.24, -12, -1, 1.4]]},
 			{a = "staff1", s = 1.85, hit = [[0.63, 0.62, "ring", 3.2], [0.95, 0.68, "ring", 3.3]], end = 1.40, stop = 2.0, go = [0.4, 1.0, 3.5], fx = [[0.5, 4, 1, 1.5], [0.82, -5, 1, 1.5]]},
 			{a = "golf", s = 2.2, hit = [[1.38, 1.55, "tide", 3.3, 115, "up"]], end = 1.95, stop = 2.6, go = [0.9, 1.42, 7.0], fx = [[1.24, -66, -1, 1.7]], from = 0.72}],
-		charge = {a = "hurl", s = 1.35, hit = [[0.58, 1.9, "hurl", 30.0, 0, "push"]], end = 0.95, stop = 1.3, go = [0.30, 0.55, 4.0], fx = [], from = 0.16, flip = true}}}
+		charge = {a = "hurl", s = 1.35, hit = [[0.58, 1.9, "hurl", 30.0, 0, "push"]], end = 0.95, stop = 1.3, go = [0.30, 0.55, 4.0], fx = [], from = 0.16, flip = true}},
+	hojin = {ko = "호진", title = "흰뫼의 범사냥꾼", about = "대대로 범을 쫓아온 사냥꾼 집안의 마지막 포수. 말수가 적고 농담은 더 적은데, 가끔 하는 그 농담이 제일 서늘하다. 총을 겨눌 때보다 내릴 때 더 오래 생각한다.",
+		blow = "화승총 세 발", blow_d = "멀리서 화승총을 쏘고, 가까운 적은 개머리판으로 친다. 길게 모았다 놓으면 한 줄로 선 모두를 꿰뚫는다.", el = 3, weapon = "chong", hp = 790.0, atk = 28.0, scale = 1.0, cost = 65.0,
+		skill = "범 발톱", skill_d = "뒤로 물러서며 은 탄환 세 발로 범 발톱 자국을 냅니다. 자국이 난 적은 모두에게 급소를 드러냅니다.", cd = 8.0,
+		burst = "범울음", burst_d = "총구에서 흰 범이 뛰쳐나와 적을 덮치고, 산이 울리도록 포효합니다.", bcd = 18.0,
+		combo = [
+			{a = "rifle_fire", s = 1.45, hit = [[0.05, 0.74, "gun", 64.0, 0]], end = 0.58, stop = 1.05, go = [0.0, 0.10, -1.8], fx = [], near = {a = "two1", s = 1.5, hit = [[0.47, 0.95, "arc", 2.6, 90]], end = 0.82, stop = 1.2, go = [0.2, 0.5, 6.0], fx = [[0.36, 22, 1, 1.2]], flip = true}},
+			{a = "rifle_fire", s = 1.55, hit = [[0.05, 0.74, "gun", 64.0, 0]], end = 0.58, stop = 1.05, go = [0.0, 0.10, -1.8], fx = [], near = {a = "staff2", s = 1.05, hit = [[0.34, 0.95, "arc", 2.7, 100]], end = 0.58, stop = 0.79, go = [0.1, 0.36, 5.0], fx = [[0.24, -14, -1, 1.25]], flip = true}},
+			{a = "rifle_fire", s = 1.15, hit = [[0.05, 0.62, "gun", 64.0, -2.5], [0.17, 0.72, "gun", 64.0, 2.5, "push"]], end = 0.80, stop = 1.15, go = [0.05, 0.22, -4.0], fx = [], near = {a = "two2", s = 1.45, hit = [[0.70, 1.45, "arc", 2.9, 100, "push"]], end = 1.12, stop = 1.65, go = [0.4, 0.72, 5.0], fx = [[0.58, 74, 1, 1.35]], flip = true}}],
+		charge = {a = "rifle_fire", s = 0.90, hit = [[0.05, 2.35, "cannon", 84.0, 0, "push"]], end = 0.72, stop = 1.15, go = [0.05, 0.24, -5.5], fx = []}}}
 const ORDER := ["hani", "danhwi", "mujin", "eunbyeol", "seolha"]        # the wheel: wood, fire, earth, metal, water
-const LATER := ["yeoul"]         # who joins in the later lands
+const LATER := ["yeoul", "hojin"]         # who joins in the later lands
 
 static func all() -> Array:
 	## everybody there is, the two of an element side by side

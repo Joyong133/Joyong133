@@ -559,7 +559,7 @@ func arm(sec := 5.0) -> void:
 func _find_target() -> void:
 	if locked and is_instance_valid(target) and target.alive() and target.global_position.distance_to(global_position) < 24.0: return
 	locked = false
-	var best: Node3D = null; var bs := 1e9; var f := G.rig.flat(); var r := 15.0 if cur in ["seolha", "mujin"] else 8.0
+	var best: Node3D = null; var bs := 1e9; var f := G.rig.flat(); var r := 15.0 if cur in ["seolha", "mujin", "hojin"] else 8.0
 	for e: Foe in G.foes:
 		if not e.alive() or e.hidden: continue
 		var d := e.global_position - global_position; var L := d.length()
@@ -589,6 +589,7 @@ func _combo() -> void:
 
 func start(m: Dictionary) -> void:
 	arm()
+	if m.has("near") and target and is_instance_valid(target) and Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length() < 2.5 + target.radius: m = m.near      # too close for a long barrel
 	if is_instance_valid(Shot.out): Shot.out.end()        # the harpoon is back in the hand
 	if _flip != m.get("flip", false): _flip = not _flip; Gear.turn(model, _flip)
 	_mv = m; _mt = 0.0; _hits = 0; _fxs = 0

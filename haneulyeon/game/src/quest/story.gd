@@ -60,6 +60,7 @@ func join(n: String) -> void:
 func band_up(band: Array, p: Vector3, r := 3.0, lvl := 0) -> Array:
 	var L := maxi(lvl, G.st.lvl); var l := []
 	for i in band.size(): var a := i * TAU / band.size() + 0.4; var o := p + Vector3(cos(a), 0, sin(a)) * (r if band.size() > 1 else 0.0); o.y = Props.top(o.x, o.z, p.y + 5.0); l.append(Foe.spawn(band[i][0], band[i][1], L, o, a)); Fx.swap(o, G.ELEM[band[i][1]].col)
+	for f: Foe in l: f.brood = l
 	return l
 
 func pier(hour: float, tune := "journey") -> void:

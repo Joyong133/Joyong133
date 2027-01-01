@@ -25,12 +25,13 @@ static var out: Shot          # the weapon that has left the hand
 static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 	var s := Shot.new()
 	for k in o:
-		if k != "look": s.set(k, o[k])
+		if k != "look" and k != "size": s.set(k, o[k])
 	s.v = vel; G.main.add_child(s); s.global_position = from
 	var c: Color = G.ELEM[s.el].col if s.el >= 0 else Color.WHITE
 	match o.get("look", ""):
 		"arrow":
 			var a := CharModel.weapon("arrow"); a.rotation.x = -PI / 2; s.add_child(a); s._glow(c, 0.30); s._tail(c, 1.7, 1.0)
+		"ball": s._glow(Color("fff4d8"), 0.34); s._glow(Color.WHITE, 0.16); s._tail(Color("ffe2a8"), 4.2, 0.75)
 		"wave":
 			var m := MeshInstance3D.new(); m.mesh = Fx._mesh.arc; m.material_override = Fx.mat(0, c, 0.42, 1.4); m.extra_cull_margin = 1.0; m.scale = Vector3.ONE * 1.25; m.rotation.z = randf_range(-0.5, 0.5); s.add_child(m)
 		"bubble":
@@ -44,11 +45,25 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 			var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color("f3e6c8"); l.material_override = lm; l.top_level = true; l.extra_cull_margin = 4.0; s.add_child(l); s._line = l; s._rope()
 			if s.by is Hero: Gear.mainhand(s.by.model).visible = false
 		"magma": s.add_child(lump(1.15)); s._glow(Color("ff8a3a"), 1.3); s._tail(Color("ff8a3a"), 3.2, 5.0)
+		"ice":
+			var m := MeshInstance3D.new(); m.mesh = icicle(); m.material_override = Fx.mat(4, Color("9fd8ff"), 0.5, 1.6, 4); m.rotation.x = -PI / 2; m.scale = Vector3.ONE * o.get("size", 1.0); m.extra_cull_margin = 1.0; s.add_child(m); s._glow(c, 0.34); s._tail(c, 1.3, 0.9)
+		"snow":
+			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.19; sp.height = 0.37; sp.radial_segments = 9; sp.rings = 5; m.mesh = sp; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", plain(Color(0.94, 0.97, 1.0, 0.0))); m.material_override = mt; m.scale = Vector3.ONE * o.get("size", 1.0); s.add_child(m); s._tail(Color("eaf4ff"), 0.8, 1.2)
 		"rock":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
 			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
 	s._aim(); live.append(s)
 	return s
+
+static func plain(c: Color) -> Texture2D:
+	if not _plain.has(c): var im := Image.create(4, 4, false, Image.FORMAT_RGBA8); im.fill(c); _plain[c] = ImageTexture.create_from_image(im)
+	return _plain[c]
+static var _plain := {}
+
+static func icicle() -> Mesh:
+	if _spike == null: _spike = CylinderMesh.new(); _spike.top_radius = 0.0; _spike.bottom_radius = 0.075; _spike.height = 0.78; _spike.radial_segments = 5; _spike.rings = 1
+	return _spike
+static var _spike: CylinderMesh
 
 static func lump(k: float) -> MeshInstance3D:
 	## a sleeping 불돌, as the grandfather throws them

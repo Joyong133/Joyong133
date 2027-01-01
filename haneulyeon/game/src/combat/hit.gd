@@ -20,7 +20,7 @@ static func beats(a: int, b: int) -> bool: return (a + 2) % 5 == b
 static func on(h: Hero, e: Foe, power: float, el: int, how := "", apply := true, at := Vector3.INF) -> void:
 	if not is_instance_valid(e) or not e.alive(): return
 	var c: Color = G.ELEM[el].col if el >= 0 else Color.WHITE; var p := e.mid() if at == Vector3.INF else at
-	var crit: bool = randf() < 0.18 + float(h.buffs.get("eye", [0, 0.0])[1])
+	var crit: bool = randf() < 0.18 + float(h.buffs.get("eye", [0, 0.0])[1]) + (0.35 if e.st.has("mark") else 0.0)
 	var d := h.atk() * power * randf_range(0.94, 1.06) * (1.75 if crit else 1.0)
 	if el >= 0 and e.el >= 0:
 		if e.el == el: d *= 0.55

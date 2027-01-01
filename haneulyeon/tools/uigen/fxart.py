@@ -1,7 +1,7 @@
 """Hand-drawn shapes for spells.  fxart.py <out dir>
 fx_shapes.png   12 layers 512x256: 0-5 strokes (x tail to head, y inner to outer edge), 6-11 crowns (tile in x, y top to bottom); wood, fire, earth, metal, water, plain
 fx_circles.png  6 layers 512x512: seals on the ground
-fx_spirits.png  5 layers 1024x1024: dragon wheel, vermilion bird, brush circle, moon with the rabbit, frost flower
+fx_spirits.png  7 layers 1024x1024: dragon wheel, vermilion bird, brush circle, moon with the rabbit, frost flower, three claws, the lord of the mountain
 R cover, G heat (0 deep colour .. .5 colour .. 1 white core), B order in which it dissolves (0 first)"""
 import sys
 import numpy as np
@@ -632,8 +632,99 @@ def wheel():
     return A.get()
 
 
+def claws():
+    """three cuts side by side, torn open from the upper right to the lower left"""
+    A = Art(N2, N2)
+    t = np.linspace(0, 1, 70)
+    d = np.array([-.52, .855])
+    n = np.array([-d[1], d[0]])
+    for k, (off, L, w) in enumerate(((-190, 820, 62), (0, 930, 84), (190, 800, 58))):
+        bow = 70 * np.sin(np.pi * t) - 20
+        mid = np.array([512, 512]) + n * (off + 0 * t)[:, None] + d * ((t - .5) * L)[:, None] + n * bow[:, None]
+        wd = w * np.sin(np.pi * t ** .72) ** 1.25
+        tear = 1 + .22 * np.sin(t * 47 + k * 2) * np.sin(t * 19 + k)
+        A.ribbon(mid, wd * 1.75 * tear + 1, .16)
+        A.ribbon(mid + n * 4, wd * 1.15 * tear + 1, .55)
+        A.ribbon(mid + n * 9, wd * .55 + .8, 1.)
+        for j in range(16):                                                            # splinters torn off along the edges
+            z = rng.uniform(.10, .92)
+            q = mid[int(z * 69)]
+            sg = rng.choice([-1, 1])
+            a = np.arctan2(d[1], d[0]) + sg * rng.uniform(.25, .7)
+            L1 = rng.uniform(26, 90) * np.sin(np.pi * z)
+            e = q + n * sg * wd[int(z * 69)] * .8
+            A.poly([e, e + np.array([np.cos(a), np.sin(a)]) * L1, e + d * 16], rng.choice([.3, .6, 1.]))
+    for _ in range(36):
+        A.star((rng.uniform(190, 840), rng.uniform(120, 900)), rng.uniform(5, 20), 4, .16, .4, 1.)
+    return A.get()
+
+
+def lord():
+    """the tiger of the old screens, all in one brush: round eyes, the sign for king, a ruff like flames"""
+    A = Art(N2, N2)
+    c = np.array([512., 530.])
+    t = np.linspace(0, 1, 40)
+
+    def st(pts, w, heat=.95, both=True):
+        """a stroke that swells and thins out; mirrored"""
+        pts = np.asarray(pts, float)
+        u = np.linspace(0, 1, len(pts))
+        P_ = np.stack([np.interp(t, u, pts[:, 0]), np.interp(t, u, pts[:, 1])], 1)
+        for _ in range(3):
+            P_[1:-1] = .25 * P_[:-2] + .5 * P_[1:-1] + .25 * P_[2:]
+        for sg in ((1, -1) if both else (1,)):
+            A.ribbon(np.stack([c[0] + sg * P_[:, 0], c[1] + P_[:, 1]], 1), w * np.sin(np.pi * np.clip(t * .94 + .04, 0, 1)) ** .6 + 1.5, heat)
+    for k in range(46):                                                                  # ruff
+        a = -2.55 + 5.10 * k / 45 + np.pi / 2
+        r = 318 + 18 * np.sin(k * 2.1)
+        q = c + np.array([np.cos(a) * r * 1.02, np.sin(a) * r * .94 + 8])
+        L = (118 if k % 2 else 84) * (1 + .2 * np.sin(k * 1.3))
+        flame(A, q, a + .20 * np.sign(np.cos(a)) * np.sin(a), L, 21, .30 if k % 3 else .72, .20 * np.sign(np.cos(a)))
+    a = np.linspace(0, 2 * np.pi, 90, endpoint=False)
+    A.poly(np.stack([c[0] + np.cos(a) * 332 * (1 + .05 * np.cos(2 * a)), c[1] + np.sin(a) * 300 + 6], 1), .40)
+    A.poly(np.stack([c[0] + np.cos(a) * 314 * (1 + .05 * np.cos(2 * a)), c[1] + np.sin(a) * 283 + 6], 1), .10)
+    for sg in (-1, 1):                                                                   # ears
+        q = c + np.array([sg * 236, -262])
+        A.disc(q, 88, .45)
+        A.disc(q, 66, .08)
+        A.disc(q + [-sg * 6, 12], 40, .55)
+        e = c + np.array([sg * 138, -52])                                                 # eyes as wide as moons
+        A.disc(e, 92, .95)
+        A.disc(e, 78, .30)
+        A.disc(e, 66, .70)
+        A.disc(e + [-sg * 8, 4], 33, .02)
+        A.disc(e + [-sg * 20, -12], 11, 1.)
+    # king
+    for y, w, h in ((-262, 92, 27), (-208, 76, 24), (-150, 112, 30)):
+        st([(-w, y + 5), (0, y - 6), (w, y + 4)], h, 1., False)
+    st([(0, -268), (2, -210), (0, -146)], 24, 1., False)
+    st([(58, -152), (128, -186), (212, -158), (246, -112)], 30, 1.)                          # brows
+    st([(150, -216), (196, -246), (250, -226)], 22)
+    for x, y, L, b in ((306, -66, 104, 30), (314, -2, 128, 20), (296, 64, 132, 2), (258, 126, 120, -22)):        # cheeks
+        st([(x + 10, y - 10), (x - L * .5, y + b * .2), (x - L, y + b)], 27, .9)
+    st([(26, -70), (36, 10), (56, 52)], 20, .8)                                              # nose
+    A.poly([c + [-62, 40], c + [62, 40], c + [40, 86], c + [0, 104], c + [-40, 86]], 1.)
+    for sg in (-1, 1):
+        A.disc(c + [sg * 24, 68], 9, .02)
+    st([(0, 104), (0, 130), (0, 146)], 13, .9, False)
+    st([(0, 144), (62, 176), (128, 152), (158, 112)], 22, 1.)
+    mo = np.stack([np.cos(a[:46]) * 104, np.sin(a[:46]) * 92 + 172], 1)                        # open mouth
+    A.poly(c + mo, .62)
+    A.poly(c + np.stack([np.cos(a[:46]) * 88, np.sin(a[:46]) * 76 + 176], 1), .02)
+    A.poly(c + np.stack([np.cos(a[:46]) * 54, np.sin(a[:46]) * 30 + 214], 1), .55)
+    for sg in (-1, 1):
+        A.poly([c + [sg * 84, 166], c + [sg * 52, 168], c + [sg * 64, 236]], 1.)
+        A.poly([c + [sg * 60, 262], c + [sg * 34, 266], c + [sg * 44, 212]], 1.)
+        for i in range(4):                                                               # whiskers
+            q = np.stack([c[0] + sg * (96 + 300 * t), c[1] + 96 + 18 * i + (34 * i - 66) * t - 40 * np.sin(np.pi * t)], 1)
+            A.ribbon(q, 6.5 * (1 - t) + 1.5, 1.)
+        for i in range(3):
+            A.disc(c + [sg * (70 + 22 * i), 108 + 9 * i], 5.5, 1.)
+    return A.get()
+
+
 L = []
-for i, f in enumerate((wheel, bird, brush, moonrabbit, frost)):
+for i, f in enumerate((wheel, bird, brush, moonrabbit, frost, claws, lord)):
     a, g = f()
     y, x = np.mgrid[0:N2, 0:N2]
     r = np.hypot(x - 512, y - 512) / 512
@@ -641,6 +732,8 @@ for i, f in enumerate((wheel, bird, brush, moonrabbit, frost)):
     o = .55 * n + .45 * (1 - np.clip(r, 0, 1))
     if i == 2:
         o = .35 * n + .65 * ((np.arctan2(x - 512, 512 - y) + .35) / (2 * np.pi) % 1)
+    if i == 5:
+        o = .25 * n + .75 * np.clip((.52 * (512 - x) + .855 * (y - 512)) / 900 + .5, 0, 1)
     o = .04 + .96 * (o - o.min()) / (o.max() - o.min())
     glow = gaussian_filter(a, 9) * (.42 if i != 2 else .0)
     L.append(np.dstack([np.maximum(a, glow), np.where(a > .2, g, .3 if i != 2 else g), o]))

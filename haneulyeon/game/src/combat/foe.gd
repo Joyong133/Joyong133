@@ -37,7 +37,26 @@ const KIND := {
 			{a = "dive", tele = 0.75, hit = 0.34, stop = 1.0, kind = "ring", size = 2.3, pw = 1.2, how = "heavy", lunge = 7.0, reach = 10.0, min = 3.0},
 			{a = "spin", tele = 0.60, hit = 0.05, stop = 1.9, kind = "spin", size = 2.2, pw = 0.55, lunge = 0.0, reach = 5.0},
 			{a = "darts", tele = 0.65, hit = 0.06, stop = 0.8, kind = "dart", size = 0.0, pw = 0.6, reach = 14.0, min = 4.0}]},
-	buldol = {ko = "불돌", model = "", hp = 120.0, atk = 92.0, spd = 7.5, r = 0.55, tall = 1.1, scale = 0.95, exp = 16, coin = 6, poise = 2.0, near = 1.5, moves = []}}
+	buldol = {ko = "불돌", model = "", hp = 120.0, atk = 92.0, spd = 7.5, r = 0.55, tall = 1.1, scale = 0.95, exp = 16, coin = 6, poise = 2.0, near = 1.5, moves = []},
+	wolf = {ko = "서리늑대", model = "", hp = 205.0, atk = 58.0, spd = 5.4, r = 0.5, tall = 1.0, scale = 1.05, exp = 22, coin = 4, poise = 1.4, near = 4.4, prowl = 2.9,
+		moves = [
+			{a = "pounce", tele = 0.55, hit = 0.42, stop = 0.95, kind = "ring", size = 1.6, pw = 1.0, lunge = 9.0, reach = 8.5, min = 3.0},
+			{a = "bite", tele = 0.38, hit = 0.12, stop = 0.62, kind = "bite", size = 2.1, deg = 55, pw = 0.8, lunge = 6.0, reach = 2.7}]},
+	alpha = {ko = "우두머리 늑대", model = "", hp = 980.0, atk = 84.0, spd = 5.0, r = 0.72, tall = 1.45, scale = 1.46, exp = 85, coin = 34, poise = 4.5, near = 4.8, prowl = 2.5,
+		moves = [
+			{a = "pounce", tele = 0.70, hit = 0.46, stop = 1.05, kind = "ring", size = 2.7, pw = 1.35, how = "heavy", lunge = 9.0, reach = 11.0, min = 3.6},
+			{a = "bite", tele = 0.45, hit = 0.14, stop = 0.70, kind = "bite", size = 2.9, deg = 60, pw = 1.0, lunge = 7.0, reach = 3.5},
+			{a = "breath", tele = 0.85, hit = 0.05, stop = 1.75, kind = "breath", size = 7.5, pw = 0.34, reach = 7.0, min = 2.0},
+			{a = "howl", tele = 0.40, hit = 0.20, stop = 2.0, kind = "howl", size = 0.0, pw = 0.0, reach = 18.0}]},
+	jangseung = {ko = "언장승", model = "", hp = 640.0, atk = 92.0, spd = 2.3, r = 0.46, tall = 2.35, scale = 1.0, exp = 46, coin = 22, poise = 6.0, near = 2.6, shell = 6.0,
+		moves = [
+			{a = "stomp", tele = 0.62, hit = 0.62, stop = 1.15, kind = "ring", size = 2.5, pw = 1.1, how = "heavy", lunge = 9.0, reach = 9.0, min = 3.2},
+			{a = "fall", tele = 0.85, hit = 0.24, stop = 2.15, kind = "fall", size = 3.5, pw = 1.45, how = "heavy", reach = 3.5, lock = true},
+			{a = "shards", tele = 0.70, hit = 0.06, stop = 0.9, kind = "shards", size = 0.0, pw = 0.62, reach = 15.0, min = 4.5}]},
+	snowball = {ko = "눈뭉치", model = "", hp = 150.0, atk = 50.0, spd = 3.1, r = 0.46, tall = 0.95, scale = 0.86, exp = 14, coin = 7, poise = 1.0, near = 5.5,
+		moves = [
+			{a = "roll", tele = 0.70, hit = 0.0, stop = 0.0, kind = "charge", size = 0.0, pw = 1.0, reach = 12.0, min = 3.0},
+			{a = "toss", tele = 0.55, hit = 0.05, hit2 = 0.38, stop = 0.85, kind = "toss", size = 0.0, pw = 0.7, reach = 14.0, min = 3.0}]}}
 const HIDE := [Color("3aa08a"), Color("d8452f"), Color("d9a02c"), Color("d5d6e0"), Color("3b56a8")]
 
 var kind := "goblin"
@@ -51,6 +70,7 @@ var info: Dictionary
 var state := IDLE
 var home := Vector3.ZERO
 var camp: Node = null
+var brood: Array = []             # those it came with: what it splits into belongs to them too
 var hidden := false
 var st := {}                      # frost, stone, root, mire, split, stun -> seconds
 var aura := -1
@@ -80,8 +100,16 @@ var shell := 0.0                 # what the shield claw still holds off
 var _shell_t := 0.0
 static var busy := 0.0            # one blow at a time feels fair: seconds until the next attacker may start
 
+static func _born(k: String) -> Foe:
+	match k:
+		"imugi": return Imugi.new()
+		"harubang": return Harubang.new()
+		"buldol": return Boulder.new()
+		"wolf", "alpha", "jangseung", "snowball": return Winter.new()
+	return Foe.new()
+
 static func spawn(k: String, element: int, level: int, p: Vector3, y := 0.0) -> Foe:
-	var f: Foe = Imugi.new() if k == "imugi" else (Harubang.new() if k == "harubang" else (Boulder.new() if k == "buldol" else Foe.new()))
+	var f: Foe = _born(k)
 	f.kind = k; f.el = element; f.lvl = level; G.main.add_child(f); f.home = p; f.face = y; f.global_position = p; f._goal = p; f.setup(); G.foes.append(f); return f
 
 func setup() -> void:
@@ -92,7 +120,7 @@ func setup() -> void:
 		mask = Node3D.new(); add_child(mask); mask.position.y = info.fly; var m := CharModel.weapon("talmask"); m.scale = Vector3.ONE * 1.5; mask.add_child(m); mask.set_meta("m", m)
 		var fl := MeshInstance3D.new(); fl.mesh = Fx._mesh.cone; fl.material_override = Fx.mat(7, G.ELEM[el].col, 0.5, 1.3); fl.scale = Vector3(0.62, 1.15, 0.62); fl.position = Vector3(0, -0.42, 0.22); mask.add_child(fl)
 	elif info.model == "" or kind == "boar":
-		beast = {boar = BoarRig, crab = CrabRig, straw = StrawRig, buldol = StoneRig}[kind].new(); add_child(beast); beast.build(); beast.scale = Vector3.ONE * _size; shell = info.get("shell", 0.0)
+		beast = {boar = BoarRig, crab = CrabRig, straw = StrawRig, buldol = StoneRig, wolf = WolfRig, alpha = WolfRig, jangseung = PostRig, snowball = SnowRig}[kind].new(); add_child(beast); beast.build(); beast.scale = Vector3.ONE * _size; shell = info.get("shell", 0.0)
 		if kind == "crab" and el != G.FIRE: beast.param("dye", Color(HIDE[el], 0.9))
 		if kind == "straw" and el >= 0: beast.param("glow_col", Color("7dffc8").lerp(G.ELEM[el].col, 0.45))
 	else:
@@ -138,7 +166,7 @@ func tick(dt: float) -> void:
 	match state:
 		IDLE:
 			if _sees(h, L): _notice()
-			elif kind in ["boar", "mask", "crab", "straw"]: v = _wander(dt)
+			elif beast or mask: v = _wander(dt)
 		NOTICE:
 			_turn(flat, 9.0, dt)
 			if t > (0.75 if kind != "general" else 1.5): _go(CHASE); wait = randf_range(0.2, 1.2)
@@ -204,14 +232,16 @@ func _wander(dt: float) -> Vector3:
 	if t > 4.0: t = randf_range(0.0, 2.0); var a := randf() * TAU; _goal = home + Vector3(cos(a), 0, sin(a)) * randf_range(1.0, 5.0)
 	return _to(_goal, 1.1, dt)
 
+func _pick(L: float) -> Dictionary:
+	var l: Array = info.moves.filter(func(m: Dictionary) -> bool: return L < m.reach and L > m.get("min", 0.0))
+	return l.pick_random() if l.size() else {}
+
 func _chase(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 	_turn(flat, 7.0, dt)
 	var can: bool = wait <= 0.0 and busy <= 0.0 and absf(h.global_position.y - global_position.y) < 2.6
 	if can:
-		var l := []
-		for m: Dictionary in info.moves:
-			if L < m.reach and L > m.get("min", 0.0): l.append(m)
-		if l.size(): _start(l.pick_random()); return Vector3.ZERO
+		var m := _pick(L)
+		if m.size(): _start(m); return Vector3.ZERO
 	var n: float = info.near; var f := flat.normalized(); var side := Vector3(-f.z, 0, f.x) * _side; var v := Vector3.ZERO
 	if st.has("root"): _walk(0.0); return Vector3.ZERO
 	if wait <= 0.0 or L > n + 4.0:
@@ -228,13 +258,13 @@ func _chase(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 	v = v.limit_length(info.spd); _walk(v.length()); return v
 
 func _start(m: Dictionary) -> void:
-	mv = m; mt = m.get("from", 0.0); dealt = 0; _go(WIND); busy = 0.55 if kind in ["goblin", "mask", "straw"] else 0.95
+	mv = m; mt = m.get("from", 0.0); dealt = 0; _go(WIND); busy = 0.55 if kind in ["goblin", "mask", "straw", "wolf", "snowball"] else 0.95
 	if beast: beast.act = m.a; beast.wind = 0.0; beast.hit = -1.0
 	if model: _play(m.a, 0.12, m.s, m.get("from", 0.0), true)
 	Sfx.play("wind_" + kind, global_position, -4.0)
 
 func _wind(h: Hero, flat: Vector3, dt: float) -> void:
-	_turn(flat, 8.0, dt)
+	if not mv.get("lock", false): _turn(flat, 8.0, dt)
 	var tele: float = mv.tele * (1.25 if G.st.lvl < 3 else 1.0)
 	if model:
 		if mt < mv.hold: mt += dt * mv.s; t = 0.0
@@ -279,6 +309,7 @@ func power() -> float: return info.atk * (1.0 + 0.13 * (lvl - 1)) * (0.8 if st.h
 func _deal(h: Hero) -> void:
 	var f := fwd(); var o := global_position; var how: String = mv.get("how", ""); var p: float = power() * float(mv.pw); var c: Color = G.ELEM[el].col
 	var d := h.global_position - o; var dy := absf(d.y); d.y = 0; var L := d.length()
+	if _own(h, f, o, p, L, dy): return
 	match mv.kind:
 		"arc":
 			Fx.shape(0, "arc", Transform3D(Basis.looking_at(f, Vector3.UP) * Basis(Vector3.BACK, randf_range(-0.4, 0.4)) * Basis.from_scale(Vector3.ONE * mv.size * 0.72), o + Vector3(0, tall * 0.5, 0)), c, 0.28); Sfx.play("swing_big", o)
@@ -302,6 +333,8 @@ func _deal(h: Hero) -> void:
 		"rock":
 			var from := o + Vector3(0, tall * 0.9, 0) + f * 0.8; var to := h.global_position + h.velocity * 0.35; var T := clampf(from.distance_to(to) / 14.0, 0.6, 1.4); var w := (to - from) / T; w.y += 8.0 * T
 			Shot.fire(from, w, {look = "rock", foe = true, dmg = p, el = -1, by = self, life = 3.0, drop = 16.0, radius = 0.4, how = "heavy", boom = 2.2}); Fx.warn(to, 2.2, T); Sfx.play("whoosh", o)
+
+func _own(_h: Hero, _f: Vector3, _o: Vector3, _p: float, _L: float, _dy: float) -> bool: return false       # blows only one kind knows
 
 func _charge(h: Hero, flat: Vector3, dt: float) -> Vector3:
 	_vk = _vk.lerp(flat.normalized(), 1.0 - exp(-0.9 * dt)).normalized(); _face(atan2(-_vk.x, -_vk.z))

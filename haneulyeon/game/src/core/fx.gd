@@ -7,6 +7,7 @@ const LOOK := [                 # deep, colour, core
 	[Color("7b86b8"), Color("dfe6ff"), Color.WHITE], [Color("1a5a9c"), Color("5fc4f4"), Color("f4fdff")]]
 const GOLD := [Color("8a5a14"), Color("ffbe4a"), Color("fff3c8")]       # the light of the earth; its strokes are ink
 const USUAL := {tile = 2.0, hug = 0.0, fill = 0.0}
+const INK := {deep = Color("171a3c"), col = Color("ffb23e"), core = Color("fffbea"), solid = 1.0}       # gold on lacquer, for the signs of the tiger
 const SPRAY := [2, 1, 0, 5, 4, 1]                                       # what flies about: leaves, sparks, blots, stars, drops
 
 var _pool := {}
@@ -101,11 +102,15 @@ func style_of(c: Color) -> int:
 	for i in 5: if c.is_equal_approx(G.ELEM[i].col): return i
 	return 5
 
+func _deepen(c: Color, s: float, v: float) -> Color:
+	var h := 0.63 if c.s < 0.10 else c.h; return Color.from_hsv(h, maxf(c.s, minf(c.s + 0.22, s)), c.v * v, c.a)
+
 func paint(m: ShaderMaterial, kind: int, c: Color, style := -1) -> void:
 	## colours and hand of a material. An element's own colour brings its palette, any other colour makes its own
 	var own := style_of(c); if style < 0: style = own
 	var l: Array = LOOK[own] if own < 5 else [Color(c.darkened(0.55), 1.0), c, c.lerp(Color.WHITE, 0.8)]
 	var light_ := kind in [3, 4, 5, 7]; if own == 2 and light_: l = GOLD
+	if G.land and G.land.cover > 0.0 and not (own == 2 and not light_): l = [_deepen(l[0], 0.52, 0.70), _deepen(l[1], 0.34, 0.97), l[2]]      # light in front of snow needs body
 	m.set_shader_parameter("kind", kind); m.set_shader_parameter("style", style); m.set_shader_parameter("deep", l[0]); m.set_shader_parameter("col", l[1]); m.set_shader_parameter("core", l[2]); m.set_shader_parameter("solid", 1.0 if own == 2 and not light_ else 0.0)
 
 func shape(kind: int, mesh: String, xf: Transform3D, c: Color, dur: float, s0 := 1.0, s1 := 1.0, gain := 1.0, follow: Node3D = null, spin := 0.0, style := -1, more := {}) -> MeshInstance3D:
@@ -113,6 +118,7 @@ func shape(kind: int, mesh: String, xf: Transform3D, c: Color, dur: float, s0 :=
 	n.global_transform = xf; var size := n.scale; n.scale = size * s0
 	paint(m, kind, c, style); m.set_shader_parameter("t", 0.0); m.set_shader_parameter("gain", gain); m.set_shader_parameter("seed", randf())
 	for k: String in USUAL: m.set_shader_parameter(k, more.get(k, USUAL[k]))
+	for k: String in ["deep", "col", "core", "solid"]: if more.has(k): m.set_shader_parameter(k, more[k])
 	_live.append([n, m, 0.0, dur, s0, s1, follow, xf.origin - follow.global_position if follow else Vector3.ZERO, spin, g[2], more.get("rise", 0.0), size])
 	return n
 
@@ -156,18 +162,22 @@ func blast(p: Vector3, c: Color, r: float, style := -1) -> void:
 	if r > 3.0: crown(p, c, r * 0.24, r * 0.62, 0.95, style)
 	spray(p, c, r, style); light(p + Vector3(0, 1, 0), c, r * 2.0, 0.5)
 
-func spirit(i: int, p: Vector3, r: float, dur: float, up := false, rise := 0.0, s0 := 1.0) -> void:
+func claw(p: Vector3, r: float, c := Color("ffe6b0")) -> void:
+	## three cuts through the air, seen from wherever one stands
+	spirit(5, p, r, 0.60, true, 0.0, 0.9, c, INK); shape(3, "quad", Transform3D(Basis(), p), Color("eef3ff"), 0.18, r * 0.5, r * 1.1, 1.3); motes(p, c, 1, 0.4, 0.05, r * 0.6, 0.5); light(p, c, 7.0, 0.3)
+
+func spirit(i: int, p: Vector3, r: float, dur: float, up := false, rise := 0.0, s0 := 1.0, c := Color(0, 0, 0, 0), more := {}) -> void:
 	## the guardian of an element: lying on the ground or standing and turned to the viewer
 	var b := Basis()
 	if up: var d: Vector3 = G.rig.head() - p; d.y = 0.0; b = Basis.looking_at(-d.normalized() if d.length() > 0.1 else Vector3.FORWARD, Vector3.UP)
-	shape(8, "sheet" if up else "disc", Transform3D(b * Basis.from_scale(Vector3.ONE * r), p), G.ELEM[i].col, dur, s0, 1.0, 1.0, null, 0.0, i, {hug = 0.0 if up else _on(p), rise = rise})
+	shape(8, "sheet" if up else "disc", Transform3D(b * Basis.from_scale(Vector3.ONE * r), p), G.ELEM[i].col if c.a == 0.0 else c, dur, s0, 1.0, 1.0, null, 0.0, i, {hug = 0.0 if up else _on(p), rise = rise}.merged(more))
 
 func warn(p: Vector3, r: float, dur: float, c := Color("ff4a30")) -> void:
 	## here it will strike: the seal fills until the blow falls
 	shape(5, "disc", Transform3D(Basis.from_scale(Vector3(r, 1, r)), p + Vector3(0, 0.12, 0)), c, dur, 1.0, 1.0, 1.2, null, 0.0, 5, {hug = _on(p), fill = 1.0})
 
 func dust(p: Vector3, k: float) -> void:
-	motes(p + Vector3(0, 0.08, 0), Color(0.95, 0.97, 1.0, 0.85) if Frost.on and Frost.on.snow(p) else Color(0.86, 0.80, 0.68, 0.75), 3, 0.5 + 0.2 * k, 0.22 * k, 0.75 * k, -0.12, "flat", false)
+	motes(p + Vector3(0, 0.08, 0), Color(0.95, 0.97, 1.0, 0.85) if Frost.on and (Frost.on.snow(p) or Frost.on.slick(p)) else Color(0.86, 0.80, 0.68, 0.75), 3, 0.5 + 0.2 * k, 0.22 * k, 0.75 * k, -0.12, "flat", false)
 
 func splash(p: Vector3, k: float) -> void:
 	motes(p, Color(0.80, 0.95, 1.0, 0.9), 4, 0.55, 0.07 * k, 1.1 * k, 1.5 * k, "up", false); ripple(p + Vector3(0, 0.03, 0), k)

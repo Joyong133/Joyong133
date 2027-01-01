@@ -70,6 +70,7 @@ func near_fire(p: Vector3) -> bool:
 	return false
 
 func of(n: String) -> float: return warm.get(n, 100.0)
+func sap(x: float) -> void: warm[G.hero.cur] = maxf(of(G.hero.cur) - x, 0.0)                       # a blow that takes the warmth with it
 func thaw(x: float) -> void: for n in G.hero.team: warm[n] = minf(of(n) + x, 100.0)
 func weather(k: float, now := false) -> void:
 	force = k

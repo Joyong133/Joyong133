@@ -16,6 +16,9 @@ static func strike(h: Hero, x: Array) -> void:
 			Shot.fire(from, d * x[3], {look = "arrow", power = pw, el = el, by = h, pierce = big, life = 1.6, drop = 0.0 if h.target else 3.0, radius = 0.42 if big else 0.32, home = 0.0 if big or x[4] != 0 else 6.0})
 			Sfx.play("bow" if not big else "bow_big", from); Fx.motes(from, G.ELEM[el].col, 1, 0.3, 0.045, 0.6, 0.0); G.rumble("right", 0.4, 0.05)
 			if big: Fx.shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP) * Basis.from_scale(Vector3(1.4, 1.4, 14)), from), G.ELEM[el].col, 0.4, 1.0, 1.0, 1.6)
+		"gun", "cannon":            # powder, smoke and a ball too fast to see
+			var from := muzzle(h); var d := aim(h, from).rotated(Vector3.UP, deg_to_rad(x[4])); var big: bool = x[2] == "cannon"
+			Shot.fire(from, d * x[3], {look = "ball", power = pw, el = el, by = h, pierce = big, life = 0.42, radius = 0.45 if big else 0.34, how = how}); flash(from, d, big)
 		"tide":                     # an arc that throws up the water
 			var q := h.global_position + h.fwd() * 1.7; Hit.arc(h, x[3], x[4], pw, el, how); Fx.crown(q, G.ELEM[el].col, 1.15, 2.1, 0.7); Fx.ring(q, G.ELEM[el].col, 2.6); Fx.splash(q, 1.3); Sfx.play("splash", q, -3.0); G.rig.shake = 0.2; G.rumble("right", 0.6, 0.1)
 		"hurl":
@@ -25,6 +28,25 @@ static func strike(h: Hero, x: Array) -> void:
 		"wave":
 			var from := h.global_position + Vector3(0, 1.0, 0) + h.fwd() * 0.6; var d := aim(h, from).rotated(Vector3.UP, deg_to_rad(x[4]))
 			Shot.fire(from, d * 17.0, {look = "wave", power = pw, el = el, by = h, pierce = true, life = x[3] / 17.0, radius = 0.75 if x[3] < 18 else 1.2, how = how})
+
+static func muzzle(h: Hero) -> Vector3:
+	var g := Gear.mainhand(h.model); var p := h.global_position + Vector3(0, 1.36, 0) + h.fwd() * 0.85
+	if g == null or not g.is_visible_in_tree(): return p
+	var q := g.global_transform * Vector3(0, 1.10, 0.02); return q if q.distance_to(p) < 0.9 else p
+
+static func flash(p: Vector3, d: Vector3, big := false) -> void:
+	var k := 1.7 if big else 1.0; Fx.shape(3, "quad", Transform3D(Basis(), p + d * 0.12), Color("fff0c8"), 0.14, 0.5 * k, 1.25 * k, 2.0); Fx.shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT) * Basis.from_scale(Vector3(1.5 * k, 1.5 * k, (1.7 if not big else 16.0))), p), Color("ffd98a"), 0.13 if not big else 0.35, 1.0, 1.0, 2.0)
+	Fx.motes(p + d * 0.2, Color("ffd27a"), 1, 0.25, 0.035 * k, 0.9 * k, 0.4); Fx.motes(p + d * 0.5, Color(0.86, 0.88, 0.94, 0.55), 3, 1.1, 0.20 * k, 0.55 * k, -0.25, "motes", false); Fx.light(p, Color("ffd9a0"), 8.0 * k, 0.16); Sfx.play("gun_big" if big else "gun", p); G.rumble("right", 0.9 if big else 0.55, 0.08); G.rig.shake = maxf(G.rig.shake, 0.22 if big else 0.06)
+	if big: Fx.ring(p - Vector3(0, 1.25, 0), Color("ffe6b0"), 2.2)
+
+static func roar(h: Hero, dt: float) -> void:
+	## 범울음: the match burns down, then the mountain answers
+	var t := h._mt; h._mt += dt; h._inv = 0.3; h.velocity = Vector3(G.damp(h.velocity.x, 0.0, 9.0, dt), -2.0 if h.is_on_floor() else h.velocity.y - Hero.GRAV * dt, G.damp(h.velocity.z, 0.0, 9.0, dt)); h._walk(dt); var c := Color("dfe8ff")
+	if t < 0.55:
+		if int(t / 0.07) != int(h._mt / 0.07): var p := muzzle(h); Fx.motes(p, Color("ffe2a0"), 1, 0.3, 0.05, 0.9, 0.0, "motes", true, 3.0); Fx.shape(3, "quad", Transform3D(Basis(), p), c, 0.16, 0.9, 0.15, 1.3)
+		if h._mt >= 0.55:
+			var p := muzzle(h); var d := h.fwd(); h.model.play("rifle_fire", 0.03, 0.75, 0.0, true); flash(p, d, true); Baekho.spring(h, p, d, 3.4); h.velocity = -d * 8.0; G.rig.shake = 0.4; G.rumble("both", 1.0, 0.2); Fx.dust(h.global_position, 1.6)
+	if h._mt > 1.55: h._mv = {}; h._state(Hero.GROUND); h._air = 0.0
 
 static func aim(h: Hero, from: Vector3) -> Vector3:
 	if h.target and is_instance_valid(h.target): return (h.target.mid() - from).normalized()
@@ -56,6 +78,14 @@ static func skill(h: Hero) -> void:
 				p.y = maxf(G.world.height(p.x, p.z), h.global_position.y - 2.0) if absf(G.world.height(p.x, p.z) - h.global_position.y) < 3.0 else h.global_position.y
 				Fx.rune(p, c, 3.2, 1.6); Rock.raise(h, p, 10.0); Hit.area(h, p, 3.2, 1.9, w.el, "up")]})
 
+		"hojin":
+			_go(h, {a = "rifle_fire", s = 1.2, hit = [], end = 0.70, stop = 1.05, go = [0.02, 0.34, -12.5], fx = [], call = [0.08, func():
+				var from := muzzle(h); var d := aim(h, from); var p: Vector3 = h.target.mid() if h.target else from + d * 6.5
+				for a: float in [-0.10, 0.0, 0.10]: Shot.fire(from, d.rotated(Vector3.UP, a) * 60.0, {look = "ball", power = 0.55, el = w.el, by = h, pierce = true, life = 0.30, radius = 0.40})
+				flash(from, d, false); Fx.dust(h.global_position, 1.2); Fx.dash(h, c)
+				var tw := h.create_tween(); tw.tween_interval(0.10); tw.tween_callback(func():
+					var l := Hit.near(p - Vector3(0, 0.8, 0), 3.0); Fx.claw(p, 2.5); Fx.ring(p - Vector3(0, 0.7, 0), c, 3.0); Sfx.play("claw", p); G.rig.shake = 0.3; G.rumble("both", 0.8, 0.12); Breakable.sweep(p, 2.6, w.el)
+					for e: Foe in l: Hit.on(h, e, 1.55, w.el, "down"); e.status("mark", 9.0); Fx.number(e.mid() + Vector3(0, 0.9, 0), 0, Color("ffe6b0"), 1.0, "급소"))]}); h._inv = 0.45
 		"yeoul":
 			Fx.splash(o + h.fwd() * 0.5, 1.4); Fx.crown(o, c, 1.0, 1.3, 0.55); Sfx.play("splash", o)
 			_go(h, {a = "dive", s = 1.0, hit = [], end = 99.0, stop = 99.0, go = [0, 0, 0], fx = [], armor = true, own = under}); h._inv = 2.2
@@ -106,5 +136,6 @@ static func burst(h: Hero) -> void:
 					var a := TAU * i / 5.0 + 0.3; var q := p + Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 2.7); q.y = maxf(G.world.height(q.x, q.z), p.y - 1.0); Rock.raise(h, q, 5.0, 1.7 if i == 0 else 1.1, false)
 				Fx.blast(p, c, 6.5); Hit.area(h, p, 6.5, 5.2, w.el, "up"); G.rig.shake = 0.6; G.rumble("both", 1.0, 0.3)
 				for e: Foe in Hit.near(p, 6.5): e.status("stone", 3.5)]})
+		"hojin": _go(h, {a = "rifle_idle", s = 1.0, hit = [], end = 99.0, stop = 99.0, go = [0, 0, 0], fx = [], armor = true, own = roar}); h._inv = 2.0
 		"yeoul":
 			_go(h, {a = "two2", s = 1.05, hit = [], end = 1.2, stop = 1.75, go = [0, 0, 0], fx = [[0.58, 80, 1, 2.3]], armor = true, call = [0.68, func(): Swell.roll(h, h.global_position - h.fwd() * 2.2, h.fwd(), 5.6)]})

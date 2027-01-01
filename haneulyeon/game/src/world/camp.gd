@@ -23,7 +23,7 @@ func tick(dt: float) -> void:
 func _wake() -> void:
 	awake = true; var n := band.size(); var L := maxi(lvl, G.st.lvl - 1)
 	for i in n:
-		var a := i * TAU / n + id; var r := 2.6 + 1.5 * (i % 2); var p := pos + Vector3(cos(a) * r, 0, sin(a) * r); p.y = Props.top(p.x, p.z, pos.y + 6.0); var f := Foe.spawn(band[i][0], band[i][1], L, p, a + PI); f.camp = self; foes.append(f)
+		var a := i * TAU / n + id; var r := 2.6 + 1.5 * (i % 2); var p := pos + Vector3(cos(a) * r, 0, sin(a) * r); p.y = Props.top(p.x, p.z, pos.y + 6.0); var f := Foe.spawn(band[i][0], band[i][1], L, p, a + PI); f.camp = self; f.brood = foes; foes.append(f)
 	if chest and not chest.opened: chest.seal(true)
 func sleep() -> void:
 	awake = false
