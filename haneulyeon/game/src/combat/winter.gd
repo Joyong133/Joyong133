@@ -125,6 +125,7 @@ func _cold(h: Hero) -> void:
 	Sfx.play("blizz", global_position); set_meta("tick", 0.0); _sweep = 1.0 if randf() < 0.5 else -1.0; _sweep0 = face
 	h.set_meta("cold", 0.0)
 
+var gust: Gust
 var _sweep := 1.0
 var _sweep0 := 0.0
 func _blow(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
@@ -133,12 +134,13 @@ func _blow(h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 		var k: float = (t - mv.hit) / (mv.stop - 0.35 - mv.hit); beast.aside = _sweep * lerpf(-1.0, 1.0, k); _sweep0 = lerp_angle(_sweep0, atan2(-flat.x, -flat.z), 1.0 - exp(-0.8 * dt)); var a := _sweep0 + _sweep * lerpf(-0.62, 0.62, k); _face(lerp_angle(face, _sweep0 + _sweep * lerpf(-0.35, 0.35, k), 1.0 - exp(-10.0 * dt))); var d := Vector3(-sin(a), 0, -cos(a)); var m := _mouth(); var tk: float = get_meta("tick") - dt
 		if tk <= 0.0:
 			tk = 0.09; var e := global_position + d * float(mv.size) * 0.72; e.y = Props.top(e.x, e.z, global_position.y + 2.0) + 0.5; var q := (e - m).normalized()
-			Fx.shape(6, "beam", Transform3D(Basis.looking_at(q, Vector3.UP) * Basis.from_scale(Vector3(7.0, 7.0, float(mv.size) * 1.05)), m), ICE, 0.26, 0.6, 1.0, 0.75); for j in 2: Fx.motes(m + q * float(mv.size) * (0.30 + 0.42 * j + randf_range(0.0, 0.2)), Color(0.90, 0.96, 1.0, 0.62), 3, 0.75, 0.30 + 0.22 * j, 0.8 + 0.5 * j, -0.2, "motes", false)
-			 Fx.motes(m + q * float(mv.size) * 0.6, ICE, 5, 0.6, 0.06, 1.8, 0.4)
+			for j in 2: Fx.motes(m + q * float(mv.size) * (0.30 + 0.42 * j + randf_range(0.0, 0.2)), Color(0.90, 0.96, 1.0, 0.62), 3, 0.75, 0.30 + 0.22 * j, 0.8 + 0.5 * j, -0.2, "motes", false)
+			Fx.motes(m + q * float(mv.size) * 0.6, ICE, 5, 0.6, 0.06, 1.8, 0.4)
 			var w := h.global_position - global_position; w.y = 0
 			if L < mv.size and w.normalized().dot(d) > cos(0.36) and absf(h.global_position.y - global_position.y) < 2.0: h.damage(power() * float(mv.pw), self, ""); _chill(5.0)
-		set_meta("tick", tk)
-	elif wolf(): beast.aside = 0.0
+		set_meta("tick", tk); if gust == null: gust = Gust.make(self, Color("5fb4ff"), Color("f2fbff"))
+		gust.blow(m, m + (d * float(mv.size) + Vector3(0, 0.7 - (m.y - global_position.y), 0)), 3.4, minf(k * 8.0, 1.0) * minf((1.0 - k) * 6.0, 1.0))
+	elif wolf(): beast.aside = 0.0; if gust: gust.visible = false
 	return v
 
 # ------------------------------------------------------------------ what they take
@@ -155,6 +157,7 @@ func take(d: float, h: Node3D, how: String, e: int) -> void:
 	super(d, h, how, e)
 
 func _die() -> void:
+	if gust: gust.visible = false
 	if kind == "snowball" and not small:
 		for s: float in [-1.0, 1.0]:
 			var b := Vector3(-fwd().z, 0, fwd().x) * s; var f: Winter = Foe.spawn("snowball", el, lvl, global_position + b * 0.5 + Vector3(0, 0.3, 0), face); f.shrink(); f._kick = b * 4.0; f.camp = camp; f.brood = brood; brood.append(f)

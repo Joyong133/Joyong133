@@ -237,6 +237,11 @@ func number(p: Vector3, v: float, c: Color, k := 1.0, txt := "") -> void:
 	l.text = txt if txt != "" else str(int(maxf(v, 1.0))); l.modulate = c.lerp(Color.WHITE, 0.25); l.outline_modulate = Color(c.r * 0.18, c.g * 0.14, c.b * 0.16, 1.0); l.visible = true
 	l.global_position = p + Vector3(randf_range(-0.25, 0.25), randf_range(0.0, 0.25), randf_range(-0.25, 0.25)); _nl.append([l, 0.0, Vector3(randf_range(-0.35, 0.35), 1.7, 0), k])
 
+func say(p: Vector3, txt: String, sec := 1.8, c := Color("e9f1ff")) -> void:
+	## words that hang in the cold air for a moment
+	var l := Ui.text(txt, 0.20, c, "title", HORIZONTAL_ALIGNMENT_CENTER, 50); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; add_child(l); l.global_position = p; l.modulate.a = 0.0; l.outline_modulate = Color(0.08, 0.10, 0.24, 0.0); _loose = _loose.filter(is_instance_valid); _loose.append(l)
+	var tw := l.create_tween(); tw.tween_property(l, "modulate:a", 1.0, 0.3); tw.parallel().tween_property(l, "outline_modulate:a", 0.9, 0.3); tw.parallel().tween_property(l, "position:y", p.y + 0.35, sec); tw.tween_property(l, "modulate:a", 0.0, 0.4); tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.4); tw.tween_callback(l.queue_free)
+
 func moon(p: Vector3, c: Color) -> void:
 	## the full moon with its rabbit rises behind the blow
 	spirit(3, p + Vector3(0, 3.1, 0), 3.4, 1.9, true, 0.5, 0.45); shape(4, "shell", Transform3D(Basis(), p + Vector3(0, 0.8, 0)), c, 0.7, 1.0, 5.5, 0.5)

@@ -168,8 +168,31 @@ class Char:
         tri = [len(body.f), len(hair.f) if hair is not None else 0, len(face['f'])]
         print(f'{self.name}: tris body/hair/face {tri} = {sum(tri)}, bones {len(rig.names)}, atlas scale {k:.2f}, {time.time() - self.t0:.1f}s')
 
+    def grow_down(self, body, hair, face, big, legs):
+        """a child: the head larger by big, the legs shorter by legs"""
+        rig = self.rig
+        c, hy = np.array(rig.head[rig.id('Head')], float), rig.head[rig.id('Hips')][1]
+        on = np.zeros(len(rig.names), bool)
+        for i, p in enumerate(rig.parent):
+            on[i] = i == rig.id('Head') or (p >= 0 and on[p])
+
+        def warp(v, k):
+            v = np.array(v, float)
+            v = v + (v - c) * (big - 1) * k[:, None]
+            v[:, 1] = np.where(v[:, 1] < hy, v[:, 1] * legs, v[:, 1] - (1 - legs) * hy)
+            return v
+        part = lambda W: np.clip(rig.pad(W)[:, on].sum(1), 0, 1)
+        body.v = warp(body.v, part(body.W))
+        if hair is not None:
+            hair.v = warp(hair.v, part(hair.W))
+        face['v'] = warp(face['v'], part(face['W']))
+        face['morph'] = {k: np.asarray(d) * big for k, d in face['morph'].items()}
+        rig.head = list(warp(np.array(rig.head), on.astype(float)))
+
     def write(self, path, body, hair, face):
         rig = self.rig
+        if self.cfg.get('child'):
+            self.grow_down(body, hair, face, *self.cfg['child'])
         w = Writer()
         idx = {}
         for i, (n, p, h) in enumerate(zip(rig.names, rig.parent, rig.head)):

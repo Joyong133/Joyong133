@@ -104,6 +104,8 @@ static func _born(k: String) -> Foe:
 	match k:
 		"imugi": return Imugi.new()
 		"harubang": return Harubang.new()
+		"jangsan": return Jangsan.new()
+		"sangun": return Sangun.new()
 		"buldol": return Boulder.new()
 		"wolf", "alpha", "jangseung", "snowball": return Winter.new()
 	return Foe.new()
