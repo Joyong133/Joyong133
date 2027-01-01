@@ -30,6 +30,8 @@ class Char:
         self.t0 = time.time()
         self.name, self.sex, self.cfg = name, sex, cfg
         self.base = basemod.load(sex)
+        if cfg.get('child'):
+            self.childish()
         self.body = Body(self.base)
         self.rig = Rig(self.base)
         self.head = Head(self.base, self.body)
@@ -37,6 +39,21 @@ class Char:
         self.parts = []
         self.skin_tex = np.asarray(Image.open(self._bodytex()).convert('RGB'), np.float32) / 255
         self.H = {n: self.base.head[i] for n, i in self.base.idx.items()}
+
+    def childish(self):
+        """straight and flat, as children are, before anything is put on"""
+        for q in self.base.body.values():
+            v = q['v'] = np.array(q['v'], float)
+            x, y, z = v.T
+            arm = np.abs(x) > .125
+            k = np.interp(y, [.50, .78, .90, .98, 1.05, 1.10, 1.16, 1.24, 1.30], [1., .93, .86, .92, 1.03, 1.08, 1.02, .98, 1.])
+            fr = np.interp(y, [.80, .95, 1.05, 1.12, 1.20, 1.28, 1.34], [-.086, -.092, -.097, -.096, -.088, -.074, -.058])      # no further forward than this
+            bk = np.interp(y, [.72, .82, .90, 1.0, 1.10], [.060, .060, .060, .046, .030])                                         # and no further back
+            t = ~arm & (y > .62) & (y < 1.36)
+            zz = np.where(z < fr, fr + (z - fr) * .10, z)
+            zz = np.where((z > bk) & (y < 1.10), bk + (z - bk) * .25, zz)
+            v[:, 2] = np.where(t, zz, z)
+            v[:, 0] = np.where(t, x * k, x)
 
     def _bodytex(self):
         d = os.path.join(basemod.SRC, 'tex_' + self.sex)
@@ -181,6 +198,18 @@ class Char:
             v = v + (v - c) * (big - 1) * k[:, None]
             v[:, 1] = np.where(v[:, 1] < hy, v[:, 1] * legs, v[:, 1] - (1 - legs) * hy)
             return v
+        # shorter arms too
+        an = np.zeros(len(rig.names), bool)
+        for i, p in enumerate(rig.parent):
+            an[i] = rig.names[i] in ('LeftUpperArm', 'RightUpperArm') or (p >= 0 and an[p])
+        sx = abs(rig.head[rig.id('LeftUpperArm')][0])
+
+        def arms(v, k):
+            v = np.array(v, float)
+            v[:, 0] -= np.sign(v[:, 0]) * np.maximum(np.abs(v[:, 0]) - sx, 0) * .10 * k
+            return v
+        body.v = arms(body.v, np.clip(rig.pad(body.W)[:, an].sum(1), 0, 1))
+        rig.head = list(arms(np.array(rig.head), an.astype(float)))
         part = lambda W: np.clip(rig.pad(W)[:, on].sum(1), 0, 1)
         body.v = warp(body.v, part(body.W))
         if hair is not None:

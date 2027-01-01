@@ -1,0 +1,85 @@
+{
+"name": "mukeon",
+"shine": "#e0dde4",
+"springs": [
+{
+"name": "robe0",
+"root": "robe0_0",
+"end": "robe0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe1",
+"root": "robe1_0",
+"end": "robe1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe2",
+"root": "robe2_0",
+"end": "robe2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe3",
+"root": "robe3_0",
+"end": "robe3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe4",
+"root": "robe4_0",
+"end": "robe4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe5",
+"root": "robe5_0",
+"end": "robe5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "robe6",
+"root": "robe6_0",
+"end": "robe6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "gasa0",
+"root": "gasa0_0",
+"end": "gasa0_2",
+"stiffness": 0.8,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "gasa1",
+"root": "gasa1_0",
+"end": "gasa1_2",
+"stiffness": 0.8,
+"drag": 0.5,
+"gravity": 0.8
+}
+]
+}

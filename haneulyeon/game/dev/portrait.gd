@@ -5,8 +5,8 @@ func _ready() -> void:
 	var vp := SubViewport.new(); vp.size = Vector2i(px * 2, px * 2); vp.transparent_bg = true; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(vp); RenderingServer.render_loop_enabled = false     # needs --fixed-fps
 	var env := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; env.environment = e; vp.add_child(env)
 	var cam := Camera3D.new(); vp.add_child(cam); cam.current = true; cam.fov = 20.0; cam.near = 0.05
-	var pose := {hani = ["fun", 0.45, -0.42], danhwi = ["fun", 0.7, 0.40], mujin = ["fun", 0.4, -0.36], eunbyeol = ["joy", 0.8, 0.36], seolha = ["fun", 0.3, -0.45], yeoul = ["smile", 0.85, 0.30]}
-	var high := {eunbyeol = [0.075, 1.30], yeoul = [0.072, 1.30]}
+	var pose := {hani = ["fun", 0.45, -0.42], danhwi = ["fun", 0.7, 0.40], mujin = ["fun", 0.4, -0.36], eunbyeol = ["joy", 0.8, 0.36], seolha = ["fun", 0.3, -0.45], yeoul = ["smile", 0.85, 0.30], hojin = ["fun", 0.45, -0.34]}
+	var high := {eunbyeol = [0.075, 1.30], yeoul = [0.072, 1.30], hojin = [0.066, 1.30]}
 	var big := a.size() > 3; var k := 0
 	if big: cam.fov = float(a[3])                       # launcher icon: one big bust, several expressions to choose from
 	for n in names:

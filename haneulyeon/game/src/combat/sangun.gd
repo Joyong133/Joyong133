@@ -103,7 +103,7 @@ func _roar(k: float) -> void:
 
 func _next(L: float, back: bool) -> void:
 	n_atk += 1; var l: Array = [CLAWS, CLAWS, BREATH, ROAR] if L < 6.5 else [POUNCE, ROAR, BREATH, POUNCE] if L < 14.0 else [POUNCE, ROAR]
-	if back and L < 7.5: l = [TAIL]
+	if back and L < 7.5 and _last != TAIL: l = [TAIL]
 	elif n_atk <= 4 and stage == 0: l = [[CLAWS if L < 6.5 else POUNCE, ROAR, BREATH, POUNCE][n_atk - 1]]
 	elif stage > 0 and n_atk % 5 == 3: l = [STALK]
 	elif stage > 0: l.append(WAVE); l.append(WAVE)
@@ -114,10 +114,12 @@ func _prowl(_h: Hero, flat: Vector3, L: float, dt: float) -> Vector3:
 	## round and round, never taking the eyes off
 	var f := flat.normalized(); var side := Vector3(-f.z, 0, f.x) * _side; var ring := 8.2 + 1.2 * sin(clk * 0.5); var v := (side + f * clampf((L - ring) * 0.45, -0.8, 1.0)).normalized() * 3.0 if L < ring + 5.0 else f * 6.5
 	if fmod(t, 2.3) < dt and randf() < 0.3: _side = -_side
-	_turn(v, 4.0, dt); var back := fwd().dot(f) < -0.35
+	var back := fwd().dot(f) < -0.35; var close := L < 6.2
+	if close: _turn(f, 3.4, dt); v = Vector3.ZERO                                    # whoever comes near is looked in the eye
+	else: _turn(v, 4.0, dt)
 	if t > [1.9, 1.15][stage] and not hold and G.hero.alive() and absf(G.hero.global_position.y - global_position.y) < 7.0: _next(L, back)
-	elif back and L < 4.5 and t > 0.6 and not hold and G.hero.alive(): _next(L, true)
-	return fwd() * v.length() * clampf(fwd().dot(v.normalized()) + 0.2, 0.2, 1.0)
+	elif close and t > ([0.95, 0.6][stage] if not back else 0.75) and not hold and G.hero.alive(): _next(L, back)
+	return Vector3.ZERO if close else fwd() * v.length() * clampf(fwd().dot(v.normalized()) + 0.2, 0.2, 1.0)
 
 # ------------------------------------------------------------------ blows
 func _tell(sec: float, big := false) -> void:
@@ -206,7 +208,7 @@ func _fall(dt: float, h: Hero) -> void:
 		q[1] -= dt; var p: Vector3 = q[0]; var s: float = q[1]
 		if s > 0.30: continue
 		if q[2] == null:
-			var n := MeshInstance3D.new(); n.mesh = Shot.icicle(); n.material_override = CharModel.mat_for(Shot.plain(Color(0.62, 0.84, 1.0, 0.0)), false, false); n.top_level = true; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); n.scale = Vector3(7.0, -5.2, 7.0); n.extra_cull_margin = 6.0; q[2] = n
+			var n := MeshInstance3D.new(); n.mesh = Shot.icicle(); n.material_override = Shot.ice_mat(); n.top_level = true; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); n.scale = Vector3(7.0, -5.2, 7.0); n.extra_cull_margin = 6.0; q[2] = n
 		var m: MeshInstance3D = q[2]; m.global_position = p + Vector3(0, 1.75 + 15.0 * maxf(s, 0.0) / 0.30, 0)
 		if s <= 0.0 and q[3] == 0.0:
 			q[3] = 1.0; Fx.blast(p, ICY, 2.1); _snd("ice_hit", 0.0, randf_range(0.85, 1.1), p); G.rig.shake = maxf(G.rig.shake, 0.25); var d := h.global_position - p

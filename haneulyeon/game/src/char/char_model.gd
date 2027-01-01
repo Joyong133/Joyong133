@@ -70,7 +70,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 	c.ap.playback_default_blend_time = 0.15
 	if _lib == null: _lib = load("res://assets/anim/human.res")
 	if c.skel.find_bone("LeftUpperArm") >= 0: c.ap.add_animation_library("", _lib)
-	if info(n).get("puppet", false): c.puppet = Puppet.new(); c.skel.add_child(c.puppet); c.look = c.puppet; c.eyes = 0.56
+	if info(n).get("puppet", false): c.puppet = Bird.new() if info(n).get("bird", false) else Puppet.new(); c.skel.add_child(c.puppet); c.look = c.puppet; c.eyes = 0.56
 	elif use_springs: c._make_springs()
 	return c
 

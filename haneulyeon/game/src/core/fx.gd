@@ -82,6 +82,7 @@ func _take(kind: String, sh: String, mesh: String) -> Array:
 	if _pool[key].is_empty():
 		n = MeshInstance3D.new(); n.mesh = _mesh[mesh]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); m.render_priority = 10
 		if sh == "fx_add": _give(m)
+		else: m.set_shader_parameter("noise", _tex.noise)
 		n.material_override = m; n.extra_cull_margin = 3.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	else: n = _pool[key].pop_back()
 	n.visible = true; n.transform = Transform3D.IDENTITY

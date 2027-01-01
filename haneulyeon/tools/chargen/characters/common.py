@@ -202,6 +202,57 @@ def pendant(ch, name, parent, p, L=.16, col='#cf4250', deep='#8f2340', gem='jade
     return ids
 
 
+def fur_trim(path, r, out, n=64, seg=8, spike=1., closed=True, seed=1, lean=.35, paint='fur', **kw):
+    """fur that stands out in points. out = direction away from the body: a vector, (len, 3) or a function of the points"""
+    P = spline(path, n + (1 if closed else 0), closed)
+    if closed:
+        P = P[:-1]
+        T = nz(np.roll(P, -1, 0) - np.roll(P, 1, 0))
+    else:
+        T = tangents(P)
+    O = out(P) if callable(out) else np.asarray(out, float)
+    if O.ndim == 2 and len(O) != len(P):
+        O = np.stack([np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(O)), O[:, k]) for k in range(3)], 1)
+    O = np.broadcast_to(O, P.shape)
+    O = nz(O - (O * T).sum(1, keepdims=True) * T)
+    U = nz(np.cross(T, O))
+    a = np.linspace(0, 2 * np.pi, seg, endpoint=False)
+    rng = np.random.RandomState(seed)
+    r = np.asarray(r, float)
+    rr = np.full(len(P), float(r)) if r.ndim == 0 else np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(r)), r)
+    i = np.arange(len(P))
+    R = []
+    for j, q in enumerate(a):
+        w = max(np.cos(q) * .92 + .08, 0) ** 1.8
+        z = (i + j) % 2
+        k = rr * (1 + w * (spike * z * (.25 + 1.45 * rng.rand(len(P)) ** 1.4) - .16 * (1 - z)) + .12 * (rng.rand(len(P)) - .5))
+        R.append(P + (O * np.cos(q) + U * np.sin(q)) * k[:, None] + T * (rr * lean * z * w * (2.2 * rng.rand(len(P)) - .5))[:, None])
+    R = np.stack(R, 1)
+    if closed:
+        R = np.concatenate([R, R[:1]], 0)
+    m = loft(R, True, paint, **kw)
+    m.st[:, [0, 1]] = m.st[:, [1, 0]]
+    c = m.v[m.f].mean(1)
+    fn = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]])
+    from scipy.spatial import cKDTree
+    _, k = cKDTree(P).query(c)
+    if ((c - P[k]) * fn).sum() < 0:
+        m.f = m.f[:, ::-1]
+    near = cKDTree(P).query(m.v)[1]
+    g = m.v - P[near]
+    g = g - (g * T[near]).sum(1, keepdims=True) * T[near]
+    m.n = nz(g + nz(g) * 1e-6)                                          # the light runs evenly over the roll, the points show in its outline
+    return m
+
+
+def copy_weights(rig, m, src):
+    """m moves with the nearest points of src"""
+    from scipy.spatial import cKDTree
+    _, k = cKDTree(src.v).query(m.v)
+    m.W = rig.pad(src.W)[k].copy()
+    return m
+
+
 def fur_ring(path, r, seg=9, n=44, closed=True, bump=.18, seed=1, paint='fur', **kw):
     """plump fur trim along a path"""
     P = spline(path, n + (1 if closed else 0), closed)

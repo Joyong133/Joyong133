@@ -1,0 +1,88 @@
+{
+"name": "mani",
+"shine": "#ffffff",
+"springs": [
+{
+"name": "bell0",
+"root": "bell0_0",
+"end": "bell0_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell1",
+"root": "bell1_0",
+"end": "bell1_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell2",
+"root": "bell2_0",
+"end": "bell2_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell3",
+"root": "bell3_0",
+"end": "bell3_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell4",
+"root": "bell4_0",
+"end": "bell4_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "bell5",
+"root": "bell5_0",
+"end": "bell5_2",
+"stiffness": 1.2,
+"drag": 0.5,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "seat0",
+"root": "seat0_0",
+"end": "seat0_2",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "seat1",
+"root": "seat1_0",
+"end": "seat1_2",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "beard",
+"root": "beard_0",
+"end": "beard_2",
+"stiffness": 1.3,
+"drag": 0.5,
+"gravity": 0.4
+}
+]
+}

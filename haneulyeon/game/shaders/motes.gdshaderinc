@@ -9,6 +9,8 @@ uniform float reach = 1.5;
 uniform float fall = 0.6;
 uniform float swirl = 0.0;
 uniform float gain = 1.0;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+varying vec2 sunward;         // where the light comes from, as seen in the picture
 varying float life;
 varying float ph;
 
@@ -32,17 +34,23 @@ void vertex() {
 		vec2 a = normalize(vel.xy + vec2(0.0001)); vec2 b = vec2(-a.y, a.x);
 		vp.xy += a * q.x * s * (shape == 1 ? 2.6 : 1.4) + b * q.y * s * 0.45;
 	} else {
-		float r = ph * 6.28 + (shape == 2 ? tt * (4.0 + 5.0 * fract(ph * 9.1)) : 0.0);
+		float r = shape == 3 ? 0.0 : ph * 6.28 + (shape == 2 ? tt * (4.0 + 5.0 * fract(ph * 9.1)) : 0.0);
 		vec2 k = shape == 2 ? vec2(q.x, q.y * (0.35 + 0.65 * abs(cos(tt * 9.0 + ph * 6.0)))) : q;
 		vp.xy += mat2(vec2(cos(r), sin(r)), vec2(-sin(r), cos(r))) * k * s;
 	}
+	sunward = normalize((mat3(VIEW_MATRIX) * vec3(g_sun_dir.x, max(g_sun_dir.y, 0.5), g_sun_dir.z)).xy + vec2(0.0001));
 	POSITION = PROJECTION_MATRIX * vp;
 }
 
 vec4 mote(vec2 uv) {
 	vec2 q = uv * 2.0 - 1.0; float r = length(q); float a; float hot = 0.0;
 	if (shape == 2) { float w = 0.55 * (1.0 - q.x * q.x); a = step(abs(q.y), w); hot = step(abs(q.y), 0.05) * 0.5; }
-	else if (shape == 3) { a = smoothstep(1.0, 0.45, r) * (1.0 - life) * 0.75; hot = smoothstep(0.2, -0.8, q.y + q.x * 0.3) * 0.0; }
+	else if (shape == 3) {
+		// a ball of dust, smoke or snow: painted in two tones, and the air eats it away from the rim
+		float n = texture(noise, uv * 0.30 + vec2(ph * 5.3, ph * 2.9 - life * 0.10)).r - 0.5;
+		float body = 1.0 - r * r + n * 1.5 - life * 0.85; a = smoothstep(0.02, 0.34, body) * smoothstep(1.0, 0.80, r) * smoothstep(1.0, 0.55, life) * 0.86;
+		hot = smoothstep(-0.16, 0.14, dot(q, sunward) * 0.55 + n * 1.3 - 0.02);
+	}
 	else if (shape == 5) { a = smoothstep(0.32, 0.05, abs(q.x * q.y) * 5.0 + r * 0.32) * step(r, 1.0); hot = smoothstep(0.4, 0.0, r); }
 	else { a = smoothstep(1.0, 0.35, r); hot = smoothstep(0.55, 0.1, r); }
 	return vec4(mix(col.rgb, core.rgb, hot), clamp(a * gain, 0.0, 1.0) * col.a);

@@ -1129,7 +1129,190 @@ def dongja(out):
     k.finish(out, 1024, 1500)
 
 
-ALL = dict(jangseung=jangseung, snowball=snowball, dongja=dongja, wolf=wolf, jangsan=jangsan, sangun=sangun, baekho=lambda out: sangun(out, True))
+# ================================================================ the magpie who sits beside the tiger in every old picture
+def sheen(c, r, f, k=1.):
+    """black that turns blue and green in the light"""
+    return over(over(r, '#2f5fc8', smooth(.42, .70, f) * .62 * k), '#2fa89a', smooth(.60, .84, f) * .55 * k)
+
+
+@painter
+def mp_body(c):
+    x, y, z = c.p.T
+    a = np.arctan2(np.abs(x), -z + .02)
+    r = np.tile(C('#1b1b29'), (len(x), 1)) * (.86 + .3 * fbm3(c.p, 40, 3, 3))[:, None]
+    r = sheen(c, r, fbm3(c.p, 14, 2, 5), .7)
+    jag = .010 * np.abs(((a * 9 / np.pi) % 1) - .5) * 2
+    top = .300 - .018 * np.cos(a) + jag                                     # the white shirt ends in points
+    w = smooth(.0015, -.0015, y - top) * smooth(.0015, -.0015, z - (.055 + .55 * (.30 - y) * (y > .2) + jag)) * smooth(.150, .160, y + jag * .6)
+    r = over(r, '#fbf8f4', w)
+    r = over(r, '#cfd3e2', w * smooth(.50, .72, fbm3(c.p * [1, 2.4, 1], 30, 3, 7)) * .5)
+    return shade_ao(c, r, .5), .1
+
+
+@painter
+def mp_head(c):
+    r = np.tile(C('#1b1b29'), (len(c.s), 1)) * (.88 + .26 * fbm3(c.p, 46, 3, 3))[:, None]
+    r = sheen(c, r, fbm3(c.p, 15, 2, 9) + .10 * smooth(.40, .48, c.p[:, 1]), .8)
+    return shade_ao(c, r, .5), .1
+
+
+@painter
+def mp_wing(c, sg=1):
+    """a folded wing: a white shoulder, scaled blacks, long blue quills. s along, t across are taken from the place itself"""
+    y, z = c.p[:, 1], c.p[:, 2]
+    u = (z + .075) / .235                                                     # 0 shoulder .. 1 tip
+    v = (y - (.318 - .145 * u)) / .060                                        # + top edge, - lower edge
+    r = np.tile(C('#1a1a27'), (len(u), 1))
+    row = np.floor(u * 9)
+    d = np.abs(((v * 2.6 + .5 * (row % 2)) % 1) - .5)
+    scale = smooth(.42, .30, d) * smooth(.95, .55, (u * 9) % 1)
+    r = over(r, '#35355a', scale * .55 * (u < .5))
+    q = (v * 3.1 + .35 * u) % 1                                               # quills
+    k = smooth(.40, .48, u)
+    r = lerp(r, lerp(np.tile(C('#15204a'), (len(u), 1)), C('#3a78e0'), smooth(.15, .75, q)[:, None]), (k * .92)[:, None])
+    r = over(r, '#35b8a4', k * smooth(.55, .9, q) * smooth(.45, .9, u) * .45)
+    r = over(r, '#0b0d1c', k * smooth(.10, .03, q))
+    w = smooth(.06, -.02, np.hypot((u - .20) / 1.05, (v - .55) * .30) - .17 + .03 * np.abs(((v * 5) % 1) - .5))
+    r = over(r, '#fbf8f4', w)
+    return shade_ao(c, r, .45), .15
+
+
+@painter
+def mp_quill(c, col='#3a78e0', deep='#151d44', white=0., green=.5):
+    """one long feather"""
+    u, v = c.t, (c.s - .5) * 2
+    r = lerp(np.tile(C(deep), (len(u), 1)), C(col), (smooth(-.9, .6, v) * smooth(.02, .30, u))[:, None])
+    r = over(r, '#36b6a0', green * smooth(.30, .80, u) * smooth(.9, .0, np.abs(v)))
+    r = over(r, '#7a4fd0', green * .8 * smooth(.72, .95, u) * .7)
+    if white:
+        r = over(r, '#fbf8f4', smooth(.12, .22, u) * smooth(.88, .78, u) * smooth(.80, .55, np.abs(v)) * white)
+    r = r * (.86 + .20 * (np.abs(((u * 26 + np.abs(v) * 3) % 1) - .5) * 2))[:, None]
+    r = over(r, '#0c0e1e', smooth(.10, .04, np.abs(v)) * .8)
+    return shade_ao(c, r, .3), .15
+
+
+@painter
+def mp_gat(c):
+    """horse hair, woven so fine that light comes through"""
+    a = np.abs(((c.s * 90) % 1) - .5) + np.abs(((c.t * 26) % 1) - .5)
+    r = lerp(np.tile(C('#15131c'), (len(a), 1)), C('#4a4458'), smooth(.25, .85, a)[:, None] * .7)
+    return shade_ao(c, r, .35), .15
+
+
+def kkadong(out):
+    """까동: 산군의 오랜 벗. 작은 갓을 비뚜름히 쓰고 붉은 목도리를 맸다"""
+    k_ = [('Hips', None, (0, .175, .015)), ('Chest', 'Hips', (0, .245, .0)), ('Head', 'Chest', (0, .345, -.030)), ('Sprout', 'Head', (0, .492, -.026)), ('Mouth', 'Head', (0, .40, -.10)), ('Jaw', 'Head', (0, .404, -.098)),
+          ('Scarf', 'Chest', (.040, .322, -.088)), ('Scarf2', 'Scarf', (.050, .262, -.112)), ('Tail', 'Hips', (0, .205, .105)), ('Tail2', 'Tail', (0, .185, .245))]
+    for S, sg in (('Left', -1), ('Right', 1)):
+        k_ += [(S + 'Arm', 'Chest', (sg * .082, .312, -.030)), (S + 'Wing', 'Chest', (sg * .070, .312, -.020)), (S + 'Wing2', S + 'Wing', (sg * .215, .322, -.020)), (S + 'Leg', 'Hips', (sg * .042, .140, .012)),
+               (S + 'Eye', 'Head', (sg * .056, .425, -.082)), (S + 'Lid', 'Head', (sg * .056, .425, -.082)), (S + 'Brow', 'Head', (sg * .052, .470, -.100))]
+    k = Critter('kkadong', FakeBase(k_))
+    body = lambda p: su(su(sph(p, (0, .215, .010), .098, (.94, 1.04, 1.12)), sph(p, (0, .290, -.022), .080, (1., 1., .98)), .05), cap(p, (0, .20, .07), (0, .205, .125), .050, .026), .05)
+    k.add(mesh_sdf(body, (-.14, .08, -.14), (.14, .40, .18), .0088, 900, 'mp_body'), 'Hips')
+    b = k.parts[-1]
+    b.W = seg_weights(k.rig, b.v, {'Hips': ((0, .16, .03), (0, .22, .03), 1.), 'Chest': ((0, .27, -.01), (0, .34, -.02), 1.)})
+
+    def head(p):
+        q = ab(p)
+        d = su(sph(p, (0, .412, -.030), .092, (1.0, .94, 1.02)), cap(p, (0, .33, -.02), (0, .39, -.03), .062), .03)
+        d = ss(d, sph(q, (.056, .425, -.122), .034, (1, 1.05, .9)), .006)
+        return su(d, sph(p, (0, .402, -.112), .024, (1.2, .9, 1.)), .014)
+    k.add(mesh_sdf(head, (-.13, .28, -.16), (.13, .53, .09), .0068, 1500, 'mp_head'), 'Head')
+    # the bill, with a little smile in it
+    up = tube(spline([(0, .409, -.108), (0, .413, -.150), (0, .405, -.190), (0, .392, -.214)], 9), np.array([.0215, .0200, .0178, .0152, .0125, .0098, .0070, .0042, .0010]), 10, paint='plain', col='#3b3648')
+    up.v[:, 1] = np.where(up.v[:, 1] < .397, .397 + (up.v[:, 1] - .397) * .35, up.v[:, 1])
+    k.add(up, 'Head')
+    k.add(tube(spline([(0, .398, -.104), (0, .395, -.145), (0, .392, -.180), (0, .389, -.198)], 8), np.array([.0165, .0155, .0138, .0115, .0090, .0062, .0035, .0008]), 9, paint='plain', col='#2c2838', flat=.62), 'Jaw')
+    k.add(tube(spline([(0, .400, -.100), (0, .398, -.140), (0, .397, -.172)], 5), np.array([.0100, .0095, .0080, .0055, .001]), 7, paint='plain', col='#e0667a', flat=.5), 'Jaw')
+    for S, sg in (('Left', -1), ('Right', 1)):
+        e = np.array([sg * .056, .425, -.078])
+        k.add(sphere(e, .0385, 16, 11, 'b2_bigeye', c0=tuple(e), r0=.0385, sx=1., size=(240, 140)), S + 'Eye')
+        lid = clip(sphere((0, 0, 0), .0418, 14, 9, 'plain', col='#2a2a40'), lambda v: v @ nz(np.array([0, 1., .28])) - .0025)
+        lid.v = lid.v @ rot([1, 0, 0], 52).T + e
+        k.add(lid, S + 'Lid')
+        k.add(tube(spline([(sg * .026, .466, -.112), (sg * .054, .478, -.110), (sg * .084, .466, -.090)], 7), np.array([.003, .0068, .0082, .0080, .0070, .0048, .0012]), 6, flat=.7, paint='plain', col='#fbf8f4'), S + 'Brow')
+        # the folded wing lies along the side
+        t = np.linspace(0, 1, 13)
+        mid = np.stack([sg * (.083 + .020 * np.sin(np.pi * t ** .7) - .030 * t ** 2), .318 - .145 * t, -.075 + .235 * t], 1)
+        wd = .062 * np.sin(np.pi * np.clip(t * .82 + .10, 0, 1)) ** .62 * np.interp(t, [0, .1, .8, 1], [.55, 1., .80, .16])
+        a = np.linspace(0, 2 * np.pi, 14, endpoint=False)
+        R = np.array([m + np.stack([sg * np.cos(a) * np.interp(x, [0, .2, .7, 1], [.010, .017, .012, .004]), np.sin(a) * w * np.ones(14), np.sin(a) * w * .42], 1) for m, w, x in zip(mid, wd, t)])
+        w_ = orient_out(loft(R, True, 'mp_wing', sg=sg), mid)
+        w_.unwrap = True
+        k.add(w_, S + 'Arm')
+        for i in range(3):
+            q = mid[9] + np.array([sg * (.006 - .004 * i), .010 - .016 * i, 0])
+            k.add(ribbon(spline([q, q + [-sg * .010, -.030, .055], q + [-sg * .022, -.055, .110 - .018 * i]], 6), (sg, .25, 0), np.array([.020, .026, .026, .024, .018, .003]), .0028, 'mp_quill', cross=2, bulge=.003, share='prim' + S), S + 'Arm')
+        # the open wing: nine quills in a fan, coverts over their roots. White with black tips, as magpies are
+        o = np.array([sg * .070, .312, -.020])
+        for i in range(10):
+            f = i / 9.
+            root = o + np.array([sg * (.020 + .150 * f), .004 + .012 * f, .016 - .010 * f])
+            an = np.interp(f, [0, .5, 1], [84, 52, 8]) * DEG
+            L = np.interp(f, [0, .45, .8, 1], [.150, .200, .235, .215])
+            d = np.array([sg * np.cos(an), .02, np.sin(an)])
+            P = spline([root, root + d * L * .5 + [0, .010, 0], root + d * L + [0, -.004, 0]], 6)
+            m = ribbon(P, (0, 1, 0), np.array([.022, .036, .040, .040, .031, .006]), .0026, 'mp_quill', cross=2, bulge=.004, share='fly%d%s' % (i > 4, S), white=1. if i > 4 else 0., green=.2 if i > 4 else .5)
+            m.v[:, 1] += .0022 * i
+            k.add(m, S + ('Wing2' if i > 4 else 'Wing'))
+        for bone, x0, x1 in ((S + 'Wing', .0, .165), (S + 'Wing2', .140, .205)):
+            g = np.linspace(x0, x1, 6)
+            P = o + np.stack([sg * g, .006 + .05 * g, -.012 - .03 * np.sin(np.pi * g / .205)], 1)
+            k.add(tube(P, np.interp(g, [0, .05, .15, .205], [.030, .034, .024, .008]), 9, up=(0, 1, 0), flat=.38, paint='mp_head'), bone)
+        # legs: thin, with four toes
+        k.add(tube(spline([(sg * .042, .150, .012), (sg * .046, .105, .004), (sg * .046, .060, .016), (sg * .046, .014, .0)], 9), np.array([.030, .026, .018, .0105, .0085, .0078, .0076, .0080, .0085]), 8, paint='mp_leg'), S + 'Leg')
+        for x, z in ((-.022, -.046), (.004, -.054), (.028, -.042), (.002, .036)):
+            k.add(tube(spline([(sg * .046, .012, .0), (sg * (.046 + x * .6), .013, z * .6), (sg * (.046 + x), .004, z)], 6), np.array([.0082, .0074, .0066, .0060, .0045, .0010]), 6, paint='mp_leg', share='toe'), S + 'Leg')
+    # the tail: long steps of blue and green
+    for i, (x, L) in enumerate(((0, .300), (-.014, .275), (.014, .275), (-.027, .225), (.027, .225), (-.038, .165), (.038, .165))):
+        q = np.array([x * .6, .212 - .0032 * i, .092])
+        P = spline([q, q + [x * .6, -.010, L * .45], q + [x * 1.5, -.040, L]], 9)
+        m = ribbon(P, (0, 1, 0), np.array([.020, .026, .030, .032, .034, .035, .035, .030, .008]), .0028, 'mp_quill', cross=2, bulge=.004, share='tl%d' % (i // 2))
+        m.W = np.zeros((len(m.v), len(k.rig.names)))
+        w = smooth(.19, .30, m.v[:, 2])
+        m.W[:, k.rig.id('Tail')], m.W[:, k.rig.id('Tail2')] = 1 - w, w
+        k.add(m)
+    # a scholar's hat of horse hair, too small and a little askew; jade beads hold it
+    T_ = dict(R=rot([0, 0, 1], -9) @ rot([1, 0, 0], 4), t=(.006, .488, -.028))
+    pr = [(.000, .070), (.034, .070), (.0375, .066), (.0400, .030), (.0430, .003), (.0500, .0005), (.0850, .0055), (.1060, .0030), (.1065, .0008), (.0850, .0025), (.0440, -.0030), (.0, -.0030)]
+    k.add(orient_out(lathe(pr, 26, 'mp_gat'), np.array([[0, y, 0] for y in np.linspace(-.002, .06, 8)])).xform(**T_), 'Sprout')
+    k.add(tube(np.array([[np.sin(t) * .0432, .009, np.cos(t) * .0432] for t in np.linspace(0, 2 * np.pi, 21)]), .0046, 6, cap=False, paint='plain', col='#c8323c').xform(**T_), 'Sprout')
+    k.add(sphere((0, .010, -.045), .0075, 9, 7, 'plain', col='#5fd0a0', mask=.25).xform(**T_), 'Sprout')
+    for sg in (-1, 1):
+        for p in spline([(sg * .074, .482, -.030), (sg * .088, .430, -.034), (sg * .082, .375, -.046), (sg * .050, .335, -.090)], 11):
+            k.add(sphere(p, .0058, 7, 5, 'plain', col='#5fd0a0', mask=.25, share='bd'), 'Head')
+    # red scarf: the hunter's wife wove three
+    t = np.linspace(0, 2 * np.pi, 18, endpoint=False)
+    P = np.stack([np.sin(t) * .078, .330 - .012 * np.cos(t) * -1, np.cos(t) * .078 - .022], 1)
+    k.add(fur_ring(P, .0215, 8, 26, bump=.06, seed=3, paint='mp_scarf'), 'Chest')
+    for x, L in ((.030, .125), (.056, .095)):
+        q = np.array([x, .322, -.092])
+        m = ribbon(spline([q, q + [.004, -.030, -.024], q + [.008, -L * .6, -.026], q + [.010, -L, -.020]], 7), (.1, .2, -1), .036, .009, 'mp_scarf', cross=3, bulge=.004, share='sce')
+        m.W = np.zeros((len(m.v), len(k.rig.names)))
+        w = smooth(.290, .240, m.v[:, 1])
+        m.W[:, k.rig.id('Scarf')], m.W[:, k.rig.id('Scarf2')] = 1 - w, w
+        k.add(m)
+    k.extra = dict(puppet=True, bird=True)
+    k.finish(out, 1024, 1700)
+
+
+@painter
+def mp_leg(c):
+    r = np.tile(C('#2a2634'), (len(c.s), 1)) * (.8 + .4 * (np.abs(((c.y / .010) % 1) - .5) * 2 < .8))[:, None]
+    return shade_ao(c, r, .4), .15
+
+
+@painter
+def mp_scarf(c, col='#d8323e', deep='#8f1f34'):
+    """red wool with two pale stripes at the ends: the same hand as the scarf of the tiger"""
+    u = np.abs(((c.x / .0075) % 1) - .5) * 2
+    r = lerp(np.tile(C(deep), (len(u), 1)), C(col), smooth(1.05, .35, u)[:, None])
+    r = r * (.90 + .16 * (((c.y / .0062 + (np.floor(c.x / .0075) % 2) * .5) % 1) < .6))[:, None]
+    e = c.dim[1] - c.y
+    return shade_ao(c, over(r, '#ffe9cf', np.maximum(band(e, .012, .018, .0005), band(e, .024, .027, .0005)) * (c.dim[1] > c.dim[0])), .45), 0.
+
+
+ALL = dict(kkadong=kkadong, jangseung=jangseung, snowball=snowball, dongja=dongja, wolf=wolf, jangsan=jangsan, sangun=sangun, baekho=lambda out: sangun(out, True))
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)

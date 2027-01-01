@@ -20,7 +20,14 @@ const WHO := {
 	yeonhwa = {ko = "심방 연화", idle = "listen", alt = ["idle", "idle_b"], voice = 1.06},
 	halmang = {ko = "떠돌이 할망", idle = "idle_b", alt = ["listen", "idle"], voice = 0.90},
 	yeongdeung = {ko = "영등할망", idle = "idle", alt = ["listen"], voice = 0.94},
-	mongdol = {ko = "몽돌이", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.62, perch = 0.50}}
+	mongdol = {ko = "몽돌이", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.62, perch = 0.50},
+	hojin = {ko = "호진", idle = "idle_arms", alt = ["idle_b", "listen"], voice = 0.78},
+	gudeul = {ko = "구들할멈", idle = "idle_b", alt = ["listen", "confused", "interact"], voice = 0.82},
+	daon = {ko = "다온", idle = "idle", alt = ["greet", "dance_a", "clap", "listen"], voice = 1.56, scale = 0.80, tall = 1.55},
+	soebi = {ko = "산성지기 쇠비", idle = "hammer", alt = ["idle_arms"], voice = 1.00},
+	mukeon = {ko = "묵언스님", idle = "pray", alt = ["listen", "idle_b"], voice = 0.62},
+	mani = {ko = "어인마니", idle = "idle_arms", alt = ["confused", "listen", "greet"], voice = 0.72},
+	kkadong = {ko = "까동", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.86, perch = 0.62, scale = 0.78}}
 static var by := {}
 var key := ""
 var m: CharModel
@@ -40,8 +47,9 @@ func setup(k: String, p: Vector3, y: float, gear := true) -> Npc:
 	if Roster.WHO.has(k):
 		m.scale = Vector3.ONE * Roster.WHO[k].scale
 		if gear: Gear.dress(m, k)
+	elif WHO[k].has("scale"): m.scale = Vector3.ONE * float(WHO[k].scale)
 	if k == "sori": tall = 1.55
-	perch = WHO[k].get("perch", 0.0)
+	tall = WHO[k].get("tall", tall); perch = WHO[k].get("perch", 0.0)
 	if perch > 0.0: stone = Props.make("stump"); add_child(stone); m.position.y = perch; tall = perch + 1.05
 	m.rotation.y = y; m.play(idle, 0.0, 1.0, randf() * 2.0); _t = randf_range(5.0, 12.0)
 	return self

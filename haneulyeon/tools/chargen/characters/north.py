@@ -55,34 +55,23 @@ def no_cap(c, col='#23202e', n=7, seed=2):
 
 
 @painter
-def no_tiger(c, base='#efae3e', pale='#fff1d2', ink='#2a1c26'):
-    """a child's winter cap with the face of a tiger sewn on it. p is counted from the middle of the head"""
-    x, y, z = c.p[:, 0], c.p[:, 1] - 1.53, c.p[:, 2]
-    ax, sg = np.abs(x), np.sign(x)
+def no_tiger(c, base='#f0a935', pale='#fff1d2', ink='#2a1c26'):
+    """a child's winter hood made like the head of a tiger; eyes, nose and ears are sewn on as pieces"""
+    x, y, z = c.p[:, 0], c.p[:, 1] - 1.53, c.p[:, 2] - .010
+    al = np.degrees(np.arctan2(np.abs(x), -z))                          # 0 front .. 180 back
     r = cloth(c, base, folds=0, ao=.45, seed=4)
-    r = strokes(c, r, 12, 5, (.0, 1., .05, .95), (70, 110), (.03, .08), (.0015, .004), .18, wrap=False)
-    fr = smooth(.01, -.03, z)
-    al = np.degrees(np.arctan2(x, -z))
-    # the coat behind the face: stripes that run down from the ridge and taper
-    q = np.abs(((np.abs(al) + 6 * np.sin(y * 60)) / 24) % 1 - .5) * 2
-    t = np.clip((y + .11) / .22, 0, 1)
-    r = over(r, ink, smooth(.36 * t ** .6, .36 * t ** .6 - .12, q) * smooth(52, 62, np.abs(al)) * .95)
-    # the face
-    v = y - .050
-    r = over(r, pale, smooth(.0210, .0195, np.hypot((ax - .0300) / 1.12, v - .006)) * fr)                             # round the eyes
-    r = over(r, ink, smooth(.0150, .0138, np.hypot(ax - .0300, v - .0045)) * fr)
-    r = over(r, '#ffd85a', smooth(.0120, .0108, np.hypot(ax - .0300, v - .0045)) * fr)
-    r = over(r, ink, smooth(.0066, .0056, np.hypot(ax - .0282, v - .0035)) * fr)
-    r = over(r, '#ffffff', smooth(.0030, .0022, np.hypot(x - sg * .0282 + .0035, v - .0085)) * fr)
-    br = np.abs(v - .0300 + .30 * (ax - .030)) - .0042 * smooth(.056, .030, ax) * smooth(.008, .018, ax)
-    r = over(r, ink, smooth(.0008, -.0008, br) * (ax > .010) * (ax < .056) * fr)
-    for h0, w in ((.058, .020), (.047, .015), (.036, .020)):                                                                 # three bars and the stroke that joins them: the sign of a king
-        r = over(r, ink, smooth(.0020, .0010, np.abs(v - h0 - .25 * ax ** 2 * 60 * .02)) * (ax < w) * fr)
-    r = over(r, ink, smooth(.0022, .0012, ax) * (v > .036) * (v < .058) * fr)
-    r = over(r, pale, smooth(.0150, .0135, np.hypot((ax - .0100) / 1.15, v + .0175)) * fr)                              # cheeks of the muzzle
-    r = over(r, '#e0566a', smooth(.0012, -.0004, np.maximum(np.abs(v + .0075) - .0040, ax - .0075 + .55 * (-.0035 - v))) * fr)
-    for k in range(3):
-        r = over(r, ink, smooth(.0011, .0004, np.abs(v + .0135 + .0055 * k + (k - 1) * .18 * (ax - .02))) * (ax > .022) * (ax < .048) * fr)
+    r = lerp(r, np.tile(C('#ffc75e'), (len(x), 1)), (smooth(.02, .12, y) * .45)[:, None])
+    r = strokes(c, r, 12, 5, (.0, 1., .05, .95), (70, 110), (.03, .08), (.0015, .004), .16, wrap=False)
+    # from the ridge at the back wedges run round to the sides, long and short by turns
+    for i, (y0, w, L) in enumerate(((-.088, .0090, 74), (-.056, .0105, 50), (-.020, .0115, 82), (.018, .0110, 52), (.056, .0110, 80), (.092, .0085, 60))):
+        k = (180 - al) / L
+        d = np.abs(y - (y0 - .026 * np.clip(k, 0, 1.2) ** 1.6))
+        t = w * np.clip(1 - np.clip(k, 0, 9) ** 1.25, 0, 1)
+        r = over(r, ink, smooth(.0009, -.0009, d - t) * (k < 1.) * .96)
+    # two short ones on each cheek
+    for y0, a0, a1, w in ((.020, 46, 84, .0070), (-.012, 50, 86, .0066)):
+        q = np.clip((al - a0) / (a1 - a0), 0, 1)
+        r = over(r, ink, smooth(.0009, -.0009, np.abs(y - y0 - .010 * q) - w * np.sin(np.pi * q ** .7) ** .8) * (al > a0) * (al < a1) * .96)
     e = c.dim[1] - c.y
     return gild(r, c, band(e, .0035, .0055, .0004))
 
@@ -100,15 +89,18 @@ def no_gasa(c, col='#8e3626', deep='#5c1f1c'):
     c.dim = (.70, .70)
     c.s, c.t = c.p[:, 0] / .70 + .5, (c.p[:, 1].max() - c.p[:, 1]) / .70
     x, y = c.s * .70, c.t * .70
-    u, v = x * .88 + y * .47, -x * .47 + y * .88
+    u, v = x * .97 + y * .24, -x * .24 + y * .97
     c.x, c.y = u, v
     r = cloth(c, col, grad=(deep, .2, 1.1), folds=0, ao=.5, seed=6)
-    i = np.floor(u / .066)
-    w = (v + .031 * (i % 2)) % .088
-    r = r * (.93 + .10 * vnoise(i * 3.3 + .5, np.floor((v + .031 * (i % 2)) / .088) * 5.1 + .5, 4))[:, None]
-    d = np.minimum(np.abs((u / .066) % 1 - .5) * -.066 + .033, np.minimum(w, .088 - w))
-    r = r * (1 - .25 * smooth(.006, .0, d))[:, None]
-    return gild(r, c, band(d, .0042, .0058, .0004) * .9)
+    W = .086
+    i = np.floor(u / W)
+    a = (v + .37 * vnoise(i * 3.3 + .5, i * 0 + 2.5, 4)) % .26
+    cut = np.where(i % 2 == 0, .172, .096)                                  # a long field and a short one by turns
+    r = r * (.92 + .12 * vnoise(i * 5.3 + .5, (a > cut) * 7.1 + .5, 9))[:, None]
+    d = np.minimum(W * (.5 - np.abs((u / W) % 1 - .5)), np.minimum(np.abs(a - cut), np.minimum(a, .26 - a)))
+    r = over(r, '#6a2420', smooth(.0100, .0090, d) * .75)
+    r = r * (1 - .30 * smooth(.0025, .0, np.abs(d - .0096)))[:, None]
+    return gild(r, c, band(d, .0044, .0056, .0004) * .85)
 
 
 @painter
@@ -163,6 +155,19 @@ def no_iron(c, col='#8f99ad', dark='#3d4459', hot=0.):
 
 
 @painter
+def no_apron(c, col='#8a5632'):
+    """thick leather: pale where it rubs, black where sparks fell"""
+    r = np.tile(C(col), (len(c.s), 1)) * (.86 + .26 * fbm(c.x * 14, c.y * 9, 4, 4))[:, None]
+    r = over(r, '#b98258', smooth(.56, .80, fbm(c.x * 7 + 3, c.y * 5, 3, 7)) * .45)
+    e = np.minimum(np.minimum(c.x, c.dim[0] - c.x), c.dim[1] - c.y)
+    r = over(r, '#e9d3a8', band(e, .0062, .0080, .0004) * (((c.x + c.y) / .0078) % 1 < .6) * .95)
+    r = over(r, '#54301e', smooth(.0046, .0034, e))
+    d = pat_cell(c.x + .01, c.y, .052)
+    r = over(r, '#2a1712', smooth(.0062, .0028, d + .004 * (fbm(c.x * 90, c.y * 90, 2, 3) - .5)) * .85 * smooth(.12, .4, c.t + .2))
+    return shade_ao(c, r, .5), .25
+
+
+@painter
 def no_kaki(c):
     """a persimmon, peeled and hung in the wind until sugar came out of it"""
     r = lerp(np.tile(C('#8a3a1c'), (len(c.s), 1)), C('#d9772e'), smooth(.2, .8, c.n[:, 1] * .5 + .5)[:, None])
@@ -213,12 +218,13 @@ def fur_vest(ch, paint, fur_=HARE, y0=1.085, gap=.040, off=.022, lin='#5a2c34', 
     e[:, 1] = Y(*e[:, 1])
     P = spline(np.vstack([e[::-1] * [-1, 1, 1], [(0, Y(1.372)[0], .075 * s)], e]), 72)
     Q, N, _, _ = vt.near(P)
-    ch.add(fur_ring(Q + N * .002, thick, 7, 72, closed=False, seed=3, share='fr', **fur_), 'torso')
+    ch.add(fur_trim(Q + N * .002, thick, N, 84, 7, .8, closed=False, seed=3, share='fr', **fur_), 'torso')
     r = np.roll(B.ring_y(y0 + .003, 56, off + .002 + (.008 if M_ else 0), convex=1.), -28, 0)
     r = r[(r[:, 2] > 0) | (np.abs(r[:, 0]) > gap)]
-    ch.add(fur_ring(r, thick * .95, 7, 52, closed=False, seed=5, share='fr', **fur_), 'torso')
+    ch.add(fur_trim(r, thick * .95, lambda p: p * [1, 0, 1] - [0, .9 * thick, 0], 70, 7, .8, closed=False, seed=5, share='fr', **fur_), 'torso')
     for S in 'LR':
-        ch.add(fur_ring(B.ring_x((arm - .003) * s * (1.10 if M_ else 1.) * (-1 if S == 'L' else 1), 20, off - .002, S + 'arm'), thick * .9, 7, 34, seed=7, share='fr', **fur_), *TOP)
+        rg = B.ring_x((arm - .003) * s * (1.10 if M_ else 1.) * (-1 if S == 'L' else 1), 20, off - .002, S + 'arm')
+        ch.add(fur_trim(rg, thick * .9, lambda p, c=rg.mean(0): nz(p - c) + [(-1 if S == 'L' else 1) * 1.1, 0, 0], 42, 7, .8, seed=7, share='fr', **fur_), *TOP)
     return vs
 
 
@@ -233,7 +239,8 @@ def fur_boots(ch, col='#6a4630', fur_=BADGER, top=.30, lace='#e9d3a8'):
     ch.add(m)
     for S in 'LR':
         ch.add(B.leg_tube(S, [top, top - .012, top * .75 + .02, top * .5 + .03, .11, .075], [.016, .0205, .0185, .0175, .0175, .0140], 20, 'leather', share='bt', col=col, stitch=False), S + 'leg', S + 'foot')
-        ch.add(fur_ring(B.ring_leg(top, 26, .021, S + 'leg'), .0175, 9, 34, bump=.24, seed=9, share='btf', **fur_), S + 'leg')
+        rg = B.ring_leg(top, 26, .021, S + 'leg')
+        ch.add(fur_trim(rg, .0165, lambda p, c=rg.mean(0): nz(p - c) + [0, -.5, 0], 44, 8, .7, seed=9, share='btf', **fur_), S + 'leg')
         ys = np.linspace(.10, top - .035, 46)
         for h in (0, 1):
             a = np.linspace(0, 2 * np.pi * 2.5, 46) * (1 if h else -1) + np.pi
@@ -263,13 +270,14 @@ def mitten(ch, S, col='#e4573f', trim='#fbf3e2', fur_=HARE):
     c0 = ax[1]
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False)
     R = []
-    for x, h, w in ((.516, .030, .031), (.535, .031, .034), (.560, .027, .042), (.590, .024, .047), (.620, .021, .046), (.648, .018, .040), (.668, .013, .028), (.680, .002, .004)):
+    for x, h, w in ((.474, .024, .025), (.500, .029, .030), (.535, .031, .034), (.560, .027, .042), (.590, .024, .047), (.620, .021, .046), (.648, .018, .040), (.668, .013, .028), (.680, .002, .004)):
         R.append(np.stack([np.full(20, sg * x), c0[1] - .004 + np.cos(a) * h, c0[2] - .002 + np.sin(a) * w], 1))
-    pts = np.array([[sg * x, c0[1] - .004, c0[2] - .002] for x in np.linspace(.515, .68, 9)])
+    pts = np.array([[sg * x, c0[1] - .004, c0[2] - .002] for x in np.linspace(.474, .68, 9)])
     ch.add(orient_out(loft(np.array(R), True, 'no_nubi', col=col, w=.016, stitch=trim, share='mit'), pts), bone=('Left' if S == 'L' else 'Right') + 'Hand')
     q = np.array([(sg * .548, c0[1] - .006, c0[2] - .030), (sg * .572, c0[1] - .009, c0[2] - .056), (sg * .600, c0[1] - .010, c0[2] - .070)])
     ch.add(tube(spline(q, 8), np.interp(np.linspace(0, 1, 8), [0, .5, .85, 1], [.018, .0165, .0135, .004]), 10, paint='no_nubi', col=col, w=.016, stitch=trim, share='mth'), bone=('Left' if S == 'L' else 'Right') + 'Hand')
-    ch.add(fur_ring(np.stack([np.full(20, sg * .517), c0[1] - .004 + np.cos(a) * .034, c0[2] - .002 + np.sin(a) * .035], 1), .0125, 7, 28, bump=.2, seed=7, share='mf', **fur_), S + 'arm')
+    rg = np.stack([np.full(20, sg * .499), c0[1] - .004 + np.cos(a) * .035, c0[2] - .002 + np.sin(a) * .036], 1)
+    ch.add(fur_trim(rg, .0145, lambda p, c=rg.mean(0): nz(p - c) + [sg * .5, 0, 0], 36, 7, .7, seed=7, share='mf', **fur_), S + 'arm')
 
 
 def warm_legs(ch, col, tie, top=None, **kw):
@@ -322,7 +330,7 @@ def gudeul(out):
     ch.add(sphere(c + [-.077, .004, .006], .0098, 10, 7, 'ember_gem'), bone='Head')
     lo = [(0, 45), (28, 42), (48, 33), (64, 16), (78, -8), (92, -25), (112, -24), (130, -4), (150, 6), (180, 10)]
     e = kerchief(ch, lo, tail=False, paint='no_cap', h=.028)
-    ch.add(fur_ring(np.vstack([e, e[:1]]), .0150, 9, 66, closed=True, bump=.20, seed=3, **HARE), bone='Head')
+    ch.add(fur_trim(e, .0140, lambda p: nz(p - H.c) + nz(p - [0, p[:, 1].mean(), p[:, 2].mean()]) * .4, 84, 8, .75, seed=3, **HARE), bone='Head')
     top = H.at(0, 62, .040)[0]
     ch.add(sphere(top, .0105, 12, 8, 'metal'), bone='Head'); ch.add(sphere(top + [0, .002, -.011], .0085, 10, 7, 'ember_gem'), bone='Head')
     q = H.at(0, 47, .052)[0]
@@ -340,6 +348,87 @@ def is_wood(c, col='#a87848', dark='#6a4426'):
     return shade_ao(c, r, .45), .2
 
 
+def tiger_hood(ch):
+    """the head of a tiger over the head of a child: ears, button eyes, a nose, whiskers, two felt fangs over the brow"""
+    H = ch.head
+    ph = np.linspace(-180, 180, 52, endpoint=False)
+    l = np.interp(np.abs(ph), [0, 28, 46, 60, 74, 88, 110, 135, 160, 180], [45, 42, 34, 18, -10, -30, -35, -37, -39, -39])
+    R = []
+    for k in (0, .05, .14, .26, .40, .54, .68, .81, .92, 1.):           # higher than the head in it, the brow nearly upright
+        el = lerp(l, 89, k)
+        R.append(H.at(ph, el, np.interp(el, [-40, 0, 28, 45, 54, 64, 76, 89], [.030, .035, .037, .034, .050, .066, .073, .073]) + .0016 * np.sin(ph * .22 + k * 9) * (k < .9)))
+    m = orient_out(loft(np.array(R[::-1]), True, 'no_tiger'), H.c[None])
+    ch.add(m, bone='Head'); ch.add(lining(m, .004, 'plain', col='#c8402f', size=(48, 48)), bone='Head')
+    cap = Bvh(m.v, m.f)
+
+    def on(az, el, off=0.):
+        Q, N, _, _ = cap.near(H.at(az, el, .090))
+        n = N[0] if (Q[0] - H.c) @ N[0] > 0 else -N[0]
+        return Q[0] + n * off, n
+    e = H.at(ph, l - .5, .031)
+    ch.add(fur_trim(e, .0155, lambda p: nz(p - H.c) + nz(p - [0, p[:, 1].mean(), p[:, 2].mean()]) * .5, 92, 8, .75, seed=3, **HARE), bone='Head')
+
+    def B_(m):
+        m.front = True                                                  # never pulled back behind the cloth it is sewn on
+        ch.add(m, bone='Head')
+    for sg in (-1, 1):
+        # eyes: cream ring, amber, pupil, light
+        q, n = on(sg * 20, 60.5, .0)
+        n = nz(n + [0, -.15, -.35])
+        for r_, o_, pa, kw, d in ((.0230, .0010, 'plain', dict(col='#fff1d2'), .25), (.0176, .0046, 'plain', dict(col='#2a1c26'), .05), (.0152, .0100, 'no_button', {}, .5)):
+            B_(disc(q + n * o_, n, r_, 20, .007, pa, dome=d, **kw))
+        B_(sphere(q + n * .0190 + [-.0052, .0052, 0], .0034, 8, 6, 'plain', col='#ffffff'))
+        # brows of black felt
+        P = np.array([on(sg * a, t, .0055)[0] for a, t in ((8, 69), (18, 74), (31, 73), (42, 65))])
+        B_(tube(spline(P, 10), np.interp(np.linspace(0, 1, 10), [0, .3, .7, 1], [.0025, .0054, .0046, .0010]), 7, paint='plain', col='#2a1c26', flat=.6))
+        # muzzle and whiskers
+        q, n = on(sg * 7.5, 50.5, .002)
+        B_(sphere(q, .0182, 14, 9, 'plain', (1.10, .82, .80), col='#fff1d2'))
+        for i in range(3):
+            d = nz(np.array([sg * 1., -.16 + .22 * i, -.05]))
+            w = q + [sg * .009, -.005 + .005 * i, -.010]
+            B_(tube(spline([w, w + d * .034, w + d * .060 + [0, -.008, .010]], 6), [.0012, .0012, .0011, .0009, .0007, .0003], 5, paint='plain', col='#4a3038', share='wsk'))
+        # a fang of white felt hangs over the brow
+        q, n = on(sg * 15, 47.5, .006)
+        B_(tube(spline([q + [0, .004, 0], q + [0, -.008, -.003], q + [-sg * .002, -.021, -.001]], 6), [.0066, .0066, .0058, .0045, .0028, .0006], 8, paint='plain', col='#ffffff'))
+        # ears, cupped, with white wool in them
+        q, n = on(sg * 66, 66, -.004)
+        up = nz(np.array([sg * .52, .86, .0]))
+        fw = nz(np.array([sg * .22, .10, -1.]))
+        sd = nz(np.cross(up, fw))
+        a = np.linspace(0, np.pi, 11)
+        for r_, o_, pa, kw, th in ((.0370, .0, 'no_ear', {}, .0065), (.0240, -.0060, 'plain', dict(col='#ffd9c6'), .004)):
+            o2 = q + up * .006 - fw * o_
+            rim = o2 + sd * (np.cos(a) * r_)[:, None] + up * (np.sin(a) * r_ * 1.10)[:, None]
+            mid = o2 + up * r_ * .42 + fw * (-.006 if pa == 'no_ear' else .0035)
+            rows = np.array([rim + fw * th, lerp(rim, mid, .10) + fw * (th * 1.7), lerp(rim, mid, .55) + fw * th * .2, np.repeat(mid[None], 11, 0)])
+            front = loft(rows, False, pa, share='ear' if pa == 'no_ear' else 'eari', **kw)
+            c_ = np.cross(front.v[front.f[:, 1]] - front.v[front.f[:, 0]], front.v[front.f[:, 2]] - front.v[front.f[:, 0]])
+            if (c_ @ fw).sum() < 0:
+                front.f = front.f[:, ::-1]
+            B_(front)
+            if pa == 'no_ear':
+                rows = np.array([rim + fw * th, lerp(rim, mid, .05) - fw * th, np.repeat((o2 + up * r_ * .42 - fw * .012)[None], 11, 0)])
+                back = loft(rows, False, pa, share='earb')
+                c_ = np.cross(back.v[back.f[:, 1]] - back.v[back.f[:, 0]], back.v[back.f[:, 2]] - back.v[back.f[:, 0]])
+                if (c_ @ fw).sum() > 0:
+                    back.f = back.f[:, ::-1]
+                B_(back)
+    q, n = on(0, 54.0, .010)
+    B_(sphere(q + [0, .004, -.006], .0088, 12, 8, 'plain', (1.25, .80, .8), col='#e0566a'))
+    # the sign of a king between the brows
+    for t, w in ((68.5, 6.0), (73, 5.5), (77.5, 8.5)):
+        B_(tube(spline([on(-w, t, .0016)[0], on(0, t, .0022)[0], on(w, t, .0016)[0]], 7), [.0012, .0025, .0027, .0027, .0027, .0025, .0012], 6, paint='plain', col='#2a1c26', flat=.6))
+    B_(tube(np.array([on(0, t, .0020)[0] for t in (68.5, 71.5, 74.5, 77.5)]), .0025, 6, paint='plain', col='#2a1c26', flat=.6))
+
+
+@painter
+def no_button(c):
+    d = np.hypot(c.s - .5, c.t - .5) * 2
+    r = lerp(np.tile(C('#ffd24a'), (len(d), 1)), C('#e07a1c'), smooth(.45, .95, d)[:, None])
+    return over(r, '#20121a', smooth(.56, .50, d)), .1
+
+
 # ================================================================ the child with the tiger cap
 def daon(out):
     """다온: 대장장이 쇠비의 딸. 범 얼굴을 수놓은 모자를 쓰고 눈썰매를 끈다"""
@@ -349,11 +438,19 @@ def daon(out):
     n0 = len(ch.parts)
     jeogori(ch, '#e4573f', '#fff3dc', '#fff3dc', 'slim', gorm=False, hemy=1.05, off=.012)
     quilted(ch, n0, col='#e4573f', hem=.030, trim='#3f7f92', seed=3, w=.015, stitch='#ffe3b0')
-    warm_legs(ch, '#4f86a8', '#e4573f', top=1.09, w=.016, stitch='#e6f4fb', seed=5)
+    warm_legs(ch, '#4f86a8', '#e4573f', top=1.02, w=.016, stitch='#e6f4fb', seed=5)
     fur_boots(ch, '#8a5a3a', HARE, .31, '#e4573f')
-    fur_vest(ch, 'no_nubi', HARE, 1.005, .030, .030, '#7a4a1c', thick=.0118, flat=True, col='#f0b93f', pat=True, patc='#e4573f', w=.018, stitch='#fff6da', seed=8)
+    # the coat stands out like a bell, white fur at its edge
+    ys = [1.10, 1.06, 1.00, .93, .86, .79, .73]
+    sk = skirt(B.ring_y(1.10, 60, .022, convex=1.), ys, [0, .008, .022, .038, .052, .064, .072], clear=lambda y: B.ring_y(y, 60, .034, convex=1.) if y > .87 else None, paint='no_nubi', col='#e4573f', deep='#b83a30', w=.018, hem=.020, trim='#3f7f92', stitch='#ffe3b0', seed=6, wave=.012)
+    ring_chains(rig, 'bell', 'Hips', sk, 6, 3, legs=.62, span=.25, top=.20, stiffness=1.2, drag=.5, gravity=.5, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#7a2a26', size=(48, 48)))
+    G = sk.v.reshape(*sk.grid, 3)[-1][:-1]
+    tr = fur_trim(G, .0165, lambda p: nz(p * [1, 0, 1]) + [0, -.8, 0], 84, 8, .75, seed=12, **HARE)
+    ch.add(copy_weights(rig, tr, sk))
+    fur_vest(ch, 'no_nubi', HARE, 1.045, .030, .030, '#7a4a1c', thick=.0118, flat=True, col='#f0b93f', pat=True, patc='#e4573f', w=.018, stitch='#fff6da', seed=8)
     f = lambda y: B.ring_y(y, 48, .046, convex=1.)[24]
-    for y in (1.165, 1.105, 1.045):
+    for y in (1.170, 1.118, 1.066):
         p = f(y)
         ch.add(tube([p + [-.030, 0, .005], p + [-.014, 0, 0], p + [.014, 0, 0], p + [.030, 0, .005]], .0042, 6, paint='plain', col='#e4573f'), 'torso')
         ch.add(tube([p + [0, -.011, -.005], p + [0, .011, -.005]], .0058, 7, paint='is_wood'), 'torso')
@@ -381,19 +478,9 @@ def daon(out):
             put_chain(ch, ids, m, b, .15, 'Head')
         h.fringe([(sg * 34, 52, sg * 58, 24, sg * 74, 1.430, .013)], lift=.013, tuck=.010, prof='long')
     h.fringe([(0, 56, -12, 42, -16, 1.500, .021), (4, 56, 7, 42, 10, 1.496, .021), (9, 55, 26, 40, 32, 1.500, .020), (-9, 55, -32, 40, -40, 1.498, .020)], lift=.013, tuck=.010)
-    lo = [(0, 44), (28, 41), (46, 33), (60, 17), (74, -10), (88, -28), (110, -32), (135, -34), (160, -36), (180, -36)]
-    e = kerchief(ch, lo, tail=False, paint='no_tiger', h=.034)
-    ch.add(fur_ring(np.vstack([e, e[:1]]), .0165, 9, 66, closed=True, bump=.20, seed=3, **HARE), bone='Head')
-    for sg in (-1, 1):                                            # its ears
-        q = H.at(sg * 40, 66, .040)[0]
-        n = nz(np.array([sg * .18, .25, -1.]))
-        ch.add(disc(q + [sg * .010, .020, .004], n, .030, 18, .013, 'no_ear', dome=.5, share='ear'), bone='Head')
-        ch.add(disc(q + [sg * .009, .019, -.0035], n, .0165, 14, .004, 'plain', col='#f2a59a', dome=.6, share='eari'), bone='Head')
-        w = H.at(sg * 20, 54, .047)[0]
-        for i in range(3):                                         # whiskers of twisted thread
-            d = nz(np.array([sg * 1., -.10 + .20 * i, -.16]))
-            ch.add(tube([w + [0, -.010 + .006 * i, 0], w + [0, -.010 + .006 * i, 0] + d * .030, w + [0, -.010 + .006 * i, 0] + d * .050 + [0, -.006, .004]], [.0016, .0013, .0005], 4, paint='plain', col='#fff6e6', share='wsk'), bone='Head')
-        b = H.at(sg * 92, -28, .036)[0]
+    tiger_hood(ch)
+    for sg in (-1, 1):
+        b = H.at(sg * 92, -30, .040)[0]
         pendant(ch, 'cap' + ('L' if sg < 0 else 'R'), 'Head', b, L=.10, col='#e4573f', deep='#9a2a20', gem='jade_gem', plate=False, r=.8)
     ch.finish(out, iris_of('amber'), dict(root='#1f1210', mid='#40241a', tip='#7a4630', shine='#c99a78', dark=np.array([.58, .54, .54])), atlas=1024, density=620, hair_size=(256, 512))
 
@@ -423,18 +510,19 @@ def soebi(out):
     # the coat below the belt, in four panels
     ys = [1.10, 1.06, .98, .88, .78, .70, .64]
     fl = np.array([0, .008, .024, .046, .066, .080, .088])
-    for nm, s0, s1, sd in (('pFR', .445, .270, 1), ('pFL', .555, .730, 2), ('pBR', .245, .012, 3), ('pBL', .755, .988, 4)):
-        panel(ch, nm, 'Hips', 1.10, s0, s1, ys, fl, .024, 9, 2, 4, 'no_nubi', lin='#8f3a24', convex=1., legs=.16, col='#3a4f7c', deep='#26345a', hem=.034, trim='#c98243', seed=sd, stitch='#a9bce6', line='#ffe0b0')
+    sk = skirt(B.ring_y(1.10, 72, .022, convex=1.), ys, fl * .80, clear=lambda y: B.ring_y(y, 72, .030, convex=1.) if y > .87 else None, paint='no_nubi', col='#3a4f7c', deep='#26345a', w=.018, hem=.034, trim='#c98243', seed=5, stitch='#a9bce6', line='#ffe0b0', wave=.018)
+    ring_chains(rig, 'coat', 'Hips', sk, 7, 4, legs=.55, span=.30, top=.14, stiffness=1., drag=.5, gravity=.6, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#8f3a24', size=(48, 48)))
     warm_legs(ch, '#4a4046', '#c98243', top=1.08, w=.016, stitch='#a8989c', seed=6)
     fur_boots(ch, '#4b342a', WOLF, .36, '#c98243')
     # leather apron with sparks burnt into it
-    panel(ch, 'apron', 'Hips', 1.145, .345, .655, [1.145, 1.09, 1.00, .89, .78, .69, .64], [0, .006, .020, .042, .064, .080, .088], .034, 9, 2, 4, 'is_apron', lin='#4a2c1c', legs=.3, col='#7a4a2c')
+    panel(ch, 'apron', 'Hips', 1.145, .345, .655, [1.145, 1.09, 1.00, .89, .78, .69, .64], [0, .006, .020, .042, .064, .080, .088], .034, 9, 2, 4, 'no_apron', lin='#4a2c1c', legs=.3)
     P = []
-    for y, w, o in ((1.300, .070, .020), (1.25, .090, .024), (1.20, .104, .026), (1.145, .112, .030)):
+    for y, w, o in ((1.300, .070, .029), (1.25, .090, .033), (1.20, .104, .035), (1.145, .112, .037)):
         r = B.ring_y(y, 96, o, convex=.8)
         s = np.linspace(.5 - w * 1.35, .5 + w * 1.35, 9)
         P.append(np.stack([np.interp(s, np.arange(96) / 96, r[:, k]) for k in range(3)], 1))
-    bib = loft(np.array(P), False, 'is_apron', col='#7a4a2c')
+    bib = loft(np.array(P), False, 'no_apron')
     fn = np.cross(bib.v[bib.f[:, 1]] - bib.v[bib.f[:, 0]], bib.v[bib.f[:, 2]] - bib.v[bib.f[:, 0]])
     if fn[:, 2].sum() > 0:
         bib.f = bib.f[:, ::-1]
@@ -449,7 +537,7 @@ def soebi(out):
     P = spline([(0, 1.395, .070), (-.062, 1.378, .046), (-.100, 1.345, .010), (-.092, 1.318, -.040), (-.064, 1.290, -.082), (-.034, 1.262, -.108)], 24)
     Q, N, _, _ = B.tree('torso').near(P)
     Q = Q + N * .022
-    ch.add(fur_ring(np.vstack([Q[::-1], Q[1:] * [-1, 1, 1]]), np.interp(np.linspace(0, 1, 60), [0, .12, .5, .88, 1], [.010, .024, .030, .024, .010]), 10, 60, closed=False, bump=.26, seed=4, **WOLF), 'torso')
+    ch.add(fur_trim(np.vstack([Q[::-1], Q[1:] * [-1, 1, 1]]), np.interp(np.linspace(0, 1, 78), [0, .12, .5, .88, 1], [.009, .021, .027, .021, .009]), np.vstack([N[::-1], N[1:] * [-1, 1, 1]]), 112, 12, .42, closed=False, seed=4, lean=.15, **WOLF), 'torso')
     # iron on the left shoulder, a tiger's head as its boss
     for i in range(3):
         x0, x1 = -.104 - i * .034, -.156 - i * .036
@@ -591,7 +679,7 @@ def mukeon(out):
     # the shaved head: brows, long ears, a breath of stubble
     ph = np.linspace(-180, 180, 48, endpoint=False)
     lo = np.interp(np.abs(ph), [0, 20, 40, 56, 68, 78, 88, 100, 120, 145, 180], [38, 38, 33, 22, 10, 4, 6, 4, -18, -34, -38])
-    R = np.array([H.at(ph, lerp(lo, 89, k), .0016) for k in (1., .8, .6, .42, .26, .12, .04, 0)])
+    R = np.array([H.at(ph, lerp(lo, 89, k), .0014 + .0032 * min(k * 8, 1)) for k in (1., .9, .8, .7, .6, .5, .42, .33, .26, .18, .12, .04, 0)])
     ch.add(orient_out(loft(R, True, 'no_stubble'), H.c[None]), bone='Head')
     ch.finish(out, iris_of('grey'), dict(root='#77727a', mid='#8f8a92', tip='#aaa6ae', shine='#e0dde4', dark=np.array([.66, .64, .70])), atlas=1024, density=620, hair_size=(256, 512))
 
@@ -638,7 +726,10 @@ def mani(out):
     quilted(ch, n0, col='#7c8650', hem=.034, trim='#4a5234', seed=4, w=.0145, stitch='#e6e6b8')
     warm_legs(ch, '#8a7a62', '#4a5234', w=.018, stitch='#efe2c6', seed=6)
     fur_boots(ch, '#5a3f2e', BADGER, .34, '#e9d3a8')
-    fur_vest(ch, 'no_hide', BADGER, 1.050, .046, .026, '#4a2c20', .150, .0125)
+    sk = skirt(B.ring_y(1.10, 60, .016, convex=1.), [1.10, 1.06, 1.00, .93, .86, .81], [0, .008, .020, .034, .046, .052], paint='no_nubi', col='#7c8650', deep='#565f36', w=.018, hem=.026, trim='#4a5234', stitch='#e6e6b8', seed=6, wave=.014)
+    ring_chains(rig, 'bell', 'Hips', sk, 6, 3, legs=.62, span=.25, top=.20, stiffness=1.2, drag=.5, gravity=.5, collide='legs')
+    ch.add(sk); ch.add(lining(sk, .003, 'plain', col='#3f462c', size=(48, 48)))
+    fur_vest(ch, 'no_hide', BADGER, 1.050, .046, .030, '#4a2c20', .150, .0125)
     belt = np.array([B.ring_y(y, 44, o, convex=1.) for y, o in ((1.140, .034), (1.136, .041), (1.118, .043), (1.100, .041), (1.096, .034))])
     ch.add(loft(belt, True, 'rope_belt', flip=True), 'torso')
     f = B.ring_y(1.118, 96, .046, convex=1.)
@@ -693,11 +784,10 @@ def mani(out):
     spikes(h, [(66, 20, 78, -18, .014, .013), (-66, 20, -78, -18, .014, .013), (170, -22, 172, -54, .022, .015), (-150, -22, -152, -50, .022, .014), (128, -10, 128, -40, .018, .013), (-122, -10, -122, -38, .018, .013), (150, -20, 149, -52, .020, .013)])
     lo = [(0, 50), (30, 48), (60, 40), (90, 32), (120, 28), (150, 26), (180, 25)]
     e = kerchief(ch, lo, tail=False, paint='no_hide', h=.030, spots=False, col='#7a4f34', deep='#4a2c20')
-    ch.add(fur_ring(np.vstack([e, e[:1]]) + [0, .004, 0], .0300, 11, 60, closed=True, bump=.26, seed=3, **BADGER), bone='Head')
+    ch.add(fur_trim(e + [0, .004, 0], .0265, lambda p: nz(p - H.c) + [0, .5, 0], 72, 11, .55, seed=3, **BADGER), bone='Head')
     for sg in (-1, 1):
         P = np.array([H.at(sg * q, t, .030)[0] for q, t in ((84, 24), (88, 2), (92, -22), (95, -40))])
-        fl = ribbon(spline(P, 10), nz(P.mean(0) - H.c) * [1, .2, 1], np.interp(np.linspace(0, 1, 10), [0, .3, .8, 1], [.060, .066, .052, .026]), .016, 'fur', cross=4, bulge=.008, share='flap', **BADGER)
-        ch.add(fl, bone='Head')
+        ch.add(fur_trim(P, np.array([.022, .030, .031, .026, .012]), nz(P.mean(0) - H.c) * [1, .1, 1] + [0, -.25, 0], 20, 10, .5, closed=False, seed=8 + sg, share='flap', **BADGER), bone='Head')
         ch.add(tube(spline([P[-1], P[-1] + [0, -.030, -.006], P[-1] + [-sg * .008, -.075, -.010]], 7), .0030, 5, paint='plain', col='#c8402f'), bone='Head')
     ch.add(sphere(H.at(0, 64, .050)[0], .0125, 12, 8, 'ember_gem'), bone='Head')
     whiskers(ch, .165, .0155, 17, 62, .046, .030, .0100)

@@ -1,0 +1,105 @@
+{
+"name": "soebi",
+"shine": "#c9937a",
+"springs": [
+{
+"name": "coat0",
+"root": "coat0_0",
+"end": "coat0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat1",
+"root": "coat1_0",
+"end": "coat1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat2",
+"root": "coat2_0",
+"end": "coat2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat3",
+"root": "coat3_0",
+"end": "coat3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat4",
+"root": "coat4_0",
+"end": "coat4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat5",
+"root": "coat5_0",
+"end": "coat5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "coat6",
+"root": "coat6_0",
+"end": "coat6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "apron0",
+"root": "apron0_0",
+"end": "apron0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "apron1",
+"root": "apron1_0",
+"end": "apron1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "knot0",
+"root": "knot0_0",
+"end": "knot0_2",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.6
+},
+{
+"name": "knot1",
+"root": "knot1_0",
+"end": "knot1_2",
+"stiffness": 0.6,
+"drag": 0.4,
+"gravity": 0.6
+}
+]
+}

@@ -46,7 +46,7 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 			if s.by is Hero: Gear.mainhand(s.by.model).visible = false
 		"magma": s.add_child(lump(1.15)); s._glow(Color("ff8a3a"), 1.3); s._tail(Color("ff8a3a"), 3.2, 5.0)
 		"ice":
-			var m := MeshInstance3D.new(); m.mesh = icicle(); m.material_override = Fx.mat(4, Color("9fd8ff"), 0.5, 1.6, 4); m.rotation.x = -PI / 2; m.scale = Vector3.ONE * o.get("size", 1.0); m.extra_cull_margin = 1.0; s.add_child(m); s._glow(c, 0.34); s._tail(c, 1.3, 0.9)
+			var m := MeshInstance3D.new(); m.mesh = icicle(); m.material_override = ice_mat(); m.rotation.x = -PI / 2; m.scale = Vector3.ONE * o.get("size", 1.0); m.extra_cull_margin = 1.0; s.add_child(m); s._glow(c, 0.34); s._tail(c, 1.3, 0.9)
 		"snow":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.19; sp.height = 0.37; sp.radial_segments = 9; sp.rings = 5; m.mesh = sp; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", plain(Color(0.94, 0.97, 1.0, 0.0))); m.material_override = mt; m.scale = Vector3.ONE * o.get("size", 1.0); s.add_child(m); s._tail(Color("eaf4ff"), 0.8, 1.2)
 		"rock":
@@ -61,9 +61,26 @@ static func plain(c: Color) -> Texture2D:
 static var _plain := {}
 
 static func icicle() -> Mesh:
-	if _spike == null: _spike = CylinderMesh.new(); _spike.top_radius = 0.0; _spike.bottom_radius = 0.075; _spike.height = 0.78; _spike.radial_segments = 5; _spike.rings = 1
-	return _spike
-static var _spike: CylinderMesh
+	## a six-sided crystal, tip down the +Y axis, 0.78 long, 0.15 thick, with younger ones grown to its head
+	if _spike: return _spike
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var no := 0
+	for q: Array in [[Vector3.ZERO, Basis.IDENTITY, 1.0], [Vector3(0.050, -0.06, 0.03), Basis(Vector3.BACK, -0.13), 0.66], [Vector3(-0.045, -0.12, 0.035), Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, 0.1), 0.54], [Vector3(0.0, -0.16, -0.055), Basis(Vector3.RIGHT, -0.20), 0.46]]:
+		var rings := [[0.39, 0.0], [0.16, 0.046], [-0.20, 0.075], [-0.33, 0.060], [-0.39, 0.022]]; var xf := Transform3D((q[1] as Basis).scaled(Vector3.ONE * float(q[2])), q[0]); if no == 0: xf = Transform3D.IDENTITY
+		for i in 6:
+			no += 1; var a0 := i * TAU / 6.0 + 0.2; var a1 := a0 + TAU / 6.0
+			for k in rings.size() - 1:
+				var A: Array = rings[k]; var B: Array = rings[k + 1]; var p := [Vector3(cos(a0) * A[1], A[0], sin(a0) * A[1]), Vector3(cos(a1) * A[1], A[0], sin(a1) * A[1]), Vector3(cos(a1) * B[1], B[0], sin(a1) * B[1]), Vector3(cos(a0) * B[1], B[0], sin(a0) * B[1])]
+				var n := ((p[2] - p[0]) as Vector3).cross(p[3] - p[1]).normalized(); if n.dot((p[2] as Vector3) * Vector3(1, 0, 1)) < 0.0: n = -n
+				var uv := [Vector2(0.0, 0.5 - A[0] / 0.78), Vector2(1.0, 0.5 - A[0] / 0.78), Vector2(1.0, 0.5 - B[0] / 0.78), Vector2(0.0, 0.5 - B[0] / 0.78)]
+				for t: int in ([0, 2, 3] if k == 0 else [0, 1, 2, 0, 2, 3]): st.set_normal((xf.basis * n).normalized()); st.set_uv(uv[t]); st.set_uv2(Vector2(no + k * 0.31, 0)); st.add_vertex(xf * (p[t] as Vector3))
+			var e: Array = rings[-1]; st.set_normal((xf.basis * Vector3.DOWN).normalized())
+			for v: Vector3 in [Vector3(0, e[0], 0), Vector3(cos(a0) * e[1], e[0], sin(a0) * e[1]), Vector3(cos(a1) * e[1], e[0], sin(a1) * e[1])]: st.set_uv(Vector2(0.5, 1.0)); st.set_uv2(Vector2(no, 0)); st.add_vertex(xf * v)
+	_spike = st.commit(); return _spike
+static func ice_mat() -> ShaderMaterial:
+	if _ice == null: _ice = ShaderMaterial.new(); _ice.shader = load("res://shaders/icicle.gdshader"); _ice.set_shader_parameter("noise", Fx._tex.noise)
+	return _ice
+static var _ice: ShaderMaterial
+static var _spike: ArrayMesh
 
 static func lump(k: float) -> MeshInstance3D:
 	## a sleeping 불돌, as the grandfather throws them
