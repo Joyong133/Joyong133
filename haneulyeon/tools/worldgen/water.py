@@ -56,6 +56,28 @@ def off_rim(e, d, drop=150., out=9.):
     return ribbon(C, lerp(e[3] + 1.0, e[3] + 5, s), y, col=np.stack([np.clip((1 - s) * 2.2, 0, 1), s, s * 0, s * 0 + 1], 1), across=7)
 
 
+def brink(E, D, level, drop=150., out=9., w=17.):
+    """a long curtain over the edge: points E (x, z) along the edge, D = outward directions"""
+    E, D = np.asarray(E, float), nz(np.asarray(D, float))
+    n, m = len(E), 22
+    s = np.r_[0, 0, 0, np.linspace(0, 1, m - 2)[1:]]                     # level with the water up to the edge, then a throw
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]
+    o = np.r_[-3.2, -1., .5, .9 + out * s[3:]]
+    P = np.zeros((m, n, 3))
+    P[..., [0, 2]] = E[None] + D[None] * o[:, None, None]
+    y = level + .03 - np.r_[0, 0, .05, drop * s[3:] ** 1.8]
+    P[..., 1] = y[:, None]
+    down = np.r_[0, np.cumsum(np.hypot(np.diff(o), np.diff(y)))]
+    e = np.clip(np.minimum(L, L[-1] - L) / 5., 0, 1)
+    c = np.stack([np.broadcast_to((np.clip((1 - s) * 2.2, 0, 1) * np.r_[0, np.ones(m - 1)])[:, None], (m, n)), np.broadcast_to(s[:, None], (m, n)), np.broadcast_to(e[None], (m, n)), np.ones((m, n))], -1)
+    f = grid_faces(m, n)
+    v = P.reshape(-1, 3)
+    nn = np.zeros((m, n, 3))
+    nn[..., [0, 2]] = D[None]
+    nn[..., 1] = (1 - s[:, None]) * .8
+    return dict(v=v, n=nz(nn.reshape(-1, 3)), uv=np.stack([np.broadcast_to(L / w, (m, n)), np.broadcast_to(down[:, None], (m, n))], -1).reshape(-1, 2), uv2=np.zeros((m * n, 2)), c=c.reshape(-1, 4), f=f)
+
+
 def cliff(W, start, stop, level, drift=(0., 0.), w0=2.2, w1=4.2):
     """a fall that finds its own way down the slope from start until stop(q) is true"""
     gz, gx = np.gradient(gaussian_filter(W.h, 5), SIZE / N)

@@ -7,7 +7,9 @@ from mesh import nz, lerp, smooth, spline, loft, tube, lathe, extrude_poly, sphe
 
 WHITE, PLANK, PILLAR, PLASTER, TILE, THATCH, STONES, GRANITE, ROCK, DOOR, CLOTH, BARK, MOSS, DANCHEONG, BRICK, WEAVE = range(16)
 LEAF, FAN, STAR, NEEDLE = 18, 19, 20, 21
-SCALE = {WHITE: 1, PLANK: 1.0, PILLAR: 1.2, PLASTER: 2.5, TILE: 1.2, THATCH: 1.6, STONES: 1.5, GRANITE: 1.2, ROCK: 4.0, DOOR: 1, CLOTH: 1, BARK: 1.0, MOSS: 3., DANCHEONG: .5, BRICK: 1.1, WEAVE: .7, LEAF: 1.9, FAN: 2.1, STAR: 2.0, NEEDLE: 1.5}
+BASALT, SAND, SNOW, ICE, BIRCH, GOLD, LOTUS, LAVA_, CINDER, NIGHT = range(22, 32)
+SCALE = {WHITE: 1, PLANK: 1.0, PILLAR: 1.2, PLASTER: 2.5, TILE: 1.2, THATCH: 1.6, STONES: 1.5, GRANITE: 1.2, ROCK: 4.0, DOOR: 1, CLOTH: 1, BARK: 1.0, MOSS: 3., DANCHEONG: .5, BRICK: 1.1, WEAVE: .7, LEAF: 1.9, FAN: 2.1, STAR: 2.0, NEEDLE: 1.5,
+         BASALT: 2.2, SAND: 3., SNOW: 3., ICE: 3., BIRCH: 1.6, GOLD: 1.0, LOTUS: 1.6, LAVA_: 3.2, CINDER: 1.6, NIGHT: 3.}
 
 
 def hexc(s):
@@ -64,7 +66,7 @@ class Kit:
         else:
             cu = np.asarray(uv, float)[f.ravel()]
         t = hexc(tint)
-        if layer in (PLANK, PILLAR, BARK, BRICK, THATCH, WEAVE, STONES, TILE):      # these textures already carry their colour
+        if layer in (PLANK, PILLAR, BARK, BRICK, THATCH, WEAVE, STONES, TILE, BASALT, ICE, BIRCH, GOLD, LOTUS, LAVA_, NIGHT) and t.max() <= 1:      # these textures already carry their colour
             t = 1 - (1 - t) * .55
         if t.ndim == 1:
             t = np.broadcast_to(t, (len(v), 3))

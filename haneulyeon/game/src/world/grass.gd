@@ -20,7 +20,7 @@ func build(world: World, th: Texture2D, tmask: Texture2D, tcol: Texture2D) -> vo
 	#      kind size inner reach per-m2 mesh
 	for q in [[0, 10.0, 0.0, 14.0, 7.0, _tuft(5, 2, 0.36, 0.0165, 0.22)], [0, 20.0, 12.5, 38.0, 2.1, _tuft(5, 1, 0.38, 0.034, 0.34)], [0, 40.0, 34.0, 84.0, 0.46, _tuft(6, 1, 0.42, 0.090, 0.70)],
 			[1, 10.0, 0.0, 13.0, 0.75, _plume(4, 10)], [1, 20.0, 12.0, 38.0, 0.62, _plume_low(5, 0.034)], [1, 40.0, 35.0, 92.0, 0.19, _plume_low(6, 0.062)],
-			[2, 10.0, 0.0, 12.0, 0.55, _flower()], [2, 20.0, 11.0, 38.0, 0.50, _flower_low()]]:
+			[2, 10.0, 0.0, 12.0, 0.55 * G.land.bloom, _flower()], [2, 20.0, 11.0, 38.0, 0.50 * G.land.bloom, _flower_low()]]:
 		var r := Ring.new(); r.kind = q[0]; r.size = q[1]; r.inner = q[2]; r.reach = q[3]
 		r.mat = ShaderMaterial.new(); r.mat.shader = load("res://shaders/grass.gdshader")
 		for k in {t_h = th, t_mask = tmask, t_col = tcol, kind = float(q[0]), reach = r.reach, inner = r.inner}: r.mat.set_shader_parameter(k, {t_h = th, t_mask = tmask, t_col = tcol, kind = float(q[0]), reach = r.reach, inner = r.inner}[k])
@@ -111,9 +111,8 @@ func _plume_low(n: int, wd: float) -> ArrayMesh:        # from a few steps away:
 
 func _flower_low() -> ArrayMesh:
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var f := PackedInt32Array()
-	var pal := ["ffffff", "ffc23a", "c9a2ff", "ff93b4"]
 	for i in 4:
-		var a := i * 1.7; var o := Vector3(cos(a), 0, sin(a)) * (0.10 + 0.09 * i); var h := 0.26 + 0.07 * (i % 3); var col := Color(String([pal[0], pal[1], pal[2], pal[3]][i]))
+		var a := i * 1.7; var o := Vector3(cos(a), 0, sin(a)) * (0.10 + 0.09 * i); var h: float = (0.26 + 0.07 * (i % 3)) * G.land.stalk; var col := Color(String(G.land.flowers[i][0]))
 		var top := o + Vector3(cos(a) * 0.05, h, sin(a) * 0.05); var b := v.size()
 		for q in [Vector3(-0.060, 0.028, 0), Vector3(0, -0.010, 0.060), Vector3(0.060, 0.028, 0), Vector3(0, 0.040, -0.060)]: v.append(top + q.rotated(Vector3.UP, a)); u.append(Vector2(0, 0.6)); c.append(col)
 		f.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
@@ -143,9 +142,8 @@ func _plume(n: int, strands: int) -> ArrayMesh:         # silver grass: bent ste
 func _flower() -> ArrayMesh:
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var f := PackedInt32Array()
 	var g := RandomNumberGenerator.new(); g.seed = 5
-	var pal := [["ffffff", "ffd34a"], ["ffc23a", "d9762a"], ["c9a2ff", "fff0a0"], ["ff93b4", "fff0b0"]]
 	for i in 4:
-		var a := i * 1.7; var o := Vector3(cos(a), 0, sin(a)) * (0.10 + 0.09 * i); var h := 0.26 + 0.07 * (i % 3); var p: Array = pal[(i / 2 + 0) % 4 if i < 2 else 2 + i % 2]
+		var a := i * 1.7; var o := Vector3(cos(a), 0, sin(a)) * (0.10 + 0.09 * i); var h: float = (0.26 + 0.07 * (i % 3)) * G.land.stalk; var p: Array = G.land.flowers[i]
 		var top := o + Vector3(cos(a) * 0.05, h, sin(a) * 0.05); var b := v.size()
 		for q in [o - Vector3(0.008, 0, 0), o + Vector3(0.008, 0, 0), top]: v.append(q); u.append(Vector2(0, q.y * 1.6)); c.append(Color(0.45, 0.62, 0.30, 0.55))
 		f.append_array([b, b + 1, b + 2]); b = v.size()

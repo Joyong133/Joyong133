@@ -212,7 +212,7 @@ def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plat
     return K, top
 
 
-def rim(height, rim_radius):
+def rim(height, rim_radius, layer=ROCK, lo='#7d7f96', hi='#efe3cf', turf='#cfc39a'):
     """rock wall and hanging underside of the main island"""
     n = 300
     th = np.linspace(0, 2 * np.pi, n + 1)[:-1]
@@ -230,13 +230,13 @@ def rim(height, rim_radius):
         P.append(np.stack([c * q, yy, s * q], 1))
     m = up(loft(np.array(P[:3]), True))
     K = Kit()
-    K.add(m, MOSS, '#cfc39a', 40, scale=5)
+    K.add(m, MOSS, turf, 40, scale=5)
     m = loft(np.array(P[2:]), True)
     d = (np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 2]] - m.v[m.f[:, 0]]) * (m.v[m.f].mean(1) - [0, -60, 0])).sum()
     if d < 0:
         m.f = m.f[:, ::-1]
     y = m.v[:, 1]
-    K.add(m, ROCK, lerp(hexc('#7d7f96'), hexc('#efe3cf'), np.clip((y[:, None] + 70) / 80, 0, 1)), 44, uv='st', scale=(150, 34))
+    K.add(m, layer, lerp(hexc(lo) if isinstance(lo, str) else lo, hexc(hi) if isinstance(hi, str) else hi, np.clip((y[:, None] + 70) / 80, 0, 1)), 44, uv='st', scale=(150, 34))
     return K
 
 

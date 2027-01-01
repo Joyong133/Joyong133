@@ -90,7 +90,7 @@ def finish(s, vis=None, ao=None):
     return out
 
 
-TURN = {100, 101, 102, 103, 104, 107, 109, 111}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
+TURN = {100, 101, 102, 103, 104, 107, 108, 109, 111}          # leaf cards that turn towards the viewer (layers as in flora.CARD): the vertex holds the middle, the shader opens the quad
 
 
 def finish_cards(s, vis, ao):

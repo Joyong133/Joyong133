@@ -9,6 +9,7 @@ uniform sampler2D t_nrm : filter_linear_mipmap;
 uniform sampler2D t_light : filter_linear_mipmap;
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 layers = vec3(16.0, 17.0, 8.0);      // growth, earth, rock
+uniform vec2 beach = vec2(17.0, -1000.0);          // the bare ground below this height (y) shows another layer (x): sand at the sea
 uniform float glint = 0.0;                        // snow and sand sparkle
 varying vec3 wp;
 varying vec3 soil;
@@ -37,8 +38,9 @@ void fragment() {
 	float w = mix(0.30, 0.07, near);
 	float bare = smoothstep(0.5 - w, 0.5 + w, li.b + (0.5 - g) * 0.85 * near);
 	if (bare > 0.004) {
-		float s = texture(tex, vec3(wp.xz * 0.27, layers.y)).r;
-		vec3 e = soil * mix(1.0, s * 1.7 + 0.15, near) * (0.90 + broad * 0.20);
+		bool sand = wp.y + g < beach.y;
+		float s = texture(tex, vec3(wp.xz * 0.27, sand ? beach.x : layers.y)).r;
+		vec3 e = soil * mix(1.0, sand ? s * 0.8 + 0.60 : s * 1.7 + 0.15, near) * (0.90 + broad * 0.20);
 		e *= 1.0 - 0.22 * near * smoothstep(0.98, 0.55, bare);              // the turf stands a little higher than the way
 		a = mix(a, e, bare);
 	}

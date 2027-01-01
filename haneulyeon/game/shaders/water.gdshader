@@ -18,7 +18,7 @@ void vertex() {
 }
 
 void fragment() {
-	float h = texture(t_h, wp.xz / 640.0 + 0.5).r;
+	float h = texture(t_h, (wp.xz / 640.0 + 0.5) * (512.0 / 513.0) + 0.5 / 513.0).r;
 	float d = max(wp.y - h, 0.0);
 	float t = g_time;
 	vec2 f = fl * t;

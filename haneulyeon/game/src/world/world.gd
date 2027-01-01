@@ -46,8 +46,11 @@ func build() -> void:
 	mat_world = _mat("world", {tex = tex})
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(L.path("far.json"))); var hues := PackedVector3Array()
 	for q: Array in far.pal: hues.append(Vector3(q[0], q[1], q[2]))
-	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues})
-	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
+	var hues2 := PackedVector3Array()
+	for q: Array in far.get("pal2", []): hues2.append(Vector3(q[0], q[1], q[2]))
+	while hues2.size() < 32: hues2.append(Vector3(0.30, 0.22, 0.18))
+	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues, pal2 = hues2})
+	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
 	mat_water = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png")})
 	mat_fall = _mat("fall", {noise = noise})
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"
@@ -60,6 +63,7 @@ func build() -> void:
 		var nm := String(m.name)
 		if nm.begins_with("f_"): m.material_override = mat_far
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
+		elif nm == "w_lava" or nm == "d_magma": m.material_override = _mat("lava", {tex = tex, noise = noise, shore = 1.0 if nm == "w_lava" else 0.0})
 		elif nm.begins_with("w_"): m.material_override = mat_water
 		else: m.material_override = mat_world
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m

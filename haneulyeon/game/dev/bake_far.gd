@@ -1,14 +1,14 @@
 extends Node3D
-# dev only: takes the pictures for the trees on the horizon.  -- <work dir> <plants scene>   far.json lists [name, half width, lower edge]; writes far_a.png (colour) and far_b.png (light, bark), 16 pictures per row
+# dev only: takes the pictures for the trees on the horizon.  -- <work dir> <plants scene>   far.json lists [name, half width, lower edge]; writes far_a.png (colour) and far_b.png (light, bark, flowers and fruit), 16 pictures per row
 const R := 384
 func _ready():
 	RenderingServer.render_loop_enabled = false
 	var a := OS.get_cmdline_user_args(); var dir := a[0]; var list: Array = JSON.parse_string(FileAccess.get_file_as_string(dir + "/far.json"))
 	var src: String = FileAccess.get_file_as_string("res://shaders/leaves.gdshader"); var end := src.find("	ALBEDO = toon_fog(")
 	var tail := "	ALPHA = step(0.5, cut); ALPHA_SCISSOR_THRESHOLD = 0.5;\n}\n"; src = src.replace(", alpha_to_coverage", ""); end = src.find("	ALBEDO = toon_fog(")
-	var bark := "float bark = solid && (layer == 66.0 || layer == 75.0) ? 1.0 : 0.0;\n"
+	var bark := "float bark = solid && (layer == 66.0 || layer == 75.0 || layer == 90.0) ? 1.0 : 0.0; float fruit = solid && layer == 64.0 ? 1.0 : 0.0;\n"
 	var mats: Array[ShaderMaterial] = []
-	for s: String in [src.left(end) + "	ALBEDO = a;\n" + tail, src.left(end) + bark + "	ALBEDO = vec3(lit, bark, 0.0);\n" + tail]:
+	for s: String in [src.left(end) + "	ALBEDO = a;\n" + tail, src.left(end) + bark + "	ALBEDO = vec3(lit, bark, fruit);\n" + tail]:
 		var sh := Shader.new(); sh.code = s; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("cards", load("res://assets/world/leaf_cards.png")); m.set_shader_parameter("tex", load("res://assets/world/world_tex.png")); mats.append(m)
 	var pl: Node3D = load(a[1]).instantiate(); var mesh := {}
 	for m: MeshInstance3D in pl.get_children(): mesh[String(m.name)] = m.mesh

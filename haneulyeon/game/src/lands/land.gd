@@ -28,6 +28,11 @@ var picks := []                  # things to gather: [places, model, label]
 var folk := []                   # villagers who are there from the start
 var races := []
 var layers := [16.0, 17.0, 8.0]  # detail of the ground: growth, bare soil, rock
+var beach := Vector2(17, -1000)  # detail of the bare ground below a height: layer, height
+var flowers := [["ffffff", "ffd34a"], ["ffc23a", "d9762a"], ["c9a2ff", "fff0a0"], ["ff93b4", "fff0b0"]]       # four small flowers in the grass: petals, heart
+var bloom := 1.0                 # how many of them
+var stalk := 1.0                 # how high they stand
+var glint := 0.0                 # snow and sand that sparkle
 var turns := {}                  # moving scenery: name -> [axis, radians per second]
 var solid_water := true
 
