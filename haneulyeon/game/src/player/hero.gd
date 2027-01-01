@@ -182,6 +182,7 @@ func tick(dt: float) -> void:
 		MANTLE: _mantle(dt)
 		BUSY:
 			if _deep.size(): _plumb(dt)
+			elif carried: velocity = Vector3.ZERO
 			else: velocity = Vector3(0, -2.0 if is_on_floor() else velocity.y - GRAV * dt, 0); move_and_slide()
 	if G.rig.first and state in [GROUND, AIR, GLIDE, SWIM]: face = lerp_angle(face, G.rig.view_yaw(), 1.0 - exp(-16.0 * dt))        # seen from inside, the body faces where we look
 	if global_position.y < -40.0: _fell()
@@ -289,7 +290,7 @@ func _airborne(dt: float) -> void:
 	_air += dt
 	var w := _wish()
 	velocity.y = maxf(velocity.y - GRAV * dt, -26.0)
-	var k := 2.6 * dt; velocity.x = lerpf(velocity.x, w.x * RUN, k if w.length() > 0.1 else k * 0.3); velocity.z = lerpf(velocity.z, w.z * RUN, k if w.length() > 0.1 else k * 0.3)
+	_fling -= dt; var k := 2.6 * dt if _fling <= 0.0 else 0.0; velocity.x = lerpf(velocity.x, w.x * RUN, k if w.length() > 0.1 else k * 0.3); velocity.z = lerpf(velocity.z, w.z * RUN, k if w.length() > 0.1 else k * 0.3)
 	if _mv.get("plunge", false):
 		velocity = Vector3(0, -24.0, 0)
 	else: _turn(w, 5.0, dt)
@@ -458,6 +459,7 @@ func _swim(dt: float) -> void:
 	if stam <= 0.0:
 		damage(max_hp() * 0.12, null, "fall"); stam = 40.0; teleport(safe_pos, face); Fx.splash(global_position, 1.0)
 
+var carried := false                # somebody else moves him: the raft
 var _deep := {}                     # a dive that is under way: the place, how far down
 func plumb(d: Dive) -> void:
 	## head first to the bed of the sea and up again; the camera waits above
@@ -476,10 +478,12 @@ func _plumb(_dt: float) -> void:
 		if is_instance_valid(d): d.lift(self)
 var _pitch := 0.0
 
-func toss(v: Vector3) -> void:
-	## thrown by fire or steam
-	_state(AIR); _mv = {}; _air = 0.0; _top = global_position.y; velocity = v; model.play("fall", 0.12); kite.visible = false
-	if v.length() > 1.0 and Vector2(v.x, v.z).length() > 0.5: face = atan2(-v.x, -v.z)
+var _fling := 0.0                # thrown: the stick does not steer yet
+func toss(to: Vector3, up := 8.6) -> void:
+	## thrown by fire or steam, in a bow to the place given
+	var d := to - global_position; var vy := maxf(up, sqrt(2.0 * GRAV * maxf(d.y + 1.4, 0.1))); var t := (vy + sqrt(maxf(vy * vy - 2.0 * GRAV * d.y, 0.0))) / GRAV; d.y = 0.0
+	_mv = {}; _deep = {}; _state(AIR); _air = 0.0; _top = global_position.y; velocity = (d / maxf(t, 0.3)).limit_length(15.0) + Vector3(0, vy, 0); _fling = t * 0.9; model.play("fall", 0.12); kite.visible = false
+	if d.length() > 0.5: face = atan2(-d.x, -d.z)
 
 func rescue() -> void:
 	## back to the last firm ground

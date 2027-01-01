@@ -8,13 +8,19 @@ var lamps: Array[Lamp] = []
 var npcs: Array[Npc] = []
 var races: Array[Race] = []
 var winds: Array[Wind] = []
-var gate: Wind                  # the column that leads to the sky altar
+var gate: Wind                  # the column that leads to the last place of the land
+var lava: Lava
+var dives: Array[Dive] = []
+var raft: Raft
+var life: Wildlife
+var plume: Plume
 
 func build() -> void:
 	var w := G.world; var m := w.marks; var L := G.land
 	for k: String in m.sotdae: var s := Sotdae.new(); add_child(s); var p: Array = m.sotdae[k]; s.setup(k, Vector3(p[0], p[1], p[2])); sotdae[k] = s
 	for i in m.wind.size():
 		var p: Array = m.wind[i]; var q := Wind.new(); add_child(q); q.setup(Vector3(p[0], p[1], p[2]), L.lift[i][0], L.lift[i][1], L.lift[i][2]); winds.append(q)
+		if L.steam: q.steam()
 	if L.gate >= 0: gate = winds[L.gate]; gate.show_on(G.st.lit.size() >= L.shrines.size())
 	for i in m.camp.size(): var p: Array = m.camp[i]; var c := Camp.new(); add_child(c); c.setup(i, Vector3(p[0], p[1], p[2]), L.camps[i][0], L.camps[i][1]); camps.append(c)
 	for i in L.wild.size(): var q: Array = L.wild[i]; var c := Camp.new(); add_child(c); c.wild = true; c.setup(20 + i, Vector3(q[0], Props.top(q[0], q[1], w.height(q[0], q[1]) + 8.0), q[1]), q[2], q[3]); camps.append(c)
@@ -24,8 +30,14 @@ func build() -> void:
 		if near.has(i): c.camp = camps[near[i]]; camps[near[i]].chest = c
 	_seeds(); _food()
 	for q in L.races: var r := Race.new(); add_child(r); r.setup(q); races.append(r)
+	if m.has("lava"): lava = Lava.new(); add_child(lava); lava.build(m.lava)
+	for i in m.get("dive", []).size(): var p: Array = m.dive[i]; var q := Dive.new(); add_child(q); q.setup(i, Vector3(p[0], p[1], p[2])); dives.append(q)
+	if m.spot.has("raft") and G.world.moving.has("raft"): raft = Raft.new(); add_child(raft); raft.setup(m.spot.raft, L.ferry)
+	if L.gulls.size() or L.dolphins: life = Wildlife.new(); add_child(life); life.build(L.gulls, L.dolphins)
+	if L.plume.size(): plume = Plume.new(); add_child(plume); plume.setup(L.plume[0], L.plume[1], L.plume[2])
 	var n: Dictionary = m.npc
 	for k: String in L.folk: person(k, Vector3(n[k][0], n[k][1], n[k][2]), deg_to_rad(n[k][3] + 180.0))
+	L.dress(self)
 
 func person(k: String, p: Vector3, y: float, gear := true) -> Npc:
 	if Npc.by.has(k): var o: Npc = Npc.by[k]; o.go(p, y); return o
@@ -61,6 +73,11 @@ func tick(dt: float) -> void:
 	for l in lamps: l.tick(dt)
 	for r in races: r.tick(dt)
 	for p in picks: p.tick(dt)
+	for w in winds: w.tick(dt)
+	if lava: lava.tick(dt)
+	for p in dives: p.tick(dt)
+	if raft: raft.tick(dt)
+	if life: life.tick(dt)
 	var e := G.hero.global_position
 	for p in picks: p.visible = p.global_position.distance_squared_to(e) < 2100.0
 	for c in chests: c.visible = c.global_position.distance_squared_to(e) < 3900.0

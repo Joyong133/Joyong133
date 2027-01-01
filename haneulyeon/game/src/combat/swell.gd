@@ -47,6 +47,7 @@ static func _spray() -> ArrayMesh:
 func _ground(k: float) -> void:
 	var y := G.world.height(global_position.x, global_position.z); var w := G.world.water(global_position.x, global_position.z)
 	if w > y: y = w
+	if Lava.on: y = maxf(y, Lava.on.level(global_position.x, global_position.z))
 	if y > -900.0: global_position.y = lerpf(global_position.y, y - 0.05, k)
 
 func tick(dt: float) -> void:

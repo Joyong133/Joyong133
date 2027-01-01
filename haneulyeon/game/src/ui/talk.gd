@@ -161,7 +161,7 @@ func line(who: String, t: String, mood := "", clip := "") -> void:
 		if m != _mover: _rest()
 		var g := clip
 		if g == "" and m.cur in CALM and t.length() > 9: g = _gesture(t, mood)
-		if g != "": _mover = m; _move = g; m.play(g, 0.3, 1.0, -1.0, clip != "" or m.cur != g); var a := m.ap.get_animation(g); _hold = maxf(sec + 0.9, 2.0) if a.loop_mode else a.length - 0.35
+		if g != "": _mover = m; _move = g; m.play(g, 0.3, 1.0, -1.0, clip != "" or m.cur != g); _hold = maxf(sec + 0.9, 2.0) if m.looped(g) else m.length(g) - 0.35
 		elif m.cur not in CALM and m.cur != "sit_talk": m.play("idle", 0.3)
 	_look(who); G.ctl.clear(); await _go
 
@@ -209,7 +209,7 @@ func _look(who: String) -> void:
 			for k: String in cast:
 				if k != who: t = cast[k]; break
 		m.look.on = t != null and t != m
-		if t: m.look.target = (t.global_position + Vector3(0, 1.42 * t.scale.x, 0)).lerp(G.rig.head(), 0.30)      # faces stay half open to the viewer
+		if t: m.look.target = (t.global_position + Vector3(0, t.eyes * t.scale.x, 0)).lerp(G.rig.head(), 0.30)      # faces stay half open to the viewer
 
 func tick(dt: float) -> void:
 	## runs on real time while the game is paused

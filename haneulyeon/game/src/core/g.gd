@@ -39,7 +39,7 @@ func _ready() -> void:
 func reset() -> void:
 	st = {flags = {}, quest = {main = 0, side = {}, track = "main"}, chests = [], seeds = [], lit = [], party = ["hani"], lvl = 1, exp = 0, coin = 0, food = 3, pos = [], hour = 8.5, time = 0.0, foes_down = 0, races = {}, land = "l1", lands = {}, joined = {}, front = {}, pearls = []}
 
-const LOCAL := {chests = [], seeds = [], lit = [], pos = [], quest = {main = 0, side = {}, track = "main"}}       # what every land keeps for itself
+const LOCAL := {chests = [], seeds = [], lit = [], pearls = [], pos = [], quest = {main = 0, side = {}, track = "main"}}       # what every land keeps for itself
 
 func enter(k: String) -> void:
 	## the state of the land the hero leaves is put aside, that of the other one taken out

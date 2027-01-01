@@ -793,6 +793,36 @@ def _(s): return wet(add(bell(81, 1, .5, "music"), bell(88, 1, .5, "music"), .09
 def _(s): return wet(add(buk(.7, 110), kkwaenggwari(.7), 0, .8), 1.0, .2)
 
 
+@fx("gull", 3, -25)
+def _(s):
+    r = np.random.default_rng(s + 70)
+    def cry(f0, L, k):
+        n = int(L * SR); u = np.linspace(0, 1, n); f = f0 * (1 + .42 * np.sin(np.pi * np.minimum(u * 1.5, 1)) ** 1.3 - .16 * u); ph = TAU * np.cumsum(f * (1 + .012 * np.sin(TAU * 38 * secs(n)))) / SR
+        x = sum(np.sin(ph * h + h) * g for h, g in ((1, .55), (2, 1.), (3, .75), (4, .35), (5, .22), (6, .12))); return fade(x * (1 - .30 * np.sin(TAU * 62 * secs(n)) ** 2) * np.sin(np.pi * u ** .6) ** .7 * k, .006, .03)
+    f = r.uniform(620, 760); x = Z(.2); t = 0.0
+    x = add(x, cry(f, .46, 1.), 0); t = .56
+    for i in range(int(r.integers(2, 5))): x = add(x, cry(f * r.uniform(.96, 1.08), r.uniform(.17, .25), .8 - .12 * i), t); t += r.uniform(.24, .30)
+    return wet(x, 1.8, .45)
+
+
+@fx("oar", 2, -24)
+def _(s):
+    x = add(Z(.1), bubbles(.9, 60, 260, 900, s + 90, [(0, 0), (.15, 1), (.9, .1)]), .10, .9); x = add(x, gust(.8, [(0, 300), (.3, 900), (.8, 350)], .9, s + 5), .05, .9)
+    n = int(.5 * SR); u = np.linspace(0, 1, n); f = 92 + 60 * u + 6 * np.sin(TAU * 5 * u); saw = 2 * ((np.cumsum(f) / SR) % 1) - 1          # the strap of the oar creaks
+    return add(x, fade(bp(saw, 350, 1500, 1) * np.sin(np.pi * u) ** 2, .01, .05), .0, .28)
+
+
+@fx("grind", 2, -19)
+def _(s):
+    """heavy stone turning on stone"""
+    n = int(1.15 * SR); w = noise(n, s + 20); e = ev(n, [(0, 0), (.08, 1), (.85, .9), (1.0, .2), (1.15, 0)]); k = .55 + .45 * np.sign(np.sin(TAU * (17 + 3 * s) * secs(n) + 2 * slow_(n, 9, s))) * .6
+    x = (lp(w, 240, 2) * 5.5 + .9 * bp(w, 300, 1100, 1) + .16 * hp(w, 2500, 1)) * k * e + 1.2 * grains(1.15, 90, 300, 2600, s + 3, .006)[:n] * e
+    return wet(add(x, thump(105, 46, .5, .05), .98, 1.1), 1.1, .22)
+
+
+def slow_(n, f, s): return np.interp(np.arange(n), np.linspace(0, n, max(int(n / SR * f) + 3, 4)), np.random.default_rng(s).uniform(0, 1, max(int(n / SR * f) + 3, 4)))
+
+
 # ------------------------------------------------------------------ ambience (stereo loops)
 def loop(x, k=2.0):
     """fold the end over the beginning so that the seam cannot be heard"""
@@ -872,6 +902,31 @@ def _():
     x = two(one)
     for k in range(9): a = r.uniform(.5, 21); g = wood(r.uniform(60, 74), .9); i = int(a * SR); p = r.uniform(.1, .9); x[i:i + len(g)] += g[:, None] * r.uniform(.3, 1.0) * np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)]) * 1.4
     return loop(.8 * x + .3 * room(x, 1.6, 5000)[:n])
+
+
+@amb("surf", -27)
+def _():
+    """long slow waves that run up the sand and sink into it"""
+    T = 30; n = int(T * SR); r = np.random.default_rng(21); t = secs(n); x = np.zeros((n, 2)); at_ = 0.4; waves = []
+    while at_ < T - 1: waves.append((at_, r.uniform(.65, 1.), r.uniform(.15, .85), r.uniform(5.2, 7.5))); at_ += r.uniform(3.6, 5.6)
+    for c in (0, 1):
+        w, h = noise(n, 60 + c), noise(n, 64 + c); low, mid, top = lp(w, 260, 2) * 3.2, bp(w, 300, 1500, 1), hp(h, 2200, 1)
+        for a, v, p, L in waves:
+            u = (t - a) / L; e1 = np.where((u > 0) & (u < 1), np.sin(np.pi * np.clip(u, 0, 1) ** .55) ** 2.2, 0); e2 = np.where((u > .16) & (u < 1.25), np.exp(-np.clip(u - .30, 0, 9) * 3.6) * np.clip((u - .16) / .14, 0, 1), 0); g = v * (np.cos(p * np.pi / 2) if c == 0 else np.sin(p * np.pi / 2)) * 1.25
+            x[:, c] += g * (e1 * (low * .8 + mid * .55) + e2 * (top * .55 + mid * .3))
+        x[:, c] += .10 * mid + .05 * top
+    x += (.20 * grains(T, 130, 2600, 9000, 8, .002)[:n] * np.interp(t, [a + q for a, v, p, L in waves for q in (0, .30 * L, .75 * L)], [q for a, v, p, L in waves for q in (.1, 1., .15)]))[:, None]
+    return loop(x, 3.0)
+
+
+@amb("rumble", -25)
+def _():
+    """the belly of a mountain of fire"""
+    T = 24; n = int(T * SR); r = np.random.default_rng(33)
+    def one(s): w = noise(n, s + 80); return lp(w, 95, 2) * 9 * (.45 + .55 * slow(n, .5, s + 1)) + lp(w, 260, 1) * 1.2 * slow(n, .8, s + 2) + .16 * bp(w, 500, 1800, 1) * slow(n, 1.5, s + 3) ** 2
+    x = two(one); b = .9 * bubbles(T, 9, 70, 210, 3)[:n] + .22 * grains(T, 26, 500, 3500, 4, .005)[:n]; x += b[:, None]
+    for k in range(6): a = r.uniform(.5, T - 3); g = thump(62, 30, 1.1, .12, 1.2); i = int(a * SR); p = r.uniform(.2, .8); x[i:i + len(g)] += g[:, None] * r.uniform(.3, .8) * np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])
+    return loop(x + .25 * room(x, 2.4, 1200)[:n], 2.5)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 {
 "name": "mongdol",
-"springs": []
+"springs": [],
+"puppet": true
 }

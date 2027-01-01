@@ -21,6 +21,8 @@ var hand_l: BoneAttachment3D
 var back: BoneAttachment3D
 var held := {}
 var hip := 1.0
+var eyes := 1.42                 # height of the eyes, for those who look at this one
+var puppet: Puppet               # moved by rule instead of motion files
 var _expr := {}
 var _expr_t := {}
 var _blink := 2.0
@@ -67,7 +69,8 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 	c.ap.playback_default_blend_time = 0.15
 	if _lib == null: _lib = load("res://assets/anim/human.res")
 	if c.skel.find_bone("LeftUpperArm") >= 0: c.ap.add_animation_library("", _lib)
-	if use_springs: c._make_springs()
+	if info(n).get("puppet", false): c.puppet = Puppet.new(); c.skel.add_child(c.puppet); c.look = c.puppet; c.eyes = 0.56
+	elif use_springs: c._make_springs()
 	return c
 
 static func info(n: String) -> Dictionary:
@@ -110,9 +113,13 @@ func _make_springs() -> void:
 		for k in use.size(): s.set_collision_path(i, k, s.get_path_to(use[k]))
 
 func has(anim: String) -> bool:
-	return ap.has_animation(anim)
+	return puppet != null or ap.has_animation(anim)
+
+func looped(anim: String) -> bool:
+	return puppet.looped(anim) if puppet else (ap.has_animation(anim) and ap.get_animation(anim).loop_mode != Animation.LOOP_NONE)
 
 func play(anim: String, blend := 0.15, speed := 1.0, from := -1.0, restart := false) -> void:
+	if puppet: puppet.start(anim, speed, restart); cur = anim; return
 	if cur == anim and not restart:
 		ap.speed_scale = speed; return
 	if not ap.has_animation(anim): return
@@ -123,9 +130,11 @@ func play(anim: String, blend := 0.15, speed := 1.0, from := -1.0, restart := fa
 	if from >= 0.0: ap.seek(from, false)
 
 func length(anim: String) -> float:
+	if puppet: return Puppet.LEN.get(anim, 2.0)
 	return ap.get_animation(anim).length if ap.has_animation(anim) else 0.5
 
 func time() -> float:
+	if puppet: return puppet.t
 	return ap.current_animation_position if ap.is_playing() else length(cur)
 
 func set_shadow(p: Vector3, n: Vector3, k := 0.5) -> void:
@@ -155,12 +164,14 @@ func dissolve(x: float) -> void:
 	for m in shadow_mats: m.set_shader_parameter("strength", 0.5 * (1.0 - x))
 
 func express(e: String, w := 1.0, only := true) -> void:
+	if puppet: puppet.mood = e if w > 0.0 else ""; return
 	if only:
 		for k in _expr_t: _expr_t[k] = 0.0
 	if e != "": _expr_t[e] = w
 
 func talk(sec: float) -> void:
 	_talk = sec
+	if puppet: puppet.voice = sec
 
 func _process(dt: float) -> void:
 	if _flash > 0.0:

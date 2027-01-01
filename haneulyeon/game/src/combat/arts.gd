@@ -67,7 +67,7 @@ static func under(h: Hero, dt: float) -> void:
 	var w := h._wish(); h._turn(w, 7.0, dt); var v := h.fwd() * lerpf(13.0, 9.0, clampf(t / 0.3, 0.0, 1.0)); h.velocity = Vector3(v.x, -3.0 if h.is_on_floor() else h.velocity.y - Hero.GRAV * dt, v.z); h._walk(dt)
 	h._air = 0.0 if h.is_on_floor() else h._air + dt
 	if int(t / 0.07) != int(h._mt / 0.07):
-		var q := h.global_position + h.fwd() * 0.3; var n := int(h._mt / 0.07); Fx.crown(q, c, 0.62, 0.55 + 0.25 * sin(n * 1.7), 0.45)
+		var q := h.global_position + h.fwd() * 0.3; var n := int(h._mt / 0.07); Breakable.sweep(q + h.fwd() * 0.9, 1.5, G.WATER); Fx.crown(q, c, 0.62, 0.55 + 0.25 * sin(n * 1.7), 0.45)
 		if n % 2 == 0: Fx.ripple(q + Vector3(0, 0.06, 0), 1.5, Fx._on(q) > 0.5); Fx.motes(q + Vector3(0, 0.2, 0), Color(0.80, 0.95, 1.0, 0.9), 4, 0.45, 0.06, 0.9, 1.4, "up", false)
 		if n % 3 == 0:
 			Sfx.play("splash_s", q, -4.0)

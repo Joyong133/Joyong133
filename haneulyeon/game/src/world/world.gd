@@ -64,7 +64,8 @@ func build() -> void:
 		if nm.begins_with("f_"): m.material_override = mat_far
 		elif nm.begins_with("w_fall"): m.material_override = mat_fall
 		elif nm in ["w_lava", "d_veins", "d_magma", "d_pool"]: m.material_override = _mat("lava", {tex = tex, noise = noise, shore = 1.0 if nm in ["w_lava", "d_veins"] else 0.0})
-		elif nm.begins_with("w_") or nm == "d_lake": m.material_override = mat_water
+		elif nm == "d_lake": m.material_override = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png"), lip = 0.06, mirror = 0.42, shallow = Color("7fc6d8"), deep = Color("2f7fa8")}); m.visible = false
+		elif nm.begins_with("w_"): m.material_override = mat_water
 		else: m.material_override = mat_world
 		if nm.begins_with("d_"): moving[nm.substr(2)] = m
 	await _step(0.65); add_child(load(L.path("collision.scn")).instantiate()); await _step(0.67)
@@ -127,6 +128,12 @@ func water(x: float, z: float) -> float:
 	## water surface level, -99 where there is none
 	var i := int(roundf((x + HALF) / GRID)); var k := int(roundf((z + HALF) / GRID))
 	return ws[k * N + i] if i >= 0 and k >= 0 and i < N and k < N else -99.0
+
+func flood(p: Vector3, r: float) -> void:
+	## new water where there was none: a round lake at the height of p
+	for k in range(int((p.z - r + HALF) / GRID), int((p.z + r + HALF) / GRID) + 2):
+		for i in range(int((p.x - r + HALF) / GRID), int((p.x + r + HALF) / GRID) + 2):
+			if Vector2(i * GRID - HALF - p.x, k * GRID - HALF - p.z).length() < r and hs[k * N + i] < p.y: ws[k * N + i] = p.y
 
 func near_water(p: Vector3) -> float:
 	## how loud water is here, 0..1

@@ -35,7 +35,11 @@ var bloom := 1.0                 # how many of them
 var stalk := 1.0                 # how high they stand
 var glint := 0.0                 # snow and sand that sparkle
 var turns := {}                  # moving scenery: name -> [axis, radians per second]
-var solid_water := true
+var steam := false               # the wind columns are the breath of a fire below
+var ferry := ["", ""]            # what the raft's two landings are called
+var gulls := []                  # flocks: [x, y, z, radius, how many]
+var dolphins := 0
+var plume := []                  # a pillar of fire and smoke: place, radius, height
 
 static func make(k: String) -> Land:
 	var l: Land = load("res://src/lands/%s.gd" % k).new(); l.id = k; return l
@@ -43,6 +47,7 @@ static func known(k: String) -> bool: return ResourceLoader.exists("res://src/la
 func path(f: String) -> String: return "res://assets/lands/%s/%s" % [id, f]
 func high_seeds() -> Array: return []         # star seeds in special places: Vector3
 func low_seeds() -> Array: return []          # [x, z, height above the ground]
+func dress(_pl: Places) -> void: pass         # last touches when everything stands
 func music(_p: Vector3) -> String: return "field"
 func night() -> String: return "night"
 func battle() -> String: return "battle"

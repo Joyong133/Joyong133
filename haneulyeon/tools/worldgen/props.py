@@ -178,6 +178,17 @@ def tewak():
     return K
 
 
+def stump(h=.50):
+    """a few six-sided columns of basalt, as high as a small one needs to be looked in the face"""
+    K = Kit()
+    for x, z, r, y, t in ((0, 0, .27, h, '#8d8f9c'), (.40, .10, .20, h * .56, '#7f818e'), (-.16, .41, .18, h * .34, '#878996'), (-.38, -.12, .16, h * .22, '#7c7e8b')):
+        K.add(cyl(r, r * 1.04, y + .25, 6, x, -.25, z), BASALT, t, 24, scale=1.2)
+        K.add(cyl(r * .93, r, .018, 6, x, y, z), BASALT, '#a2a4b0', 24, scale=1.2)
+    for x, z, y in ((.17, .16, h), (.47, .02, h * .56), (-.30, .46, h * .34)):
+        K.add(sphere((x, y + .012, z), .075, 8, 4, scale=(1.3, .32, 1)), GRASS if 'GRASS' in globals() else WHITE, '#7fa04a', 60)
+    return K
+
+
 def dolphin():
     """one of those who live round the island; nose towards -z"""
     K = Kit()
@@ -221,7 +232,7 @@ def gull():
 
 
 ITEMS = dict(chest0=lambda: chest(0), chest1=lambda: chest(1), chest2=lambda: chest(2), lid0=lambda: chest(0, True), lid1=lambda: chest(1, True), lid2=lambda: chest(2, True),
-             star=star, hoop=hoop, lantern=A.stone_lantern, brazier=brazier, basket=basket, songi=songi, tangerine=tangerine, fallen=fallen, tewak=tewak, dolphin=dolphin, gull=gull)
+             star=star, hoop=hoop, lantern=A.stone_lantern, brazier=brazier, basket=basket, songi=songi, tangerine=tangerine, fallen=fallen, tewak=tewak, dolphin=dolphin, gull=gull, stump=stump)
 
 if __name__ == '__main__':
     from pack import Pack

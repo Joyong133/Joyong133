@@ -61,7 +61,15 @@ func _burn(h: Hero, l: float) -> void:
 	_hot = 0.55; _burns += 1.0; var p := h.global_position; Fx.crown(Vector3(p.x, l, p.z), G.ELEM[1].col, 1.0, 2.2, 0.8); Fx.spray(Vector3(p.x, l, p.z), G.ELEM[1].col, 2.0); Sfx.play("lava", p); h.damage(h.max_hp() * 0.14, null, "zone")
 	if h.state == Hero.DEAD: return
 	if _burns > 2.5: _burns = 0.0; h.rescue(); return
-	var d := h.safe_pos - p; d.y = 0; h.global_position.y = maxf(p.y, l); h.toss(d.limit_length(6.5) + Vector3(0, 8.6, 0) if d.length() > 1.0 else Vector3(0, 8.6, 0))
+	h.global_position.y = maxf(p.y, l); h.toss(h.safe_pos if h.safe_pos.distance_to(p) < 16.0 else _bank(p, l))
+
+func _bank(p: Vector3, l: float) -> Vector3:
+	## the nearest ground that does not burn
+	for r: float in [3.0, 5.0, 7.0, 9.0, 12.0]:
+		for i in 12:
+			var a := i * TAU / 12.0; var q := Vector3(p.x + cos(a) * r, 0, p.z + sin(a) * r); q.y = G.world.height(q.x, q.z)
+			if q.y > l - 1.0 and q.y < l + 5.0 and level(q.x, q.z) < -90.0: return q
+	return G.hero.safe_pos
 
 func cool(p: Vector3, rad: float) -> void:
 	## water has struck here
@@ -94,7 +102,7 @@ static func plates(r: float) -> ArrayMesh:
 		for j in range(-6, 7):
 			var o := Vector2(i * A * 1.5, (j + 0.5 * (absi(i) % 2)) * A * sqrt(3.0))
 			if o.length() > r - 0.35: continue
-			var h := g.randf_range(-0.10, 0.03); var t := Vector2(g.randf_range(-0.06, 0.06), g.randf_range(-0.06, 0.06)); var s := g.randf_range(0.84, 0.95); var tint := Color(0.52, 0.47, 0.50) * g.randf_range(0.78, 1.15); tint.a = 1.0; var e := PackedVector3Array()
+			var h := g.randf_range(-0.10, 0.03); var t := Vector2(g.randf_range(-0.06, 0.06), g.randf_range(-0.06, 0.06)); var s := g.randf_range(0.79, 0.90); var tint := Color(0.52, 0.47, 0.50) * g.randf_range(0.78, 1.15); tint.a = 1.0; var e := PackedVector3Array()
 			for k in 6: var a := k * PI / 3.0 + g.randf_range(-0.06, 0.06); var p := Vector2(cos(a), sin(a)) * A * s; e.append(Vector3(o.x + p.x, h + p.dot(t), o.y + p.y))
 			var b := v.size(); v.append(Vector3(o.x, h + 0.02, o.y)); n.append(Vector3.UP); u.append(o * 0.45); u2.append(Vector2(22, 0)); c.append(tint)
 			for k in 6: v.append(e[k]); n.append(Vector3.UP); u.append(Vector2(e[k].x, e[k].z) * 0.45); u2.append(Vector2(22, 0)); c.append(tint)
