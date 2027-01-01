@@ -106,14 +106,20 @@ def mix(a, b, k):
     return a * (1 - k[..., None]) + b * k[..., None]
 
 
-def roads(h, base, R, skip=None):
-    """press the ways into the ground: they follow a smoothed profile of the untouched ground. returns height and road mask"""
+def roads(h, base, R, skip=None, lift=None):
+    """press the ways into the ground: they follow a smoothed profile of the untouched ground, or the heights given in
+    lift = {name: [(x, z, y) ...]} where a face has to be climbed. returns height and road mask"""
     road = np.zeros_like(h)
     for name, p in R.items():
         d, i, q = dist_to(p)
         ix = np.clip(((q + SIZE / 2) / CELL).astype(int), 0, N - 1)
         prof = ndi.gaussian_filter1d(ndi.gaussian_filter(base, 5)[ix[:, 1], ix[:, 0]], 26, mode='nearest')
         ok = True
+        if lift and name in lift:
+            from scipy.interpolate import PchipInterpolator
+            L = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
+            k = [0] + [int(np.hypot(q[:, 0] - a[0], q[:, 1] - a[1]).argmin()) for a in lift[name][1:-1]] + [len(q) - 1]
+            prof = PchipInterpolator(L[k], [a[2] for a in lift[name]])(L)
         if skip and name in skip:                                # a bridge carries the way: a..b along x or z
             ax_, a_, b_ = skip[name]
             t = q[:, ax_]

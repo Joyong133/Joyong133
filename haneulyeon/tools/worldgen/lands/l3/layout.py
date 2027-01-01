@@ -78,7 +78,7 @@ def build(W):
     for i, (x, z, rr, y) in enumerate(POOLS):
         S.append((B.pool_stones(rr, i), T(x, y + .25, z)))
     look(B.bath_hut(), -189.5, 9.5, -191, -5, clear=4), look(B.bath_hut(), -162, 4, -177, 9, clear=4)
-    look(A.signpost(2), -168, -33, -150, -30, clear=1), look(B.stone_tiger(1.3, 1, -1), -181, -37.5, -172, -33, clear=1.5)
+    look(A.signpost(2), -129.5, -9.0, -120, -14, clear=1), look(B.stone_tiger(1.3, 1, -1), -181, -37.5, -172, -33, clear=1.5)
     for i, (x, z) in enumerate(((-183.5, -49), (-193, -49.5), (-179, -43.5), (-198, -4), (-184, 4.5), (-170.5, 20.5))):
         put(A.stone_lantern(), x, z, i * 20, clear=1)
     look(A.pavilion(6, 2.3), -204, -37.5, -190, -20, clear=4)
@@ -299,7 +299,7 @@ def fortress(W, s):
         put(E.crate(.8), x, z, i * 40)
     for i, (x, z, p, q, h) in enumerate(((-126, -103, 2.0, 1.1, .7), (-150, -101.5, 1.4, 1.0, .6), (-106.5, -120, 1.1, 2.4, .9), (-130, -138, 2.2, 1.2, .9), (-157.5, -124, 1.2, 2.0, .8))):
         put(B.heap(Kit(), 0, 0, p, q, h, i + 9), x, z, i * 25)
-    look(A.signpost(2), -148, -79, -142, -66, clear=1)
+    look(A.signpost(2), -112.6, -47.5, -106, -38, clear=1)                 # where the climb begins
 
 
 World.dry = lambda self, x, z: (self.at('ice', x, z) < .3) & (self.at('pool', x, z) < -50) & (self.at('brook', x, z) > 1.0)

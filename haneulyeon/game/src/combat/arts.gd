@@ -34,9 +34,9 @@ static func muzzle(h: Hero) -> Vector3:
 	if g == null or not g.is_visible_in_tree(): return p
 	var q := g.global_transform * Vector3(0, 1.10, 0.02); return q if q.distance_to(p) < 0.9 else p
 
-static func flash(p: Vector3, d: Vector3, big := false) -> void:
+static func flash(p: Vector3, d: Vector3, big := false, far := false) -> void:
 	var k := 1.7 if big else 1.0; Fx.shape(3, "quad", Transform3D(Basis(), p + d * 0.12), Color("fff0c8"), 0.14, 0.5 * k, 1.25 * k, 2.0); Fx.shape(6, "beam", Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT) * Basis.from_scale(Vector3(1.5 * k, 1.5 * k, (1.7 if not big else 16.0))), p), Color("ffd98a"), 0.13 if not big else 0.35, 1.0, 1.0, 2.0)
-	Fx.motes(p + d * 0.2, Color("ffd27a"), 1, 0.25, 0.035 * k, 0.9 * k, 0.4); Fx.motes(p + d * 0.5, Color(0.86, 0.88, 0.94, 0.55), 3, 1.1, 0.20 * k, 0.55 * k, -0.25, "motes", false); Fx.light(p, Color("ffd9a0"), 8.0 * k, 0.16); Sfx.play("gun_big" if big else "gun", p); G.rumble("right", 0.9 if big else 0.55, 0.08); G.rig.shake = maxf(G.rig.shake, 0.22 if big else 0.06)
+	Fx.motes(p + d * 0.2, Color("ffd27a"), 1, 0.25, 0.035 * k, 0.9 * k, 0.4); Fx.motes(p + d * 0.5, Color(0.86, 0.88, 0.94, 0.55), 3, 1.1, 0.20 * k, 0.55 * k, -0.25, "motes", false); Fx.light(p, Color("ffd9a0"), 8.0 * k, 0.16); Sfx.play("gun_big" if big else "gun", p); if not far: G.rumble("right", 0.9 if big else 0.55, 0.08); G.rig.shake = maxf(G.rig.shake, 0.22 if big else 0.06)
 	if big: Fx.ring(p - Vector3(0, 1.25, 0), Color("ffe6b0"), 2.2)
 
 static func roar(h: Hero, dt: float) -> void:

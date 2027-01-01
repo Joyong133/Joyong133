@@ -161,10 +161,12 @@ def build():
     h = np.where(pond > .5, POND[3], h)
     # ways and level places
     keep = h.copy()
-    h, road = roads(h, untouched, {k: v for k, v in ROADS.items() if k not in ('shore', 'rift')}, BRIDGE)
+    h, road = roads(h, untouched, {k: v for k, v in ROADS.items() if k not in ('shore', 'rift') and k not in CLIMB}, BRIDGE)
     h2, rd2 = roads(h, keep, {k: ROADS[k] for k in ('shore', 'rift')})
     h, road = h2, np.maximum(road, rd2)
     h = pads(h, PADS)
+    h, rd3 = roads(h, h, {k: ROADS[k] for k in CLIMB}, lift=CLIMB)
+    road = np.maximum(road, rd3)
     flat = (e < 1.0) & (h < LAKE + 1.0) & (isle < .2)
     h = np.where(flat & (ice > .5), LAKE, h)
     icy = np.maximum(ice * (h < LAKE + .05), pond * (h < POND[3] + .05))
@@ -211,6 +213,7 @@ def colour(g):
     rk = np.maximum(rk, frozen)
     near_ = ss(.0, .16, ndi.gaussian_filter(g['rift'], 9)) * ss(21.5, 24, h)                # soft edges: the picture is coarse, the wall is steep
     near_ = ndi.gaussian_filter(np.maximum(near_, ss(.04, .40, ndi.gaussian_filter(gl, 3))), 2)
+    near_ = np.maximum(near_, .16 * ss(78, 46, np.hypot(X - TOP[0], Z - TOP[1] + 6)))                                            # round the court the stone wears more ice
     rock = mix(rock, mix(C('#62b2ec') * one, C('#a4d9fc'), np.clip(joint * .4 + .35 + n3 * .5, 0, 1)), np.maximum(frozen, near_))
     rk = np.where(g['rift'] > .5, rk * .5, rk)
     # ways: trodden snow with earth in the tracks; the floor of the court is swept stone and ice

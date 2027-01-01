@@ -42,10 +42,15 @@ func meet(k: String) -> Npc:
 	if n: n.mark = "npc"; n.tint = Color("ffe6a8")
 	return n
 
+func here(words: Array) -> Array:
+	## what somebody would say who has not come along stays unsaid
+	return words.filter(func(w: Array) -> bool: var n: String = w[0]; return not Roster.WHO.has(n) or n == "hani" or has(n) or Npc.by.has(n) or G.main.talk.cast.has(n))
+func say(words: Array) -> void: await G.main.talk.say(here(words))
+
 func scene(k: String, words: Array, others := []) -> void:
 	## a whole conversation with one person
 	while _busy: await frame()
-	_busy = true; var n: Npc = Npc.by[k]; var l := others.duplicate()
+	_busy = true; words = here(words); var n: Npc = Npc.by[k]; var l := others.duplicate()
 	for w: Array in words: if w[0] != k and w[0] != "hani" and not w[0] in l: l.append(w[0])
 	l = l.filter(func(x): var c: String = x.trim_prefix("+"); return Npc.by.has(c) or (Roster.WHO.has(c) and c in G.st.party))
 	await G.main.talk.stage(n, l, true, "hani"); await G.main.talk.say(words); await G.main.talk.close(); _busy = false
@@ -67,7 +72,7 @@ func pier(hour: float, tune := "journey") -> void:
 	## on the landing stage: first the ship, then the faces. The ferryman stands there, the travellers around him
 	var tk: Talk = G.main.talk; G.world.set_hour(hour); var g: Array = G.world.marks.spot.harbour; var y: float = g[1]; var turn := Transform3D(Basis(Vector3.UP, deg_to_rad(g[3])), Vector3(G.world.marks.spot.ship[0], y, G.world.marks.spot.ship[2]))
 	var on := func(x: float, z: float, up := 0.0) -> Vector3: return turn * Vector3(x, up, z - 7.1)          # z = 0 where the pier ends
-	var e: Vector3 = on.call(-0.05, 4.45, 1.58); var mp: Vector3 = on.call(-1.15, 2.0); var hp: Vector3 = on.call(-0.15, 1.75); var l := {maru = [mp, hp.lerp(e, 0.45)], hani = [hp, mp.lerp(e, 0.45)]}; var spots := {eunbyeol = Vector2(0.60, 2.15), seolha = Vector2(1.16, 1.35), mujin = Vector2(0.30, 0.80), danhwi = Vector2(-0.62, 0.72), yeoul = Vector2(-1.03, 0.90)}
+	var e: Vector3 = on.call(-0.05, 4.45, 1.58); var mp: Vector3 = on.call(-1.15, 2.0); var hp: Vector3 = on.call(-0.15, 1.75); var l := {maru = [mp, hp.lerp(e, 0.45)], hani = [hp, mp.lerp(e, 0.45)]}; var spots := {eunbyeol = Vector2(0.60, 2.15), seolha = Vector2(1.16, 1.35), mujin = Vector2(0.30, 0.80), danhwi = Vector2(-0.62, 0.72), yeoul = Vector2(-1.03, 0.90), hojin = Vector2(0.84, 0.42)}
 	for n: String in spots: if has(n): var p: Vector3 = on.call(spots[n].x, spots[n].y); l[n] = [p, mp.lerp(e, 0.4 if n != "eunbyeol" else 0.9)]
 	await tk.arrange(l, e, on.call(-0.05, 1.7, 1.34), false); G.rig.stand(on.call(0.4, -8.6, 2.5), on.call(-0.6, 7.0, 4.2)); Sfx.music(tune, 1.0); await G.rig.fade(0.0, 0.8); await sec(4.2)      # the ship first, then the faces
 	await G.rig.fade(1.0, 0.4); G.rig.stand(e, on.call(-0.05, 1.7, 1.18)); tk._place(); await G.rig.fade(0.0, 0.4)
@@ -94,6 +99,44 @@ func lead(n: Npc, way: Array, l: QuestLine = null, speed := 3.4) -> void:
 			await frame()
 	if n.m.puppet: n.m.puppet.hopping = 0.0
 	n.held = false; n.go(n.global_position, n.face)
+
+func guide(n: Npc, way: Array, l: QuestLine = null, words := [], speed := 4.3) -> void:
+	## somebody who knows the country goes ahead: waits when one falls behind, leaves tracks in the snow, says a few words on the way [after so many metres, text]
+	n.held = true; var gone := 0.0; var said := 0; var step := 0.0; var side := 1.0; var run := "rifle_run" if n.key == "hojin" else "run"; var stand := "rifle_idle" if n.key == "hojin" else n.idle; var first := 0; var b := 1e9
+	for i in way.size(): var d: float = (way[i] as Vector2).distance_to(Vector2(n.global_position.x, n.global_position.z)); if d < b: b = d; first = i
+	for i in range(first, way.size()):
+		var to := Vector3(way[i].x, 0, way[i].y); var wait := false
+		while is_instance_valid(n):
+			var p := n.global_position; var d := to - p; d.y = 0; var e := G.hero.global_position - p; e.y = 0; var far := e.length()
+			if d.length() < 0.5: break
+			if l: l.at = p
+			wait = far > (7.0 if wait else 12.0) and e.dot(d) < far * d.length() * 0.3
+			if G.paused or wait:
+				if wait: n.want = atan2(-e.x, -e.z); if n.m.cur != "greet" or n.m.time() > 2.4: n.m.play("greet" if far > 16.0 else stand, 0.25)
+				await frame(); continue
+			var dt := get_process_delta_time(); var s := speed * (1.25 if far < 3.4 else (1.7 if far > 12.0 else 1.0)); var m := minf(s * dt, d.length()); p += d.normalized() * m; p.y = lerpf(p.y, Props.top(p.x, p.z, p.y + 1.3), 1.0 - exp(-16.0 * dt)); n.position = p; n.want = atan2(-d.x, -d.z); n.m.play(run, 0.2, s / 4.3); n.m.set_shadow(p + Vector3(0, 0.02, 0), G.world.normal(p.x, p.z), 0.5); gone += m; step += m
+			if step > 0.82:
+				step = 0.0; side = -side; Sfx.play("step", p, -7.0)
+				if Frost.on: Frost.on.mark(p + Vector3(cos(n.face), 0, -sin(n.face)) * 0.10 * side, n.face, 0, side, Vector2(0.16, 0.34))
+			if said < words.size() and gone > float(words[said][0]) and not Murmur.live.has(n): Murmur.over(n, words[said][1]); said += 1
+			await frame()
+	if is_instance_valid(n): n.held = false; n.go(n.global_position, n.face); n.m.play(stand, 0.3)
+
+var _aid := false                # somebody helps in the fight that is on
+func cover(n: Npc, every := 2.6, k := 0.55) -> void:
+	## the hunter shoots along from where he stands until the fight is over
+	_aid = true; n.held = true; var t := 1.2; n.m.play("rifle_idle", 0.2)
+	while _aid and is_instance_valid(n):
+		await frame()
+		if G.paused: continue
+		t -= get_process_delta_time(); var b: Foe = null; var bd := 34.0
+		for f in foes: if is_instance_valid(f) and f.alive() and f.global_position.distance_to(n.global_position) < bd: bd = f.global_position.distance_to(n.global_position); b = f
+		if b == null: continue
+		var d := b.global_position - n.global_position; n.want = atan2(-d.x, -d.z)
+		if t > 0.0: if n.m.cur == "rifle_fire" and n.m.time() > 1.1: n.m.play("rifle_idle", 0.2)
+		else:
+			t = every * randf_range(0.8, 1.2); n.m.play("rifle_fire", 0.06, 1.0, 0.0, true); var o := n.global_position + Vector3(0, 1.38, 0) + Vector3(-sin(n.face), 0, -cos(n.face)) * 0.95; var v := (b.mid() - o).normalized(); Arts.flash(o, v, false, true); Shot.fire(o, v * 52.0, {look = "ball", power = k, el = G.METAL, by = G.hero, life = 0.8, radius = 0.45})
+	if is_instance_valid(n): n.held = false; n.m.play(n.idle, 0.3)
 
 var foes := []                   # who is left of the fight that is on: the compass finds them
 func _fetch(f: Foe, p: Vector3, r: float) -> void:
@@ -123,7 +166,7 @@ func fight(band: Array, p: Vector3, r := 3.0, lvl := 0, there := []) -> void:
 func _aside(who: String, words: Array) -> void:
 	## companions talk among themselves where they stand
 	while _busy: await frame()
-	_busy = true; var h := G.hero; var tk: Talk = G.main.talk; G.paused = true; if h.cur != "hani": h.swap("hani", true)
+	_busy = true; words = here(words); var h := G.hero; var tk: Talk = G.main.talk; G.paused = true; if h.cur != "hani": h.swap("hani", true)
 	await G.rig.fade(1.0, 0.2); var o := h.global_position; var n := Npc.new(); G.main.places.add_child(n); n.setup(who, o + Vector3(0, 0, -1.5), 0.0); n.on = false
 	for i in 8:
 		var a := i * TAU / 8.0; var p := o + Vector3(sin(a), 0, cos(a)) * 1.6; p.y = Props.top(p.x, p.z, o.y + 1.4)

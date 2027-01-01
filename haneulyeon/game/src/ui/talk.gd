@@ -38,9 +38,12 @@ var _back := ""                  # who was leading before the scene
 var _mover: CharModel            # who is gesturing, which clip, how much longer
 var _move := ""
 var _hold := 0.0
-const VOICES := {"아이 목소리": 1.62, "하르방들": 0.50, "큰하르방": 0.42, "???": 0.72, "낯선 목소리": 0.90, "멀리서 덕이 할망": 0.84}        # speakers who are not on stage
+const VOICES := {"아이 목소리": 1.62, "하르방들": 0.50, "큰하르방": 0.42, "???": 0.72, "낯선 목소리": 0.90, "멀리서 덕이 할망": 0.84,
+	"할아버지 목소리": 0.70, "누군가의 목소리": 1.00, "아버지 목소리": 0.62, "장산범": 0.56, "산군": 0.36, "깨어난 심마니": 0.86, "산사람들": 0.94}        # speakers who are not on stage
 var dark := Callable()           # done while the curtain is down at the end of a scene
 var mouths := {}                 # speakers without a body on stage: what moves while they talk
+var _still := false              # the line is a gesture, not speech
+var _breath := 0.5
 var _homes := {}                 # villagers who came over for the scene, and where they live
 var auto := false                # tests: skip through
 signal _go
@@ -184,11 +187,11 @@ func say(l: Array) -> void:
 	for q: Array in l: await line(q[0], q[1], q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "")
 
 func line(who: String, t: String, mood := "", clip := "") -> void:
-	var m: CharModel = cast.get(who); if mouths.has(who): mouths[who].call(t.length() * 0.042 + 0.2)
+	_still = t.begins_with("("); var m: CharModel = cast.get(who); if mouths.has(who): mouths[who].call(t.length() * 0.042 + 0.2)
 	nm.text = Npc.WHO[who].ko if Npc.WHO.has(who) else who; nm.modulate = Color(G.ELEM[Roster.WHO[who].el].col).lerp(Color.WHITE, 0.35) if Roster.WHO.has(who) else Ui.GOLD
 	var lx := nm.position.x + Ui.width(nm.text, 0.058, "title") + 0.03; line_.scale.x = TW * 0.5 - lx; line_.position = Vector3((lx + TW * 0.5) * 0.5, 0.110, 0.002); gem_.material_override.set_shader_parameter("tint", nm.modulate); _full = Ui.wrap(t, TW, 0.044); tx.text = ""; _n = 0.0; _pitch = Npc.WHO[who].voice if Npc.WHO.has(who) else VOICES.get(who, 0.6); _want = 1.0; box.visible = true; more.visible = false; opts.visible = false; _place()
 	if m:
-		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); m.talk(sec)
+		var sec := t.length() * 0.042 + 0.2; m.express(mood, 0.8); if not _still: m.talk(sec)          # in brackets: what somebody does instead of speaking
 		if m != _mover: _rest()
 		var g := clip
 		if g == "" and m.cur in CALM and t.length() > 9: g = _gesture(t, mood)
@@ -247,13 +250,16 @@ func tick(dt: float) -> void:
 	if _mover:
 		_hold -= dt
 		if _hold <= 0.0: _rest()
+	if open and Frost.on and cast.size():
+		_breath -= dt
+		if _breath <= 0.0: _breath = 2.9 / cast.size() * randf_range(0.7, 1.3); var w: CharModel = cast.values().pick_random(); if is_instance_valid(w) and w.visible and w.puppet == null and not w.has_meta("cold") and not Frost.on.near_fire(w.global_position): Frost.on.puff(w)
 	_clk += dt; _a = move_toward(_a, _want, dt * 5.0); box.visible = _a > 0.01
 	if not box.visible: return
 	Ui.set_alpha(box, _a)
 	if _full != "":
 		var was := int(_n); _n = minf(_n + dt * 34.0, _full.length()); _blip -= dt
 		if int(_n) > was: tx.text = _full.substr(0, int(_n))
-		if int(_n) > was and _blip <= 0.0 and _full[int(_n) - 1] not in [" ", ".", ",", "\n", "…", "?", "!"]: _blip = 0.075; Sfx.voice(_pitch)
+		if int(_n) > was and _blip <= 0.0 and not _still and _full[int(_n) - 1] not in [" ", ".", ",", "\n", "…", "?", "!"]: _blip = 0.075; Sfx.voice(_pitch)
 	var full := _n >= _full.length(); more.visible = full and _rows.is_empty(); more.position = Vector3(TW * 0.5 - 0.01, -0.118 + 0.008 * sin(_clk * 5.0), 0.003); opts.visible = full and not _rows.is_empty()
 	var c := G.ctl
 	if opts.visible:

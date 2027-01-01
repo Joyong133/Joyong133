@@ -96,7 +96,7 @@ func tick(dt: float) -> void:
 func _breathe() -> void:
 	## white clouds before the mouths of everybody who is near
 	var l: Array = [G.hero.model]
-	for n in G.main.places.npcs: if n._far < 9.0 and n.m.visible and n.key != "kkadong": l.append(n.m)
+	for n in G.main.places.npcs: if n._far < 9.0 and n.m.visible and n.key != "kkadong" and not n.m.has_meta("cold"): l.append(n.m)
 	for m: CharModel in l: puff(m)
 
 func puff(m: CharModel) -> void:

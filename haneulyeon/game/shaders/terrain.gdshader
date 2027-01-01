@@ -50,12 +50,16 @@ void fragment() {
 	if (nr.b > 0.02) {
 		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
 		float top = smoothstep(0.72, 0.88, n.y); float fine = near > 0.35 ? smoothstep(0.35, 0.85, near) : 0.0;      // fine: close by, the same chisel marks once more in small
-		vec3 r = vec3(0.0); float lz = layers.z; float icy = 0.0; vec3 stn = stone; float band = 0.0;
+		vec3 r = vec3(0.0); float lz = layers.z; float icy = 0.0; float lip = 0.0; vec3 stn = stone; float band = 0.0;
 		if (ledge > 0.0) {
 			stn = texture(t_soil, vec2(uv.x * 0.5 + 0.5, uv.y)).rgb;
-			icy = smoothstep(0.17, 0.23, stn.b - stn.r + (g - 0.5) * 0.30 + 0.025 * sin(wp.y * 0.9 + 2.0 * sin(wp.x * 0.31 + wp.z * 0.27)));
-			if (icy > 0.5) lz = 25.0;
 			band = wp.y * strata.y + 0.75 * sin(wp.x * 0.061 + 1.7 * sin(wp.z * 0.043)) + 0.55 * sin(wp.z * 0.083 + 1.3 * sin(wp.x * 0.057)) + 0.16 * sin(wp.x * 0.33 + wp.z * 0.29);
+			// curtains of ice hang over the stone: wide at a ledge, in tongues below it. where the picture is blue there is nothing but ice
+			float mark = texture(tex, vec3(wp.zy * vec2(0.075, -0.075), 25.0)).g * k.x + texture(tex, vec3(wp.xy * vec2(0.075, -0.075), 25.0)).g * k.y;
+			float c = sin(wp.x * 0.083 + 1.9 * sin(wp.z * 0.047)) * sin(wp.z * 0.091 + 1.7 * sin(wp.x * 0.053)) + 0.30 * sin(wp.x * 0.37 + 1.4 * sin(wp.z * 0.21)) * sin(wp.z * 0.41 + 1.3 * sin(wp.x * 0.19)) + 0.16 * sin((wp.x - wp.z) * 1.15 + 0.7 * sin(wp.y * 0.4));
+			float f = 0.5 * c + 6.0 * (stn.b - stn.r - 0.232) + 0.35 * (fract(band) - 0.55) + 0.45 * (mark - 0.87);
+			icy = smoothstep(-0.03, 0.05, f); lip = smoothstep(-0.11, -0.01, f) * smoothstep(0.13, 0.03, f);
+			if (icy > 0.5) lz = 25.0;
 		}
 		if (top < 1.0) {
 			r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), lz)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), lz)).rgb * k.y;
@@ -83,7 +87,7 @@ void fragment() {
 			float gap = 0.5 + 0.5 * sin(wp.x * 0.117 + wp.y * 0.21 + 1.6 * sin(wp.z * 0.071)) * sin(wp.z * 0.131 - wp.y * 0.13 + 1.9 * sin(wp.x * 0.053));
 			rk *= 1.0 - ledge * (1.0 - icy * 0.7) * (1.0 - top) * smoothstep(0.50, 0.34, q + gap * 0.55) * smoothstep(0.02, 0.30, n.y + gap * 0.2 - 0.1);
 		}
-		stn = mix(stn, stn * 0.58 + 0.16, icy);
+		stn = mix(stn, stn * 0.58 + 0.16, icy); stn = mix(stn, vec3(0.78, 0.86, 0.96), lip * 0.55); r = mix(r, vec3(dot(r, vec3(0.34)) * 0.5 + 0.36), lip * 0.6);
 		a = mix(a, stn * mix(vec3(0.56), r * 1.32, mix(0.80, 1.0, near)) * (0.88 + broad * 0.24), rk);
 	}
 	float ndl = dot(n, g_sun_dir);
