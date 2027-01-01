@@ -92,6 +92,12 @@ def build():
     h, road = roads(h, base, ROADS)
     h = np.where(e < .97, np.minimum(h, np.maximum(deep, h)), h)
     h = pads(h, PADS)
+    # the pool at the foot of the north wall, and the threads of fire that feed it
+    d = np.hypot(X - POOL[0], Z - POOL[1]) + fbm(X, Z, .16, 2, 457) * .9
+    h = lerp(h, CRATER - 3.4, ss(POOL[2] + .8, POOL[2] - 1.2, d))
+    for q in falls():
+        d, i = cKDTree(q[:, :2]).query(np.stack([X.ravel(), Z.ravel()], 1), workers=-1)
+        h = h - .75 * ss(2.6, .6, d.reshape(X.shape)) * (np.hypot(X - POOL[0], Z - POOL[1]) > POOL[2])
     # the stream of fire: a groove between walls of its own making
     q = spline(LAVA, 60)
     d, i = cKDTree(q[:, :2]).query(np.stack([X.ravel(), Z.ravel()], 1), workers=-1)
@@ -145,9 +151,25 @@ def colour(g):
     rock = mix(rock, C('#3a3036'), hot * .8)
     rk = np.maximum(rk, hot)
     dc = np.hypot(X - FIRE[0], Z - FIRE[1])
+    # inside the mouth: old fires lie on each other, layer on layer, and black tears run over them
+    wall = ss(41, 37, dc) * ss(FLOOR - 1.5, FLOOR + 1.5, dc)
+    t = np.mod(h * .155 + n2 * .42 + n1 * .5, 1) * 6
+    bands = [C(q) for q in ('#8a4636', '#b8693f', '#d69a5c', '#8f5a4c', '#5d4650', '#a4533a')]
+    lay = np.zeros(X.shape + (3,))
+    for i, q in enumerate(bands):
+        lay += q * np.clip(1.15 - np.abs(np.mod(t - i + 3, 6) - 3), 0, 1)[..., None] / 1.15
+    lay = np.clip(lay * 1.18 * (1 + .16 * n3)[..., None], 0, 1)
+    ang = np.arctan2(Z - FIRE[1], X - FIRE[0])
+    tear = ss(.18, .62, fbm(ang * 30., dc * .0 + h * .02, 1., 3, 531) + .25 * n3)
+    rock = mix(rock, mix(lay, C('#4b3b42'), tear * .8), wall)
+    near_ = np.full(X.shape, 99.)                                                          # glowing cracks scorch the stone beside them
+    for q in veins() + falls():
+        d, i = cKDTree(q[:, :2]).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=6., workers=-1)
+        near_ = np.minimum(near_, np.where(np.isfinite(d), d - q[np.minimum(i, len(q) - 1), 2], 99).reshape(X.shape))
     crater = ss(FLOOR + 5, FLOOR, dc)
     rock = mix(rock, mix(C('#4a4148') * one, C('#6b5a5c'), v), crater)
     rk = np.maximum(rk, crater)
+    rock = mix(rock, C('#8f3b22'), np.maximum(ss(1.5, .1, near_), ss(POOL[2] + 2.4, POOL[2] + .2, np.hypot(X - POOL[0], Z - POOL[1]))) * .75 * (dc < 42))
     # shores, sea bed, ways
     e = g['sea']
     sand = ss(1.34, 1.06, e + n2 * .05) * g['beach'] * ss(6.5, 3.0, h - SEA) * (1 - rk)

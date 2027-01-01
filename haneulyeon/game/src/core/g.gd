@@ -37,7 +37,7 @@ func _ready() -> void:
 	reset()
 
 func reset() -> void:
-	st = {flags = {}, quest = {main = 0, side = {}, track = "main"}, chests = [], seeds = [], lit = [], party = ["hani"], lvl = 1, exp = 0, coin = 0, food = 3, pos = [], hour = 8.5, time = 0.0, foes_down = 0, races = {}, land = "l1", lands = {}, joined = {}, front = {}}
+	st = {flags = {}, quest = {main = 0, side = {}, track = "main"}, chests = [], seeds = [], lit = [], party = ["hani"], lvl = 1, exp = 0, coin = 0, food = 3, pos = [], hour = 8.5, time = 0.0, foes_down = 0, races = {}, land = "l1", lands = {}, joined = {}, front = {}, pearls = []}
 
 const LOCAL := {chests = [], seeds = [], lit = [], pos = [], quest = {main = 0, side = {}, track = "main"}}       # what every land keeps for itself
 
@@ -101,6 +101,7 @@ func load_save(only_opt := false) -> bool:
 	for k in ["forge", "offer", "breath", "vigor"]: st[k] = int(st.get(k, 0))
 	for d2: Dictionary in [st] + st.lands.values():
 		for k in ["seeds", "chests"]: d2[k] = Array(d2.get(k, [])).map(func(x): return int(x))
+	st.pearls = Array(st.get("pearls", [])).map(func(x): return int(x))
 	st.lvl = int(st.lvl); st.exp = int(st.exp); st.coin = int(st.coin); st.food = int(st.food); st.quest.main = int(st.quest.main)
 	return true
 

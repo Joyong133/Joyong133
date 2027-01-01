@@ -57,7 +57,13 @@ void fragment() {
 #ifdef STONE
 	a *= mix(vec3(1.0), texture(grain, UV2).rgb * 2.0, smoothstep(0.02, 0.06, t.a) * smoothstep(0.11, 0.09, t.a));
 #endif
-	if (heat < 1.0) a = mix(a, vec3(min(dot(a, vec3(0.9, 0.6, 0.3)), 0.12)) * vec3(0.92, 0.98, 1.08), (1.0 - heat) * smoothstep(0.02, 0.09, a.r - max(a.g, a.b)) * max(smoothstep(0.42, 0.24, a.r), smoothstep(0.085, 0.13, t.a)));
+	if (heat < 1.0) {                 // what glowed goes dark, and the scorched stone beside it grey
+		float red = a.r - max(a.g, a.b);
+		float core = smoothstep(0.02, 0.09, red) * smoothstep(0.20, 0.40, t.a);
+		float stain = smoothstep(0.02, 0.09, red - 0.8 * max(a.g - a.b, 0.0)) * smoothstep(0.62, 0.40, a.r) * (1.0 - core) * step(0.04, t.a);
+		vec3 cold = mix(a, vec3(dot(a, vec3(0.38, 0.40, 0.22))), stain);
+		a = mix(a, mix(cold, vec3(min(dot(a, vec3(0.9, 0.6, 0.3)), 0.12)) * vec3(0.92, 0.98, 1.08), core), 1.0 - heat);
+	}
 	a = mix(a, dye.rgb * (0.35 + 1.25 * dot(a, vec3(0.45, 0.42, 0.13))), dye.a * skin);
 	vec3 col = a * mix(shade + g_amb_col.rgb * mix(0.3, 0.6, ao), g_sun_col.rgb, lit);
 	col += a * a * edge * vec3(0.26, 0.07, 0.05) * (0.35 + 0.8 * skin) * g_sun_col.rgb;

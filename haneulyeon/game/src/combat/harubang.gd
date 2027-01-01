@@ -3,7 +3,7 @@ class_name Harubang extends Foe
 ## He stands to the waist in lava. Each hand is hit for itself; struck often enough he sinks forward and the head comes within reach.
 
 enum {COME, WAIT, PALM, SWEEP, CLAP, ROCKS, WAVE, BREATH, CALL, ERUPT, DOWN, RAGE, CALM}
-const SC := 1.2
+const SC := 1.35
 const HOT := Color("ff7a2c")
 
 class Part extends Foe:
@@ -68,6 +68,7 @@ var _tick := 0.0
 var _later: Array = []
 var _lost := 0.0                     # taken while he lies down
 var _pool: MeshInstance3D
+var soft := false                   # the eyes of the old man instead of the eyes of the fire
 
 func setup() -> void:
 	boss = true; hidden = true; info = {ko = "큰하르방", hp = 10500.0, atk = 158.0, r = 1.0, tall = 2.0, scale = SC, exp = 1500, coin = 800, poise = 24.0}
@@ -76,8 +77,8 @@ func setup() -> void:
 	rig = BeastRig.new(); add_child(rig); rig.load_model("harubang"); beast = rig; rig.scale = Vector3.ONE * SC; var d := c - o; rig.rotation.y = atan2(-d.x, -d.z); rig.mat.shader = load("res://shaders/char_stone.gdshader"); rig.param("grain", load("res://assets/chars/grain.png")); rig.param("glow_col", HOT); rig.mi.extra_cull_margin = 12.0; rig.mi.lod_bias = 0.6
 	rig.shadow(Vector3(c.x, c.y + 0.03, c.z), Vector3.UP, 0.42)
 	for s: float in [-1.0, 1.0]:
-		var h := Hand.new(); h.s = s; h.p = Vector3(s * 4.0, -4.0, -4.0); h.b = flat(Vector3.FORWARD); h.tp = h.p; h.tb = h.b; hands.append(h); h.part = _part("hand", 1.55, 1.25, Vector3(2.5, 1.0, 3.9)); h.part.box.position = Vector3(0, 0.4, 0)
-	head = _part("head", 2.1, 3.4, Vector3.ZERO)
+		var h := Hand.new(); h.s = s; h.p = Vector3(s * 4.0, -4.0, -4.0); h.b = flat(Vector3.FORWARD); h.tp = h.p; h.tb = h.b; hands.append(h); h.part = _part("hand", 1.9, 1.5, Vector3(3.1, 1.2, 4.6)); h.part.box.position = Vector3(0, 0.4, 0)
+	head = _part("head", 2.3, 3.8, Vector3.ZERO)
 	beam = MeshInstance3D.new(); beam.mesh = Fx._mesh.beam; var m := ShaderMaterial.new(); m.shader = load("res://shaders/breath.gdshader"); m.set_shader_parameter("noise", Fx._noise); m.set_shader_parameter("col", Color("ff6a1e")); m.set_shader_parameter("core", Color("fff0b0")); beam.material_override = m; beam.top_level = true; beam.visible = false; beam.extra_cull_margin = 40.0; add_child(beam)
 	if not G.world.marks.spot.has("pool"): _stand_in()
 	_go2(COME); _body(0.0)
@@ -233,7 +234,7 @@ func _rocks(h: Hero) -> void:
 	for i in 2:
 		var hd := hands[i]; var up := smoothstep(0.75, 1.35, t); var y := lerpf(-2.2, 7.6, up); _reach(hd, Vector3(hd.s * lerpf(3.4, 4.8, up), y, -3.0), grip(Vector3(hd.s * 0.5, 0.25, -1), Vector3(0, lerpf(-1.0, 1.0, up), 0.05)) if t > 0.5 else flat(Vector3.FORWARD), 6.0 if t < 1.35 else 9.0, -0.1)
 	if _did == 0 and t > 0.55: _did = 1; _snd("lava", o); Fx.crown(o + Vector3(0, 0.3, 0), G.ELEM[1].col, 3.5, 3.0, 0.9)
-	if _did == 1 and t > 0.95: _did = 2; for i in N: var m := Shot.lump(0.85); add_child(m); m.top_level = true; lumps.append(m); m.set_meta("i", i)
+	if _did == 1 and t > 0.95: _did = 2; for i in N: var m := Shot.lump(1.15); add_child(m); m.top_level = true; lumps.append(m); m.set_meta("i", i)
 	for m in lumps: var i: int = m.get_meta("i"); var hd := hands[i % 2]; m.global_position = wor(hd.palm() + hd.b * Vector3(0, -0.9 - 0.9 * (i / 2), 0) + Vector3(sin(i * 2.4 + clk), 0, cos(i * 2.4 + clk)) * 0.5); m.rotation = Vector3(clk * 1.3 + i, clk + i * 2.0, 0)
 	_tick -= get_process_delta_time()
 	if t > 1.65 and _tick <= 0.0 and lumps.size():
@@ -333,12 +334,12 @@ func _rage() -> void:
 	## more fire than one body can hold
 	want.lean = 0.28 if t > 0.5 else -0.2; want.jaw = 1.0 if t > 0.5 else 0.0; want.hx = 0.2; rig.heat = 1.0 + 1.2 * smoothstep(0.3, 0.9, t); want.brow = 1.0
 	for hd in hands: hd.held = false; _reach(hd, Vector3(hd.s * 6.2, 7.5, -2.5), grip(Vector3(hd.s * 0.6, 1.0, -0.3), Vector3(-hd.s * 0.3, 0, -1)), 5.0, -0.2)
-	if _did == 0 and t > 0.55: _did = 1; _roar(); for i in 10: var a := i * TAU / 10.0; Fx.crown(o + Vector3(cos(a), 0.2, sin(a)) * 5.5, G.ELEM[1].col, 1.3, 3.6, 1.0)
+	if _did == 0 and t > 0.55: _did = 1; _roar(); for i in 10: var a := i * TAU / 10.0; Fx.crown(o + Vector3(cos(a), 0.2, sin(a)) * 5.8, G.ELEM[1].col, 1.3, 2.4, 1.0)
 	if t > 2.7: rig.heat = 1.0 + 0.15 * stage; _go2(ERUPT if stage > 1 else CALL)
 
 func _calm(dt: float) -> void:
 	## the fire is out. An old man of stone, awake again
-	rig.heat = move_toward(rig.heat, 0.0, dt * 0.45); want.brow = -0.35; want.shut = 0.18; want.low = 0.16; want.hx = -0.16; want.lean = -0.07; want.turn *= 0.7
+	rig.heat = move_toward(rig.heat, 0.0, dt * 0.45); want.brow = -0.35; want.shut = 0.18 if t < 1.6 or t > 3.4 else 1.0; soft = soft or t > 2.4; want.low = 0.16; want.hx = -0.16; want.lean = -0.07; want.turn *= 0.7
 	for i in 2: _rest(i, 2.2); hands[i].tc = 0.12
 
 # ------------------------------------------------------------------ the body follows
@@ -353,7 +354,7 @@ func _body(dt: float) -> void:
 	if phase == RAGE or phase == COME or fmod(clk, 4.3) > 0.16: pass
 	else: now.shut = maxf(now.shut, 0.95)
 	for s: String in ["L", "R"]:
-		var g := -1.0 if s == "L" else 1.0; r.to("Eye" + s, Vector3(clampf(pit - hx, -0.35, 0.35), clampf(yaw - hy + now.turn * 0.0, -0.45, 0.45), 0), 0.4); r.to("Lid" + s, Vector3(-0.95 * now.shut - 0.12 * maxf(now.brow, 0.0), 0, g * 0.10 * now.brow)); r.to("Low" + s, Vector3(0.95 * now.low, 0, 0)); r.to("Brow" + s, Vector3(0, 0, g * 0.26 * now.brow)); r.shift("Brow" + s, Vector3(0, -0.10 * now.brow - 0.18 * now.shut, 0))
+		var g := -1.0 if s == "L" else 1.0; r.size("Eye" + s, Vector3.ONE * (0.01 if soft else 1.0)); r.size("Calm" + s, Vector3.ONE * (1.0 if soft else 0.01)); r.to("Calm" + s, Vector3(clampf(pit - hx, -0.3, 0.3), clampf(yaw - hy, -0.35, 0.35), 0), 0.4); r.to("Eye" + s, Vector3(clampf(pit - hx, -0.35, 0.35), clampf(yaw - hy + now.turn * 0.0, -0.45, 0.45), 0), 0.4); r.to("Lid" + s, Vector3(-0.95 * now.shut - 0.12 * maxf(now.brow, 0.0), 0, g * 0.10 * now.brow)); r.to("Low" + s, Vector3(0.95 * now.low, 0, 0)); r.to("Brow" + s, Vector3(0, 0, g * 0.26 * now.brow)); r.shift("Brow" + s, Vector3(0, -0.10 * now.brow - 0.18 * now.shut, 0))
 	r.to("Tree0", Vector3(0.05 * sin(clk * 1.9), 0, 0.05 * sin(clk * 1.5))); r.to("Tree1", Vector3(0.05 * sin(clk * 1.7 + 1.0), 0, 0.06 * sin(clk * 1.3 + 2.0)))
 	var chest := r.sk.get_bone_global_pose(r.id.Chest)
 	for i in 2:
@@ -371,10 +372,10 @@ func _arm(h: Hand, chest: Transform3D, s: String) -> void:
 		var x := f * all; var i := 1
 		while i < 16 and C[i] < x: i += 1
 		var u := clampf((x - C[i - 1]) / maxf(C[i] - C[i - 1], 0.001), 0.0, 1.0); return [P[i - 1].lerp(P[i], u), (P[mini(i + 1, 16)] - P[maxi(i - 2, 0)]).normalized()]
-	var z := clampf(all / 7.6, 0.62, 1.55); var fat := clampf(1.12 - 0.12 * z, 0.86, 1.05)
+	var z := clampf(all / 7.6, 0.62, 1.55); var fat := clampf(1.34 - 0.12 * z, 1.02, 1.26)
 	for i in 4: var q: Array = at.call([0.125, 0.375, 0.625, 0.875][i]); _bone("Arm%s%d" % [s, i], q[0], q[1], Vector3(fat, fat, z))
-	for i in 5: var q: Array = at.call([0.02, 0.25, 0.50, 0.75, 0.985][i]); _bone("Hot%s%d" % [s, i], q[0], q[1], Vector3([1.25, 1.15, 1.05, 1.0, 0.85][i], [1.25, 1.15, 1.05, 1.0, 0.85][i], maxf(z * 1.15, 1.0)))
-	rig.sk.set_bone_pose(rig.id["Hand" + s], Transform3D(h.b, h.p)); rig.to("Fing" + s, Vector3(-1.15 * h.curl, 0, 0)); rig.to("Thumb" + s, Vector3(-0.7 * h.curl, h.s * 0.5 * h.curl, 0))
+	for i in 5: var q: Array = at.call([0.02, 0.25, 0.50, 0.75, 0.985][i]); _bone("Hot%s%d" % [s, i], q[0], q[1], Vector3([1.45, 1.35, 1.25, 1.15, 1.0][i], [1.45, 1.35, 1.25, 1.15, 1.0][i], maxf(z * 1.15, 1.0)))
+	rig.sk.set_bone_pose(rig.id["Hand" + s], Transform3D(h.b.scaled(Vector3.ONE * 1.14), h.p)); rig.to("Fing" + s, Vector3(-1.15 * h.curl, 0, 0)); rig.to("Thumb" + s, Vector3(-0.7 * h.curl, h.s * 0.5 * h.curl, 0))
 
 func _bone(n: String, p: Vector3, d: Vector3, s: Vector3) -> void:
 	rig.sk.set_bone_pose(rig.id[n], Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.96 else Vector3.FORWARD) * Basis.from_scale(s), p))
@@ -424,7 +425,7 @@ func _beaten() -> void:
 
 func still() -> void:
 	## for scenes: calm from the first picture on
-	_go2(CALM); rig.heat = 0.0; rig._heat = 0.0; now.sink = 0.0
+	_go2(CALM); t = 9.0; soft = true; rig.heat = 0.0; rig._heat = 0.0; now.sink = 0.0
 	for i in 60: clk += 0.05; want = now.duplicate(); want.merge({turn = 0.0, roll = 0.0, sink = 0.0, push = 0.0, jaw = 0.0, bow = 0.0, hy = 0.0}, true); _calm(0.05); _body(0.05)
 
 func remove() -> void:

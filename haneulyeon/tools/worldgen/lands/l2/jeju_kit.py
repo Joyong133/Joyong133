@@ -4,6 +4,7 @@ from kit import *
 import arch as A
 import extra as E
 from harbour import beam, rope
+from ground import noise
 
 B0, B1, B2, B3 = (np.array([1.02, 1., 1.02]) * k for k in (1.0, 1.25, 1.5, 1.8))          # basalt: as painted, and lighter
 DRY = '#3d3b42'                         # tint that turns the field stones of the first land black
@@ -351,6 +352,57 @@ def altar(seed=0):
     K.add(lath([(0, .18), (.10, .17), (.12, .05), (.08, 0), (0, 0)], 10, 0, y, -.18), WHITE, '#8a7a5a', 40, coll=False)
     for i in range(3):
         K.add(cyl(.007, .007, .34, 4, -.03 + i * .03, y + .14, -.18), WHITE, '#c96a4a', 0, coll=False)
+    return K
+
+
+def _pillar(K, x, z, b, h, a, r, tint, green=False, step=2.6):
+    """one six-sided column of basalt from b up to h"""
+    q = np.arange(6) * np.pi / 3 + r.normal(size=6) * .03
+    R = a * (1.0 + r.normal(size=6) * .025)
+    px, pz = x + np.cos(q) * R, z + np.sin(q) * R
+    tilt = r.normal(size=2) * .035
+    yt = h + (px - x) * tilt[0] + (pz - z) * tilt[1]
+    m = max(int((h - b) / step), 1)
+    side = [np.stack([px + r.normal() * .03, lerp(np.full(6, b), yt, k / m), pz + r.normal() * .03], 1) for k in range(m + 1)]
+    f = np.array([t_ for u in range(6) for t_ in ((u, (u + 1) % 6 + 6, (u + 1) % 6), (u, u + 6, (u + 1) % 6 + 6))])
+    for k in range(m):
+        K.add((np.vstack([side[k], side[k + 1]]), f), BASALT, tint * (.86 + .16 * (k / m) + .05 * r.random()), 0)
+    K.add((np.vstack([side[m], [(x, h + .015, z)]]), np.array([(u, 6, (u + 1) % 6) for u in range(6)])), MOSS if green else BASALT, hexc('#9db066') if green else tint * 1.45, 30)
+
+
+def organ(W, c, rr, falls, notch, seed=9):
+    """pillars around the floor of the crater, in groups like the pipes of an organ; world space"""
+    r = np.random.default_rng(seed)
+    K = Kit()
+    a = 1.12
+    dx, dz = a * 1.5, a * np.sqrt(3)
+    F_ = np.vstack([q[:, :2] for q in falls])
+    C_ = []
+    for i in range(-24, 25):
+        for j in range(-20, 21):
+            x, z = c[0] + i * dx, c[1] + (j + .5 * (i % 2)) * dz
+            d, th = np.hypot(x - c[0], z - c[1]), np.arctan2(z - c[1], x - c[0])
+            if rr[0] < d < rr[1] and np.hypot(*(F_ - (x, z)).T).min() > 4.4 and abs(np.angle(np.exp(1j * (th - notch)))) > .20:
+                C_.append((d, th, x, z))
+    top, n = {}, 0
+    for d, th, x, z in sorted(C_):                                                   # from the floor outwards: nobody stands without a row before him
+        g = noise(np.array([np.cos(th) * 2.3 + 9]), np.array([np.sin(th) * 2.3]), 71)[0]              # where the groups stand
+        if g < -.12:
+            continue
+        u = np.array([c[0] - x, c[1] - z]) / d
+        face_ = W.y(x + u[0] * a, z + u[1] * a)                                       # the wall where his front leaves it
+        before = [t for (px, pz), t in top.items() if (px - x) * u[0] + (pz - z) * u[1] > .5 and np.hypot(px - x, pz - z) < 2.4]
+        if face_ > 74.8 and sum(t > face_ - .3 for t in before) < (2 if face_ > 76.5 else 1):
+            continue
+        k = (d - rr[0]) / (rr[1] - rr[0])
+        t = 74 + 2.0 + k * 17 + (g + .12) * 15 * (1 - .3 * k) + r.normal() * 1.0
+        t = np.round(max(t, face_ + 1.2) / .45) * .45
+        if before:
+            t = min(t, max(before) + 7.)
+        top[(x, z)] = t
+        _pillar(K, x, z, min(face_ - 1.4, 73.4), t, a, r, np.array([1.16, .95, .92]) * (.98 + .30 * r.random()), step=5.)
+        n += 1
+    print('organ pillars', n)
     return K
 
 

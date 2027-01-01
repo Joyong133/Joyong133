@@ -17,7 +17,7 @@ void vertex() {
 
 void fragment() {
 	float n = texture(noise, wp.xz * 0.021 + g_time * 0.004).a;
-	vec2 dir = UV2 + (1.0 - shore) * 0.25 * vec2(sin(wp.z * 0.11 + n * 5.0), cos(wp.x * 0.11 + n * 5.0));
+	vec2 dir = UV2 * shore + (1.0 - shore) * 0.25 * vec2(sin(wp.z * 0.11 + n * 5.0), cos(wp.x * 0.11 + n * 5.0));
 	float t = g_time * 0.11 + n * 0.6;
 	float a = fract(t); float b = fract(t + 0.5);
 	float k = abs(a * 2.0 - 1.0);

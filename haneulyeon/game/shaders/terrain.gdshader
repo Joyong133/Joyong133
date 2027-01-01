@@ -10,6 +10,7 @@ uniform sampler2D t_light : filter_linear_mipmap;
 uniform sampler2DArray tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 layers = vec3(16.0, 17.0, 8.0);      // growth, earth, rock
 uniform vec2 beach = vec2(17.0, -1000.0);          // the bare ground below this height (y) shows another layer (x): sand at the sea
+uniform vec2 strata = vec2(0.0, 0.2);               // layers on rock faces: strength, how many per metre
 uniform float glint = 0.0;                        // snow and sand sparkle
 varying vec3 wp;
 varying vec3 soil;
@@ -46,10 +47,22 @@ void fragment() {
 	}
 	if (nr.b > 0.02) {
 		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
-		vec3 r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), layers.z)).rgb * k.y;
-		if (near > 0.35) {             // close by, the same chisel marks once more in small
-			vec3 q = texture(tex, vec3(wp.zy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.y;
-			r *= mix(vec3(1.0), 0.42 + q * 1.02, smoothstep(0.35, 0.85, near));
+		float top = smoothstep(0.72, 0.88, n.y); float fine = near > 0.35 ? smoothstep(0.35, 0.85, near) : 0.0;      // fine: close by, the same chisel marks once more in small
+		vec3 r = vec3(0.0);
+		if (top < 1.0) {
+			r = texture(tex, vec3(wp.zy * vec2(0.125, -0.125), layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.125, -0.125), layers.z)).rgb * k.y;
+			if (fine > 0.0) r *= mix(vec3(1.0), 0.42 + 1.02 * (texture(tex, vec3(wp.zy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.x + texture(tex, vec3(wp.xy * vec2(0.46, -0.46) + 0.37, layers.z)).rgb * k.y), fine);
+			if (strata.x > 0.0) {      // old flows lie on each other
+				float q = wp.y * strata.y + broad * 1.9; float i = floor(q); float b = q - i;
+				vec3 tone = mix(vec3(1.16, 0.95, 0.84), vec3(0.84, 0.94, 1.06), fract(sin(i * 78.2) * 43.7)) * (0.72 + 0.56 * fract(sin(i * 12.99) * 437.58)) * mix(0.58, 1.0, smoothstep(0.0, 0.09, b) * smoothstep(1.0, 0.84, b));
+				r *= mix(vec3(1.0), tone, strata.x);
+			}
+			r *= 1.0 - top;
+		}
+		if (top > 0.0) {
+			vec3 q = texture(tex, vec3(wp.xz * 0.11, layers.z)).rgb;
+			if (fine > 0.0) q *= mix(vec3(1.0), 0.42 + 1.02 * texture(tex, vec3(wp.zx * 0.41 + 0.37, layers.z)).rgb, fine);
+			r += q * top;
 		}
 		float h = dot(r, vec3(0.34)) - 0.50;
 		float rk = smoothstep(0.5 - w * 1.4, 0.5 + w * 1.4, nr.b + (h * 1.3 + (0.5 - g) * 0.5) * mix(0.35, 1.0, near));

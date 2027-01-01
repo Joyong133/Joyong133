@@ -181,10 +181,11 @@ func tick(dt: float) -> void:
 		DEAD: velocity = Vector3(0, velocity.y - GRAV * dt, 0); move_and_slide()
 		MANTLE: _mantle(dt)
 		BUSY:
-			velocity = Vector3(0, -2.0 if is_on_floor() else velocity.y - GRAV * dt, 0); move_and_slide()
+			if _deep.size(): _plumb(dt)
+			else: velocity = Vector3(0, -2.0 if is_on_floor() else velocity.y - GRAV * dt, 0); move_and_slide()
 	if G.rig.first and state in [GROUND, AIR, GLIDE, SWIM]: face = lerp_angle(face, G.rig.view_yaw(), 1.0 - exp(-16.0 * dt))        # seen from inside, the body faces where we look
 	if global_position.y < -40.0: _fell()
-	if is_on_floor() and state == GROUND and _t > 0.4 and G.world.height(global_position.x, global_position.z) > -900.0: safe_pos = global_position
+	if is_on_floor() and state == GROUND and _t > 0.4 and G.world.height(global_position.x, global_position.z) > -900.0 and not (Lava.on and Lava.on.level(global_position.x, global_position.z) > -90.0): safe_pos = global_position
 	_pose(); _tilt(dt); _shadow(); Gear.tick(self, dt)
 
 func _buttons(c: Ctl, dt: float) -> void:
@@ -457,6 +458,33 @@ func _swim(dt: float) -> void:
 	if stam <= 0.0:
 		damage(max_hp() * 0.12, null, "fall"); stam = 40.0; teleport(safe_pos, face); Fx.splash(global_position, 1.0)
 
+var _deep := {}                     # a dive that is under way: the place, how far down
+func plumb(d: Dive) -> void:
+	## head first to the bed of the sea and up again; the camera waits above
+	_deep = {at = d, far = clampf(d.deep - 1.0, 0.9, 3.4), got = false}; _state(BUSY); velocity = Vector3.ZERO; model.play("swim_fast", 0.2, 1.4); Fx.splash(global_position + Vector3(0, 1.2, 0), 1.2); Sfx.play("dive", global_position)
+	if G.rig.first: G.rig.fade(0.85, 0.5, Color("0b4a66"))
+
+func _plumb(_dt: float) -> void:
+	var k := 1.35; var l := G.world.water(global_position.x, global_position.z); var far: float = _deep.far
+	var y := smoothstep(0.1, k, _t) - smoothstep(k + 0.9, k * 2.0 + 0.9, _t); _lift = 0.46 * (1.0 - y) - far * y; global_position.y = l - 1.26
+	_pitch = -1.25 * smoothstep(0.0, 0.45, _t) * (1.0 - smoothstep(k - 0.3, k + 0.2, _t)) + 1.0 * smoothstep(k + 0.7, k + 1.1, _t) * (1.0 - smoothstep(k * 2.0 + 0.4, k * 2.0 + 0.9, _t))
+	if fmod(_t, 0.22) < _dt and y > 0.15: Fx.motes(global_position + Vector3(0, _lift + 1.0, 0), Color(0.85, 0.98, 1.0, 0.8), 4, 0.9, 0.05, 0.4, -1.5, "up", false)
+	if not _deep.got and _t > k + 0.35: _deep.got = true; model.play("pickup", 0.2, 1.2, 0.0, true)
+	if _deep.got and _t > k + 1.0 and model.cur != "swim_fast": model.play("swim_fast", 0.25, 1.3)
+	if _t > k * 2.0 + 1.0:
+		var d: Dive = _deep.at; _deep = {}; _pitch = 0.0; _state(SWIM); G.rig.fade(0.0, 0.4, Color("0b4a66")) if G.rig.first else null
+		if is_instance_valid(d): d.lift(self)
+var _pitch := 0.0
+
+func toss(v: Vector3) -> void:
+	## thrown by fire or steam
+	_state(AIR); _mv = {}; _air = 0.0; _top = global_position.y; velocity = v; model.play("fall", 0.12); kite.visible = false
+	if v.length() > 1.0 and Vector2(v.x, v.z).length() > 0.5: face = atan2(-v.x, -v.z)
+
+func rescue() -> void:
+	## back to the last firm ground
+	G.paused = true; await G.rig.fade(1.0, 0.25); teleport(safe_pos, face); G.rig.snap_to(global_position, G.rig.view_yaw()); G.paused = false; G.note.emit("fell", null); G.rig.fade(0.0, 0.5)
+
 func _fell() -> void:
 	damage(max_hp() * 0.1, null, "fall")
 	if state != DEAD: teleport(safe_pos, face); G.rig.snap_to(global_position, G.rig.view_yaw()); G.note.emit("fell", null)
@@ -615,9 +643,10 @@ func _tilt(dt: float) -> void:
 		var l := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("LeftHand")); var r := model.skel.global_transform * model.skel.get_bone_global_pose(model.skel.find_bone("RightHand"))
 		kite.global_transform = Transform3D(Basis(Vector3.UP, face) * Basis(Vector3.RIGHT, -0.10 + 0.03 * sin(_t * 3.0)) * Basis(Vector3.BACK, _slope * 0.5), (l.origin + r.origin) * 0.5)
 	else: _slope = 0.0
-	if state != SWIM: _lift = 0.0
+	if state != SWIM and _deep.is_empty(): _lift = 0.0
 	model.position.y = _lift
 	if state == CLIMB: model.rotation = Vector3(clampf(-_cn.y * 0.9, -0.6, 0.3), face, 0)
+	if _pitch != 0.0: model.rotation = Vector3(_pitch, face, 0)
 
 func _shadow() -> void:
 	var o := global_position; var h := ray(o + Vector3(0, 0.6, 0), o - Vector3(0, 14, 0))

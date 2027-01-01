@@ -15,8 +15,9 @@ from place import *
 from terrain import rim_radius
 
 KINDS = dict(camellia=3, tangerine=2, palm=3, cherry=3, windy=3, pine=3, low_canola=3, bush_green=3, bush_blue=3, mushroom=3)
-MOVING = ('ship', 'raft', 'magma', 'hb0', 'hb1', 'hb2')
-SOLID = ('rim', 'ship')
+MOVING = ('ship', 'raft', 'magma', 'pool', 'hb0', 'hb1', 'hb2')
+GHOST = ('ship', 'raft', 'magma', 'pool')          # casts no baked shade
+SOLID = ('rim', 'ship', 'hb0', 'hb1', 'hb2')
 V = (-100, 44)                                     # middle of the village
 FIELD = SOTDAE['field']
 
@@ -142,6 +143,16 @@ def build(W):
     for k in range(2):
         f += [t_ for i in range(40) for t_ in ((1 + k * 40 + i, 1 + k * 40 + (i + 1) % 40, 41 + k * 40 + i), (1 + k * 40 + (i + 1) % 40, 41 + k * 40 + (i + 1) % 40, 41 + k * 40 + i))]
     dyn['magma'] = (Kit().add((v, np.array(f)), LAVA_, '#ffffff', 180, uv=v[:, [0, 2]] / 5., coll=False, glow=True), T(FIRE[0], CRATER + 3.2, FIRE[1]))
+    a = np.linspace(0, 2 * np.pi, 33)[:-1]
+    v = np.vstack([[(0, 0, 0)], *[np.stack([np.cos(a) * q, 0 * a, np.sin(a) * q], 1) for q in (4., POOL[2] + 1.0)]])
+    f = [(0, 1 + (i + 1) % 32, 1 + i) for i in range(32)] + [t_ for i in range(32) for t_ in ((1 + i, 1 + (i + 1) % 32, 33 + i), (1 + (i + 1) % 32, 33 + (i + 1) % 32, 33 + i))]
+    dyn['pool'] = (Kit().add((v, np.array(f)), LAVA_, '#ffffff', 180, uv=v[:, [0, 2]] / 5., coll=False, glow=True), T(POOL[0], CRATER - .26, POOL[1]))
+    mk['spot']['pool'] = [POOL[0], CRATER - .26, POOL[1], POOL[2]]
+    S.append((J.organ(W, FIRE, (FLOOR + .2, FLOOR + 7.4), falls(), .976), np.eye(4)))                # pillars of stone around the floor
+    for x, z, h_, ry, tx, tz, m_ in ((-9, -137, 4.6, 10, 9, -6, 1), (24, -140.5, 5.0, -8, -7, 5, 0), (-13.5, -152, 4.2, 14, -5, 12, -1), (29, -156, 4.4, -12, 12, 8, 1)):      # those who stood guard before him
+        K = J.hareubang(h_, int(h_ * 10), m_)
+        S.append((K, T(x, W.y(x, z) - .35, z, face(x, z, FIRE[0], POOL[1]) + ry, 1., tx, tz)))
+    free.append((*FIRE, FLOOR - 1))
     mk['spot']['crater'] = [FIRE[0], CRATER, FIRE[1], FLOOR]
     q = spline(LAVA, 40)
     mk['lava'] = [[round(float(u), 2) for u in p_] for p_ in q]
@@ -356,8 +367,21 @@ def water(W):
     E_ = np.stack([np.cos(th), np.sin(th)], 1) * (R + .6)[:, None]
     print('brink', E_[0].round(), E_[-1].round(), 'width', np.linalg.norm(np.diff(E_, axis=0), axis=1).sum().round())
     W.brink = E_
-    falls = Q.join([Q.plunge(*W.isl[i]) for i in (0, 2, 5, 7)])
+    mist = Q.join([Q.plunge(*W.isl[i]) for i in (0, 2, 5, 7)])
     p = spline(LAVA, 90)
     t = nz(np.gradient(p[:, :2], axis=0))
     lava = Q.ribbon(p[:, :2], p[:, 3] + 1.6, p[:, 2], uv2=t * .8, across=7)
-    return [('w_sea', sea), ('w_fall_rim', Q.brink(E_, np.stack([np.cos(th), np.sin(th)], 1), SEA)), ('w_fall_isl', falls), ('w_lava', lava)]
+    gz, gx = np.gradient(W.h, 640. / W.h.shape[0])
+
+    def over(q, up, v, across=3, belly=0.):                                        # a skin of fire that lies on the ground
+        t = nz(np.gradient(q[:, :2], axis=0))
+        n_, u = np.stack([-t[:, 1], t[:, 0]], 1), np.linspace(-1, 1, across)
+        P = (q[:, None, :2] + n_[:, None] * u[None, :, None] * q[:, None, 2:3]).reshape(-1, 2)
+        m = Q.ribbon(q[:, :2], q[:, 2], W.y(P[:, 0], P[:, 1]).reshape(len(q), across), uv2=t * v, across=across)
+        g = nz(np.stack([-W.at(gx, P[:, 0], P[:, 1]), np.ones(len(P)), -W.at(gz, P[:, 0], P[:, 1])], 1))
+        m['v'] = m['v'] + g * (up + belly * np.tile(1 - u * u, len(q)))[:, None]
+        return m
+
+    veins_ = Q.join([over(q, .045, .25) for q in veins()] + [over(q, .34, 2.6, 7, .55) for q in falls()])
+    lake = Q.sheet((FIRE[0] - 34, FIRE[0] + 34, FIRE[1] - 34, FIRE[1] + 34), CRATER + .30, lambda X, Z: (np.hypot(X - FIRE[0], Z - FIRE[1]) < 33) & (W.h_(X, Z) < CRATER + 1.2), g=2.5)
+    return [('w_sea', sea), ('w_fall_rim', Q.brink(E_, np.stack([np.cos(th), np.sin(th)], 1), SEA)), ('w_fall_isl', mist), ('w_lava', lava), ('d_veins', veins_), ('d_lake', lake)]

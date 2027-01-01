@@ -833,6 +833,23 @@ def b2_gianteye(c, c0=(0, 0, 0), r0=.5):
 
 
 @painter
+def b2_calmeye(c, c0=(0, 0, 0), r0=.5):
+    """the eye of an old man: brown, round, wet"""
+    q = (c.p - np.array(c0)) / r0
+    x, y = q[:, 0], q[:, 1]
+    d, f = np.hypot(x, y), q[:, 2] < .1
+    r = over(np.tile(C('#efe8da'), (len(d), 1)), '#a89c94', smooth(.62, 1., d) * .7)
+    i = (d < .70) & f
+    k = lerp(np.tile(C('#4a2a18'), (len(d), 1)), C('#c98a48'), smooth(.45, -.62, y)[:, None])
+    k = lerp(k, C('#f0c47c'), (smooth(.34, .0, np.hypot(x, y + .40)) * .75)[:, None])
+    k = lerp(k, C('#2e1a12'), smooth(.56, .70, d)[:, None])
+    r = np.where(i[:, None], k, r)
+    r = np.where(((d < .30) & f)[:, None], C('#1b0f0c'), r)
+    hi = ((np.hypot(x + .24, y - .28) < .19) | (np.hypot(x - .26, y + .26) < .09)) & f
+    return np.where(hi[:, None], C('#fffaf0'), r), 0.
+
+
+@painter
 def b2_hot(c):
     n = fbm3(c.p * [1, 1, 1], 2.6, 3, 5)
     r = lerp(np.tile(C('#e0431a'), (len(n), 1)), C('#ffcf5e'), smooth(.36, .62, n)[:, None])
@@ -889,7 +906,7 @@ def harubang(out):
     from characters.isle import camellia, facing, knit
     b = [('Root', None, (0, 0, 0)), ('Trunk', 'Root', (0, .6, 0)), ('Chest', 'Trunk', (0, 2.7, .1)), ('Head', 'Chest', (0, 5.0, .05)), ('Jaw', 'Head', (0, 5.62, .15)), ('Tree0', 'Head', (-.70, 8.95, .35)), ('Tree1', 'Head', (.85, 8.70, .55))]
     for S, sg in (('L', -1), ('R', 1)):
-        b += [('Eye' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Lid' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Low' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Brow' + S, 'Head', (sg * .62, 7.36, -1.30))]
+        b += [('Eye' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Calm' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Lid' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Low' + S, 'Head', (sg * .62, 6.80, -1.02)), ('Brow' + S, 'Head', (sg * .62, 7.36, -1.30))]
         b += [(f'Arm{S}{i}', 'Root', (sg * (7 + 3 * i), 3, 0)) for i in range(4)]
         b += [(f'Hot{S}{i}', 'Root', (sg * (7 + 3 * i), 0, 0)) for i in range(5)]
         b += [('Hand' + S, 'Root', (sg * 7, 7, 2)), ('Fing' + S, 'Hand' + S, (sg * 7, 7, 2 - 1.42)), ('Thumb' + S, 'Hand' + S, (sg * (7 - .72), 7, 2 - .45))]
@@ -923,6 +940,7 @@ def harubang(out):
     for S, sg in (('L', -1), ('R', 1)):
         e = np.array([sg * .62, 6.80, -1.02])
         k.add(sphere(e, .50, 20, 12, 'b2_gianteye', c0=tuple(e), r0=.50, size=(300, 170)), 'Eye' + S)
+        k.add(sphere(e, .50, 20, 12, 'b2_calmeye', c0=tuple(e), r0=.50, size=(300, 170)), 'Calm' + S)
         lid = sphere((0, 0, 0), .545, 18, 12, 'plain', col='#7a7f8a')
         up = clip(lid, lambda v: v @ nz(np.array([-sg * .10, 1., .20])) - .02)
         up.v = up.v @ rot([1, 0, 0], 48).T + e

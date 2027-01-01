@@ -6,6 +6,8 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec4 shallow : source_color = vec4(0.36, 0.80, 0.78, 1.0);
 uniform vec4 deep : source_color = vec4(0.07, 0.34, 0.58, 1.0);
+uniform float lip = 0.70;             // how deep the foam of the shore reaches
+uniform float mirror = 0.0;           // still water shows more of the sky
 global uniform vec4 g_sky_mid : source_color;
 global uniform vec4 g_sky_top : source_color;
 global uniform vec4 g_hero;
@@ -46,13 +48,13 @@ void fragment() {
 	float az = atan(r.x, -r.z) / 6.2831853;
 	vec4 cl = textureLod(clouds, vec2(az, 1.0 - clamp((asin(clamp(r.y, 0.0, 1.0)) * 57.3 + 6.0) / 72.0, 0.0, 1.0)), 3.2);
 	sky = mix(sky, mix(g_sky_mid.rgb * 0.94, g_sun_col.rgb, 0.35 + 0.65 * cl.r), smoothstep(0.15, 0.9, cl.a) * 0.62);
-	col = mix(col, sky, clamp(fr * 1.05 + 0.05, 0.0, 0.88));
+	col = mix(col, sky, clamp(fr * 1.05 + 0.05 + mirror, 0.0, 0.88));
 	// the path of the sun, broken into little stars
 	float path = pow(max(dot(normalize(vec3(r.x, r.y * 0.8, r.z)), g_sun_dir), 0.0), 26.0);
 	float star = n2.a * n1.r + n1.b * n2.r;
 	col += g_sun_col.rgb * smoothstep(0.62, 0.80, star * (0.62 + 0.62 * path)) * (0.15 + path) * calm * light;
 	// foam: a soft lip at the shore and lines that wander outwards
-	float edge = 1.0 - clamp(d / 0.70, 0.0, 1.0);
+	float edge = 1.0 - clamp(d / lip, 0.0, 1.0);
 	float wave = 0.5 + 0.5 * sin(d * 13.0 - t * 1.25 + n1.a * 5.0);
 	float fm = smoothstep(0.55, 0.66, edge * 0.80 + n2.b * 0.34) * step(0.001, edge);
 	fm = max(fm, smoothstep(0.80, 0.92, wave) * smoothstep(0.42, 0.56, n2.b * 0.6 + edge * 0.55) * edge * 0.85);
@@ -65,5 +67,5 @@ void fragment() {
 	col = mix(col, vec3(0.96, 1.0, 1.0) * mix(1.0, 0.45, g_night), fm * 0.88);
 	col += col * fx_light(wp, n);
 	ALBEDO = toon_fog(col, wp, CAMERA_POSITION_WORLD);
-	ALPHA = clamp(0.30 + d * 0.60 + fr * 0.5 + fm, 0.0, 0.97) * smoothstep(0.0, 0.06, d);
+	ALPHA = clamp(0.30 + d * 0.60 + fr * 0.5 + fm + mirror, 0.0, 0.97) * smoothstep(0.0, 0.06, d);
 }

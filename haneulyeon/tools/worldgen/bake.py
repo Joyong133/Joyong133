@@ -159,7 +159,7 @@ if __name__ == '__main__':
         s = K.soup()
         dy[k] = (s, M_)
     # occluders
-    occ = [p['v'] for p in parts] + [s['v'] @ M_[:3, :3].T + M_[:3, 3] for k, (s, M_) in dy.items() if k not in L.MOVING[:1]]
+    occ = [p['v'] for p in parts] + [s['v'] @ M_[:3, :3].T + M_[:3, 3] for k, (s, M_) in dy.items() if k not in getattr(L, 'GHOST', L.MOVING[:1])]
     for kind, v, x, y, z, sc in inst:
         q = 1
         s_ = res[(kind, v, q)][0]

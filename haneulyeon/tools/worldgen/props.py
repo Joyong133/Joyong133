@@ -130,8 +130,98 @@ def songi():
     return K
 
 
+def tangerine():
+    """four tangerines with their leaves"""
+    K = Kit()
+    for i, (x, z, y, k) in enumerate(((0, 0, .082, 1.), (.17, .04, .074, .90), (.06, .16, .076, .93), (.085, .07, .215, .88))):
+        K.add(sphere((x, y, z), .098 * k, 12, 8, scale=(1, .83, 1)), WHITE, ('#ff9c22', '#ffac34', '#f98d1c', '#ffa62c')[i], 60)
+        K.add(cyl(.011, .011, .03, 5, x, y + .066 * k, z), WHITE, '#5a6a2c', 40)
+    for a, x, z, y in ((.4, 0, 0, .165), (2.9, .17, .04, .145), (4.6, .085, .07, .295), (1.5, .085, .07, .295)):
+        d, n = np.array([np.cos(a), .25, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        o = np.array([x, y, z])
+        P = np.array([[o + d * u * .15 + n * s_ * .034 * np.sin(np.pi * (u * .92 + .04)) + [0, .012 * abs(s_), 0] for s_ in (-1, 0, 1)] for u in np.linspace(0, 1, 5)])
+        for m in (sheet(P), flip(sheet(P))):
+            K.add(m, WHITE, '#3f8a3a', 50, wind=np.repeat(np.linspace(0, .35, 5), 3))
+    return K
+
+
+def fallen():
+    """camellias that fell whole, as they do"""
+    K = Kit()
+    for i, (x, z, s_) in enumerate(((0, 0, 1.), (.24, .07, .85), (-.10, .22, .78))):
+        for k in range(6):
+            a = k * np.pi / 3 + i
+            K.add(sphere((x + np.cos(a) * .065 * s_, .045 * s_, z + np.sin(a) * .065 * s_), .062 * s_, 8, 5, scale=(1, .62, 1)), WHITE, ('#d8263a', '#e43a46')[k % 2], 60)
+        K.add(cyl(.026 * s_, .034 * s_, .075 * s_, 9, x, .035, z), WHITE, '#ffe07a', 40)
+        K.add(sphere((x, .112 * s_, z), .033 * s_, 8, 5, scale=(1, .5, 1)), WHITE, '#ffc83a', 60)
+    for a in (.8, 2.6, 4.4):
+        d, n = np.array([np.cos(a), .04, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        P = np.array([[d * (.10 + u * .17) + n * q * .05 * np.sin(np.pi * (u * .9 + .05)) + [0, .012, 0] for q in (-1, 1)] for u in np.linspace(0, 1, 5)])
+        for m in (sheet(P), flip(sheet(P))):
+            K.add(m, WHITE, '#2f6f3c', 50)
+    return K
+
+
+def tewak():
+    """the float of a diver: a gourd with a net bag under it"""
+    K = Kit()
+    K.add(sphere((0, .06, 0), .27, 16, 11, scale=(1, .88, 1)), WHITE, '#ff9a34', 60)
+    K.add(sphere((0, .27, 0), .07, 9, 6, scale=(1, .7, 1)), WHITE, '#f4e6c8', 60)
+    t = np.linspace(0, 2 * np.pi, 17)
+    K.add(tube(np.stack([np.cos(t) * .275, .05 + 0 * t, np.sin(t) * .275], 1), .022, 5, up=(0, 1, 0), cap=False), WHITE, '#f4f0e4', 60)
+    for k in range(4):
+        a = k * np.pi / 4
+        q = np.linspace(0, 2 * np.pi, 17)
+        K.add(tube(np.stack([np.cos(a) * np.cos(q) * .278, .06 + np.sin(q) * .247, np.sin(a) * np.cos(q) * .278], 1), .011, 4, up=(np.sin(a), 0, -np.cos(a)), cap=False), WHITE, '#f4f0e4', 60)
+    v = np.array([[(np.cos(a) * r, -.16 - y, np.sin(a) * r) for a in np.linspace(0, 2 * np.pi, 9, endpoint=False)] for r, y in ((.20, 0), (.24, .22), (.17, .46), (.03, .62))])
+    K.add(loft(v, True), WEAVE, '#4f9f96', 60, uv='st', scale=(4, 2))
+    return K
+
+
+def dolphin():
+    """one of those who live round the island; nose towards -z"""
+    K = Kit()
+    P = [(-1.18, .035, .03, -.03), (-1.02, .06, .05, -.03), (-.90, .10, .09, -.01), (-.76, .19, .19, .02), (-.50, .26, .27, .02), (-.10, .29, .31, .02), (.35, .24, .27, .02), (.75, .14, .17, .03), (1.05, .065, .095, .04), (1.22, .03, .06, .05)]
+    n = 14
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    R = np.array([np.stack([np.cos(a) * w, y + np.sin(a) * h, np.full(n, z)], 1) for z, w, h, y in P])
+    m = loft(R, True)
+    m = A.orient(m)
+    V = m.v if hasattr(m, 'v') else m[0]
+    mid = np.interp(V[:, 2], [q[0] for q in P], [q[3] for q in P])
+    K.add(m, WHITE, np.where((V[:, 1] - mid)[:, None] < -.10, hexc('#dfe9ee'), hexc('#6f8ea6')), 180)
+    for z, s_ in ((-1.19, 1), (1.23, -1)):
+        K.add(sphere((0, -.03 if s_ > 0 else .05, z), .036, 6, 4), WHITE, '#6f8ea6', 60)
+    fin = lambda pts, col='#5f7e96': [K.add((np.array(pts, float), f), WHITE, col, 0) for f in (np.array([(0, 1, 2), (0, 2, 3)]), np.array([(0, 2, 1), (0, 3, 2)]))]
+    fin([(0, .28, -.05), (0, .60, .26), (0, .56, .32), (0, .27, .36)])
+    for s_ in (-1, 1):
+        fin([(s_ * .20, -.08, -.48), (s_ * .56, -.24, -.12), (s_ * .50, -.24, -.06), (s_ * .20, -.10, -.22)])
+        fin([(0, .05, 1.10), (s_ * .40, .06, 1.44), (s_ * .32, .06, 1.48), (0, .05, 1.34)])
+        K.add(sphere((s_ * .205, .06, -.74), .022, 6, 4), WHITE, '#1c2430', 60)
+    return K
+
+
+def gull():
+    """white wings with dark tips; the shader beats them (distance from the middle)"""
+    K = Kit()
+    n = 9
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    R = np.array([np.stack([np.cos(a) * w, y + np.sin(a) * w * .9, np.full(n, z)], 1) for z, w, y in ((-.30, .012, -.01), (-.24, .045, 0), (-.16, .055, .01), (0, .075, 0), (.16, .05, .0), (.30, .018, .01))])
+    K.add(A.orient(loft(R, True)), WHITE, '#fbfbf7', 180)
+    K.add(sphere((0, -.008, -.325), .018, 5, 4, scale=(.7, .7, 2.2)), WHITE, '#f2b23a', 60)
+    for s_ in (-1, 1):
+        P = np.array([[(s_ * x, .02 + .05 * np.sin(x * 3.4), z0 + (z1 - z0) * u) for u in (0, .5, 1)] for x, z0, z1 in ((.05, -.10, .12), (.30, -.17, .07), (.55, -.13, .06), (.78, -.02, .08), (.92, .07, .10))])
+        col = np.repeat(np.array([hexc(q) for q in ('#f4f6f6', '#dfe6ea', '#c8d3da', '#8f9aa6', '#2f343e')]), 3, 0)
+        for m in (sheet(P), flip(sheet(P))):
+            K.add(m, WHITE, col, 60)
+        T_ = np.array([[(s_ * x * q, .012, z) for q in (0, 1)] for x, z in ((.02, .26), (.07, .42))])
+        for m in (sheet(T_), flip(sheet(T_))):
+            K.add(m, WHITE, '#f4f6f6', 60)
+    return K
+
+
 ITEMS = dict(chest0=lambda: chest(0), chest1=lambda: chest(1), chest2=lambda: chest(2), lid0=lambda: chest(0, True), lid1=lambda: chest(1, True), lid2=lambda: chest(2, True),
-             star=star, hoop=hoop, lantern=A.stone_lantern, brazier=brazier, basket=basket, songi=songi)
+             star=star, hoop=hoop, lantern=A.stone_lantern, brazier=brazier, basket=basket, songi=songi, tangerine=tangerine, fallen=fallen, tewak=tewak, dolphin=dolphin, gull=gull)
 
 if __name__ == '__main__':
     from pack import Pack

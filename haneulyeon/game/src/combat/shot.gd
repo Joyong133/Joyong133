@@ -43,7 +43,7 @@ static func fire(from: Vector3, vel: Vector3, o: Dictionary) -> Shot:
 			var l := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.011; cy.bottom_radius = 0.011; cy.height = 1.0; cy.radial_segments = 4; cy.rings = 0; cy.cap_top = false; cy.cap_bottom = false; l.mesh = cy
 			var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color("f3e6c8"); l.material_override = lm; l.top_level = true; l.extra_cull_margin = 4.0; s.add_child(l); s._line = l; s._rope()
 			if s.by is Hero: Gear.mainhand(s.by.model).visible = false
-		"magma": s.add_child(lump(0.9)); s._glow(Color("ff8a3a"), 1.3); s._tail(Color("ff8a3a"), 3.2, 5.0)
+		"magma": s.add_child(lump(1.15)); s._glow(Color("ff8a3a"), 1.3); s._tail(Color("ff8a3a"), 3.2, 5.0)
 		"rock":
 			var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.28; sp.height = 0.5; sp.radial_segments = 7; sp.rings = 4; m.mesh = sp
 			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/char_toon.gdshader"); mt.set_shader_parameter("albedo_tex", load("res://assets/chars/general_body.png")); m.material_override = mt; s.add_child(m)
