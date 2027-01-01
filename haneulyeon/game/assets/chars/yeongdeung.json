@@ -1,0 +1,198 @@
+{
+"name": "yeongdeung",
+"shine": "#ffffff",
+"springs": [
+{
+"name": "chima0",
+"root": "chima0_0",
+"end": "chima0_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima1",
+"root": "chima1_0",
+"end": "chima1_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima2",
+"root": "chima2_0",
+"end": "chima2_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima3",
+"root": "chima3_0",
+"end": "chima3_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima4",
+"root": "chima4_0",
+"end": "chima4_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima5",
+"root": "chima5_0",
+"end": "chima5_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "chima6",
+"root": "chima6_0",
+"end": "chima6_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.6,
+"collide": "legs"
+},
+{
+"name": "sash0",
+"root": "sash0_0",
+"end": "sash0_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "sash1",
+"root": "sash1_0",
+"end": "sash1_3",
+"stiffness": 0.6,
+"drag": 0.45,
+"gravity": 0.5,
+"collide": "legs"
+},
+{
+"name": "breezeL",
+"root": "breezeL_0",
+"end": "breezeL_4",
+"stiffness": 0.55,
+"drag": 0.4,
+"gravity": 0.04
+},
+{
+"name": "breezeR",
+"root": "breezeR_0",
+"end": "breezeR_4",
+"stiffness": 0.55,
+"drag": 0.4,
+"gravity": 0.04
+},
+{
+"name": "hb25",
+"root": "hb25_0",
+"end": "hb25_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb62",
+"root": "hb62_0",
+"end": "hb62_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb96",
+"root": "hb96_0",
+"end": "hb96_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb264",
+"root": "hb264_0",
+"end": "hb264_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb298",
+"root": "hb298_0",
+"end": "hb298_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb335",
+"root": "hb335_0",
+"end": "hb335_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "hb360",
+"root": "hb360_0",
+"end": "hb360_4",
+"stiffness": 0.75,
+"drag": 0.45,
+"gravity": 0.22,
+"collide": "back"
+},
+{
+"name": "sideR",
+"root": "sideR_0",
+"end": "sideR_4",
+"stiffness": 0.8,
+"drag": 0.42,
+"gravity": 0.25
+},
+{
+"name": "sideL",
+"root": "sideL_0",
+"end": "sideL_4",
+"stiffness": 0.8,
+"drag": 0.42,
+"gravity": 0.25
+},
+{
+"name": "crownL",
+"root": "crownL_0",
+"end": "crownL_3",
+"stiffness": 0.5,
+"drag": 0.35,
+"gravity": 0.9
+},
+{
+"name": "crownR",
+"root": "crownR_0",
+"end": "crownR_3",
+"stiffness": 0.5,
+"drag": 0.35,
+"gravity": 0.9
+}
+]
+}

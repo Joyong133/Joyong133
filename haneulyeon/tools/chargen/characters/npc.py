@@ -144,6 +144,7 @@ def chima(ch, col, deep, trim, hem=.05, pat=None, patc='#ffffff', gold_=False, y
         ch.add(lining(ap, .002, 'plain', col='#d9cbb4', size=(48, 48)))
         sash = np.array([B.ring_y(y, 36, o, convex=1.) for y, o in ((1.122, .0135), (1.115, .0185), (1.092, .0195), (1.086, .0150))])
         ch.add(loft(sash, True, 'plain', flip=True, col=apron), 'torso')
+    return sk
 
 
 def baji(ch, col, tie, gaiter='#e9dfcf', top=None):

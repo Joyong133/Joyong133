@@ -1,0 +1,34 @@
+{
+"name": "seokdol",
+"shine": "#9a98a6",
+"springs": [
+{
+"name": "apron0",
+"root": "apron0_0",
+"end": "apron0_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "apron1",
+"root": "apron1_0",
+"end": "apron1_3",
+"stiffness": 0.8,
+"drag": 0.45,
+"gravity": 0.7,
+"collide": "legs",
+"radius": 0.05
+},
+{
+"name": "beard",
+"root": "beard_0",
+"end": "beard_2",
+"stiffness": 1.3,
+"drag": 0.5,
+"gravity": 0.4
+}
+]
+}

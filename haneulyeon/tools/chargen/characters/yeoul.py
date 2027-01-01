@@ -647,7 +647,7 @@ def seastar3(r):
     return orient_out(m, np.array([[0, 0, -r * .2]]))
 
 
-def sole(ch, S):
+def sole(ch, S, strap=TURQ):
     """straw sandal under the bare foot"""
     from scipy.spatial import ConvexHull
     B = ch.body
@@ -687,7 +687,7 @@ def sole(ch, S):
     t2 = B.tree(S + 'foot')
     cl = np.array([sg * .036, .075, -.088])
     for pth in ([cl, (sg * .020, .085, -.052), (sg * .012, .085, -.012), (sg * .014, .078, .024)], [cl, (sg * .060, .085, -.058), (sg * .082, .078, -.018), (sg * .086, .068, .020)]):
-        ch.add(surf_ribbon(pth, t2, .0125, .0026, 20, .0036, 'plain', col=TURQ, bulge=.0015, share='stp'), S + 'foot')
+        ch.add(surf_ribbon(pth, t2, .0125, .0026, 20, .0036, 'plain', col=strap, bulge=.0015, share='stp'), S + 'foot')
     ch.add(tube([cl + [0, -.006, 0], [cl[0], y0 - .002, cl[2] - .004]], .0042, 6, paint='plain', col=TURQ), S + 'foot')
     ch.add(sphere(cl + [0, .002, .002], .0085, 9, 6, 'ye_pearl', (1, .8, 1), share='prl'), S + 'foot')
 

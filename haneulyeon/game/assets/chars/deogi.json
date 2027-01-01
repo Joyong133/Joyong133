@@ -1,0 +1,30 @@
+{
+"name": "deogi",
+"shine": "#ffffff",
+"springs": [
+{
+"name": "net",
+"root": "net_0",
+"end": "net_3",
+"stiffness": 1.0,
+"drag": 0.5,
+"gravity": 0.8
+},
+{
+"name": "kerch0",
+"root": "kerch0_0",
+"end": "kerch0_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
+},
+{
+"name": "kerch1",
+"root": "kerch1_0",
+"end": "kerch1_2",
+"stiffness": 0.7,
+"drag": 0.4,
+"gravity": 0.6
+}
+]
+}
