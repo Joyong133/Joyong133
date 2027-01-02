@@ -106,11 +106,13 @@ func pic_seven() -> void:
 	for n: String in clips:
 		var m: CharModel = h.models[n] if h.models.has(n) else h._model(n); var p: Vector3 = o + s * place[n][0] + f * place[n][1]; p.y = G.world.height(p.x, p.z); m.visible = true; m.top_level = true
 		m.process_mode = Node.PROCESS_MODE_INHERIT; m.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z) + float(place[n][0]) * 0.09).scaled(Vector3.ONE * Roster.WHO[n].scale), p); m.play(clips[n], 0.0); m.set_shadow(p, G.world.normal(p.x, p.z), 1.0); m.express("joy" if n in ["eunbyeol", "yeoul"] else "smile", 0.7)
-	await wait(0.9); var c := o + f * 6.9 + Vector3(0, 0.95, 0); await cam("party3", c, o + Vector3(0, 1.72, 0), 42.0)
+	await wait(0.9); var c := o + f * 6.0 + Vector3(0, 0.60, 0); await cam("party3", c, o + Vector3(0, 0.60 + 6.0 * tan(deg_to_rad(11.0)), 0), 44.0)
 	for n: String in clips: var m: CharModel = h.models[n]; m.top_level = false; m.visible = false; m.position = Vector3.ZERO; m.rotation = Vector3.ZERO
 	bare(false); crew3()
 func pic_isle3() -> void: crew3(); await stand_at(22, 58, -10, -190, 9.4, "hani"); await shot("isle3")
-func pic_village3() -> void: crew3(1.0); await stand_at(-98, 104, -124, 84, 21.2, "hani"); mv = Vector2(0, 1); await wait(0.9); await shot("village3"); mv = Vector2.ZERO
+func pic_village3() -> void:
+	crew3(1.0); var i := 0
+	for q: Array in [[-102, 97, -126, 84], [-106, 106, -118, 80], [-112, 104, -116, 78], [-96, 92, -126, 90]]: i += 1; await stand_at(q[0], q[1], q[2], q[3], 21.2, "hani"); mv = Vector2(0, 1); await wait(0.7); await shot("village3_%d" % i); mv = Vector2.ZERO
 func pic_hojin() -> void:
 	crew3(); await stand_at(20, 60, 30, 36, 10.0, "hojin"); var h := G.hero
 	for i in 3: Foe.spawn("wolf", 4, 22, at(23.5 + i * 2.6, 51.0 - (i % 2) * 2.0), PI)
@@ -119,8 +121,19 @@ func pic_hojin() -> void:
 	G.main.calm = 9999.0
 	for f in G.foes.duplicate(): f.queue_free()
 	G.foes.clear(); await wait(0.5)
+func pic_sled() -> void:
+	## down the river of ice
+	crew3(); var h := G.hero; G.world.set_hour(9.6); h.teleport(at(-4, -134), PI); G.rig.snap_to(h.global_position, PI); await wait(0.5); var n := 0; var t := 0.0
+	for q: Array in [[2, -122], [11, -108], [17, -94], [19, -78], [14, -62], [6, -46]]:
+		var p := at(q[0], q[1]); var u := 0.0
+		while u < 8.0:
+			var dt := get_process_delta_time(); var d := p - h.global_position; d.y = 0; u += dt; t += dt
+			if d.length() < 5.0: break
+			look_to(d, dt); mv = toward(d); btn.dash = h.state != Hero.SLED; await frame()
+			if h.state == Hero.SLED and t > 1.6 + n * 0.9 and n < 9: n += 1; bare(true); await shot("sled_%d" % n, Vector3([-2.4, 2.2, 1.2][n % 3], [-1.0, -1.3, -0.7][n % 3], [-4.0, -3.4, -4.4][n % 3]), 62.0); bare(false)
+	mv = Vector2.ZERO; btn.dash = false; await wait(6.0)
 func pic_boss3() -> void:
-	crew3(1.0); var h := G.hero; G.world.set_hour(20.6); G.st.lvl = 26; var q: Array = G.world.marks.spot.court; var c := at(q[0], q[2]); h._swap = 0.0; h.swap("hani", true); h.revive_all(); h.teleport(c + Vector3(1.5, 0.1, 11), 0.0); G.rig.snap_to(h.global_position, 0.0); Frost.on.weather(0.25, true); G.main.calm = 0.0
+	crew3(1.0); var h := G.hero; G.world.set_hour(20.6); G.st.lvl = 26; var q: Array = G.world.marks.spot.court; var c := at(q[0], q[2]); h._swap = 0.0; h.swap("hani", true); h.revive_all(); h.teleport(c + Vector3(1.2, 0.1, 4.6), 0.0); G.rig.snap_to(h.global_position, 0.0); Frost.on.weather(0.25, true); G.main.calm = 0.0
 	var b: Sangun = Foe.spawn("sangun", 3, 24, c - Vector3(0, 0, 3), PI); G.hud.boss_show(b, "산군 · 흰뫼의 주인"); await wait(3.4)
 	for k in [[Sangun.ROAR, 1.3], [Sangun.CLAWS, 0.74], [Sangun.BREATH, 1.8]]:
 		b.global_position = at(c.x, c.z - 2.0); b._go2(k[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()

@@ -3,7 +3,7 @@ extends "res://dev/bot.gd"
 func run() -> void:
 	var h := G.hero; var w := G.world; G.main.calm = 9999.0; await wait(0.5); var good := 0; var all := 0; var cases := []
 	var kind := "goblin"; for a in OS.get_cmdline_user_args(): if a.begins_with("kind="): kind = a.trim_prefix("kind=")
-	var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = a.trim_prefix("only=")
+	var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = a.trim_prefix("only=").replace("_", " ")
 	for c: Camp in G.main.places.camps:
 		if c.wild: continue
 		for a in 6: var q := a * TAU / 6.0 + 0.5; cases.append([c.pos + Vector3(sin(q), 0, cos(q)) * 9.6, c.pos + Vector3(-sin(q), 0, -cos(q)) * 4.0, "lair %d/%d" % [G.main.places.camps.find(c), a]])

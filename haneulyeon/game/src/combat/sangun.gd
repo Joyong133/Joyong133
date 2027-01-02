@@ -278,8 +278,8 @@ func _stalk(h: Hero, dt: float) -> Vector3:
 		for i in 2: var e := _eyes[i]; e.visible = true; e.global_position = start_ + Vector3(0, 2.9, 0) + fwd() * 1.2 + right * (0.42 * (i * 2 - 1)); e.scale = Vector3.ONE * (0.55 + 0.9 * k) * (1.0 + 0.10 * sin(t * 20.0))
 		if fmod(t, 0.12) < dt: Fx.motes(start_ + Vector3(0, 1.4, 0), Color(0.93, 0.96, 1.0, 0.7), 3, 1.2, 1.1, 2.0, -0.05, "motes", false)
 		if _tick == 0.0 and t > GO - 0.45: _tick = 1.0; var d := goal - start_; for i in 8: var p := start_ + d * (i + 0.5) / 8.0; p.y = Props.top(p.x, p.z, c.y + 4.0); Fx.warn(p, 1.9, 0.45 + 0.07 * i)
-		if t > GO: _did = 4; t = 0.0; rig.fade(0.0); hidden = false; for e in _eyes: e.visible = false
-		else: return Vector3.ZERO
+		if t <= GO: return Vector3.ZERO
+		_did = 4; t = 0.0; rig.fade(0.0); hidden = false; for e in _eyes: e.visible = false
 		_snd("tiger", 2.0, 1.15); set_meta("struck", false); for i in 2: Fx.motes(start_ + Vector3(0, 1.5, 0), Color(0.95, 0.98, 1.0, 0.9), 3, 0.9, 1.2, 3.2, 0.0, "motes", false)
 	if _did == 4:                                                            # one long leap through the court
 		var d := goal - start_; d.y = 0; var D := d.length() / 27.0; rig.act = "pounce"; rig.air = D; rig.hit = t; rig.position.y = 1.3 * sin(clampf(t / D, 0.0, 1.0) * PI); _turn(d, 20.0, dt); rig.fade(smoothstep(D * 0.85, D, t)); var q := h.global_position - global_position; q.y = 0
@@ -345,7 +345,8 @@ func _die() -> void: hp = maxf(hp_max * end_at, 1.0); _heavy()
 func _rage(flat: Vector3, dt: float) -> void:
 	## the winter comes back to him
 	var grow := _did >= 100; rig.act = "roar"; _turn(flat, 2.0, dt)
-	if t < 0.7: rig.hit = -1.0; rig.wind = t / 0.7; if t < dt * 1.5: _snd("inhale", 3.0, 0.6)
+	if t < dt * 1.5: _snd("inhale", 3.0, 0.6)
+	if t < 0.7: rig.hit = -1.0; rig.wind = t / 0.7
 	else:
 		rig.hit = minf(t - 0.7, 0.8 if t < 2.0 else 9.0)
 		if _did % 100 == 0:

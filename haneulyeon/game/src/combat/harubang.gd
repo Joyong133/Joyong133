@@ -103,7 +103,7 @@ func power() -> float: return info.atk * (1.0 + 0.12 * (lvl - 1)) * (1.0 + 0.12 
 func loc(p: Vector3) -> Vector3: return rig.global_transform.affine_inverse() * p
 func wor(p: Vector3) -> Vector3: return rig.global_transform * p
 func floor_() -> float: return (c.y - o.y) / SC
-func _go2(p: int) -> void: phase = p; t = 0.0; _did = 0; _tick = 0.0
+func _go2(p: int) -> void: phase = p; t = 0.0; _did = 0; _tick = 0.0; beam.visible = false
 func _after(s: float, f: Callable) -> void: _later.append([s, f])
 func _snd(n: String, p := Vector3.INF, db := 0.0, k := 1.0) -> void: Sfx.play(n, head.global_position if p == Vector3.INF else p, db, k)
 

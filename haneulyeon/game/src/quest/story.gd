@@ -134,8 +134,8 @@ func cover(n: Npc, every := 2.6, k := 0.55) -> void:
 		for f in foes: if is_instance_valid(f) and f.alive() and f.global_position.distance_to(n.global_position) < bd: bd = f.global_position.distance_to(n.global_position); b = f
 		if b == null: continue
 		var d := b.global_position - n.global_position; n.want = atan2(-d.x, -d.z)
-		if t > 0.0: if n.m.cur == "rifle_fire" and n.m.time() > 1.1: n.m.play("rifle_idle", 0.2)
-		else:
+		if n.m.cur == "rifle_fire" and n.m.time() > 1.1: n.m.play("rifle_idle", 0.2)
+		if t <= 0.0:
 			t = every * randf_range(0.8, 1.2); n.m.play("rifle_fire", 0.06, 1.0, 0.0, true); var o := n.global_position + Vector3(0, 1.38, 0) + Vector3(-sin(n.face), 0, -cos(n.face)) * 0.95; var v := (b.mid() - o).normalized(); Arts.flash(o, v, false, true); Shot.fire(o, v * 52.0, {look = "ball", power = k, el = G.METAL, by = G.hero, life = 0.8, radius = 0.45})
 	if is_instance_valid(n): n.held = false; Gear.draw(n.m, false); n.m.play(n.idle, 0.3)
 

@@ -1,5 +1,5 @@
 extends "res://dev/bot.gd"
-# the lord of the white mountain: every blow, the ice, the hunt out of the storm, the end.   play=free land=l3 only=a|b|ice|stalk|end|fight
+# the lord of the white mountain: every blow, the ice, the hunt out of the storm, the end.   play=free land=l3 only=a|b|rage|ice|stalk|end|fight
 var b: Sangun
 func life() -> float: return G.hero.hp[G.hero.cur]
 func stand(d: float, side := 0.0) -> void: var h := G.hero; var a := b.face + side; h.teleport(at(b.global_position.x - sin(a) * d, b.global_position.z - cos(a) * d), b.face + PI); h._inv = 0.0; h.revive_all(); Frost.on.warm.clear(); G.rig.snap_to(h.global_position, h.face)
@@ -10,7 +10,7 @@ func blow(p: int, n: String, d: float, times: Array, cam: Vector3, left := 0, si
 		while t < times[j]: await get_tree().process_frame; t += get_process_delta_time()
 		await shot("%s_%d" % [n, j], cam, fov if fov > 0.0 else 62.0)
 	while b.phase == p and t < 8.0: await get_tree().process_frame; t += get_process_delta_time()
-	check(n + " lands on someone who stands still", life() < hp0, "%.0f of %.0f in %.1f s, warmth %.0f" % [hp0 - life(), G.hero.max_hp(), t, Frost.on.of(G.hero.cur)])
+	if p != Sangun.RAGE: check(n + " lands on someone who stands still", life() < hp0, "%.0f of %.0f in %.1f s, warmth %.0f" % [hp0 - life(), G.hero.max_hp(), t, Frost.on.of(G.hero.cur)])
 
 func run() -> void:
 	var h := G.hero; var only := "a"
@@ -22,6 +22,8 @@ func run() -> void:
 		"a":
 			await wait(1.1); await shot("come"); await wait(1.8)
 			await blow(Sangun.CLAWS, "claws", 5.0, [0.45, 0.72, 1.1, 1.75, 1.95], cam, 2); await blow(Sangun.POUNCE, "pounce", 11.0, [0.7, 1.1, 1.3, 1.6, 2.0], cam); await blow(Sangun.TAIL, "tail", 4.6, [0.4, 0.62, 0.9], cam, 0, PI)
+		"rage":
+			await wait(2.7); await blow(Sangun.RAGE, "rage", 8.0, [0.3, 0.62, 0.78, 0.95, 1.2, 1.6, 2.1, 2.5], cam)
 		"b":
 			await wait(2.7); await blow(Sangun.ROAR, "roar", 9.0, [0.8, 1.3, 2.2, 2.9], cam); await blow(Sangun.BREATH, "breath", 8.0, [0.9, 1.5, 2.1, 2.7], cam); b.stage = 1; await blow(Sangun.WAVE, "wave", 9.0, [0.7, 1.3, 1.9], cam, 2)
 		"ice":

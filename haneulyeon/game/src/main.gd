@@ -230,6 +230,10 @@ func _warm() -> void:
 	await get_tree().process_frame; _progress(0.94)
 	Swell.roll(hero, o, f, 1.0)
 	if "ice" in G.land.shots or "hojin" in G.st.party: Baekho.spring(hero, o, f, 1.0); var g := Gust.make(self, Color.WHITE, Color.WHITE); l.append(g); g.blow(o, o + f * 2.0, 1.0)
+	if G.land.id == "l3":                         # the last night and the morning after: the little sun, the threads, the kites
+		var z := LittleSun.new(); z.size = 0.4; add_child(z); z.global_position = o + Vector3(0, 1.2, 0); l.append(z)
+		var y := WindThread.new(); add_child(y); y.k = 1.0; y.set_up(o - s, o + s, Color.WHITE); l.append(y)
+		var x := Kites.new(); add_child(x); x.set_up(rig.head(), f); l.append(x)
 	for q: String in G.land.shots: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = q, el = 1})
 	Rock.raise(hero, o, 0.4); Fx.rehearse(hero, o); await get_tree().process_frame; await get_tree().process_frame; _progress(0.98); await get_tree().process_frame
 	for n in l:
