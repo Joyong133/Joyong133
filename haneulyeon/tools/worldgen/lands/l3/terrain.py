@@ -79,8 +79,7 @@ def build():
     under = ss(150, 168, X + n3 * .5) * ss(-91, -84.5, Z + flute * .9) * ss(-44, -66, Z)
     h = lerp(h, np.minimum(h, 49 + 1.6 * fbm(X, Z, .04, 2, 672)), under)
     # lone towers of granite
-    for x, z, rr, hh in ((-240, -58, 15, 21), (-216, -72, 9, 14), (142, -98, 9, 17), (126, -86, 7, 12), (232, -66, 10, 18), (246, -34, 9, 14), (66, -122, 7, 15), (118, -122, 8, 18), (-78, -66, 9, 12), (-20, 246, 11, 13), (150, 166, 10, 12), (-204, 126, 11, 14), (-250, 8, 11, 15), (104, 222, 9, 12),
-                         (160, -142, 8, 20), (190, -138, 7, 16)):
+    for x, z, rr, hh in STACKS:
         d = np.hypot(X - x, Z - z) + fbm(X, Z, .11, 2, 681) * 2.4
         h = np.maximum(h, lerp(-50, h + hh * (.86 + .14 * noise(X * .2, Z * .2, 682)), ss(rr, rr * .60, d)))
     # the basin of the fortress lies in the rain as well

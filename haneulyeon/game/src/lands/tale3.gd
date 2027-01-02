@@ -295,7 +295,7 @@ func _white_one(c: Vector3, room: float, flee: float) -> void:
 	## whoever runs away finds it waiting again
 	while true:
 		var h := G.hero; h.revive_all(); var d := c - h.global_position; d.y = 0; var b: Jangsan = Foe.spawn("jangsan", 3, maxi(22, G.st.lvl), down(c + d.limit_length(3.0)), yaw_to(c, h.global_position)); b.c = c; b.room = room; b.flee_at = flee; var over := [false]; b.done = func(): over[0] = true
-		Sfx.music("boss3", 0.6); snow(0.5 if room > 11.5 else 0.2, 0.25); G.hud.boss_show(b, "장산범 · 목소리를 훔치는 것"); G.hud.hint([["quest", "모두가 너를 부르면 그림자를 보세요. 사람의 그림자가 아닌 쪽이 장산범입니다."], ["jump", "땅에서 솟는 얼음 창은 발밑이 하얗게 빛날 때 벗어나세요."]], "", 30.0); var lost := false
+		Sfx.music("boss_voice", 0.6); snow(0.5 if room > 11.5 else 0.2, 0.25); G.hud.boss_show(b, "장산범 · 목소리를 훔치는 것"); G.hud.hint([["quest", "모두가 너를 부르면 그림자를 보세요. 사람의 그림자가 아닌 쪽이 장산범입니다."], ["jump", "땅에서 솟는 얼음 창은 발밑이 하얗게 빛날 때 벗어나세요."]], "", 30.0); var lost := false
 		while not over[0]:
 			if h.global_position.distance_to(c) > 46.0: lost = true; break
 			await sec(0.1)

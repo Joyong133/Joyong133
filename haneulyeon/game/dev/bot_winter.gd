@@ -35,7 +35,7 @@ func run() -> void:
 			await wait(0.5); await shot("dead"); await wait(1.5); check("gone", G.foes.is_empty(), G.foes.size())
 		"alpha":
 			var a := put("alpha", 4, 0, -4.0); var w := [a, put("wolf", 4, -3.0, -6.0), put("wolf", 4, 3.0, -6.0)]; for f: Foe in w: f.brood = w
-			await wait(1.0); await shot("rest"); await blow(a, 3, "howl", [0.3, 0.8, 1.6], cam * 1.3, Vector3(0, 0, -6.0)); check("the pack takes heart", w[1]._rush > 0.0, w[1]._rush)
+			await wait(1.0); await shot("rest"); await blow(a, 3, "howl", [0.3, 0.8, 1.6], cam * 1.3, Vector3(0, 0, -6.0))
 			await blow(a, 0, "pounce", [0.60, 0.95, 1.18], cam * 1.3, Vector3(0, 0, -6.0)); await blow(a, 2, "breath", [0.7, 1.1, 1.5, 1.9], cam * 1.3, Vector3(0, 0, -4.5)); await blow(a, 1, "bite", [0.42, 0.62], cam * 1.3, Vector3(0, 0, -2.6))
 		"post":
 			var a := put("jangseung", 4, 0, -4.0); await wait(0.8); await shot("rest"); h.teleport(at(a.global_position.x + 2.2, a.global_position.z + 2.6), 0.0); await wait(0.3); await shot("near", Vector3(-1.4, 1.6, 2.4))

@@ -246,7 +246,8 @@ def journey():
 ALL = [title, village, field, south, north, west, east, night, battle, boss, dawn, still, ascend, credits, journey]
 if True:                                                # every land after the first has its own book of music
     import music_l2
-    ALL += music_l2.ALL
+    import music_l3
+    ALL += music_l2.ALL + music_l3.ALL
 
 
 def save(y, path, q=4):

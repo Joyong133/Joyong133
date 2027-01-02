@@ -229,9 +229,12 @@ func _warm() -> void:
 	for i in k.size(): l.append(Foe.spawn(k[i], i % 5, 1, o + s * (i - 2.5) * 1.1, 0.0))
 	await get_tree().process_frame; _progress(0.94)
 	Swell.roll(hero, o, f, 1.0)
+	if "ice" in G.land.shots or "hojin" in G.st.party: Baekho.spring(hero, o, f, 1.0); var g := Gust.make(self, Color.WHITE, Color.WHITE); l.append(g); g.blow(o, o + f * 2.0, 1.0)
 	for q: String in G.land.shots: Shot.fire(o + s * randf_range(-2.0, 2.0), Vector3.UP * 0.01, {look = q, el = 1})
 	Rock.raise(hero, o, 0.4); Fx.rehearse(hero, o); await get_tree().process_frame; await get_tree().process_frame; _progress(0.98); await get_tree().process_frame
-	for n in l: G.foes.erase(n); n.queue_free()
+	for n in l:
+		if n is Foe: G.foes.erase(n)
+		n.queue_free()
 	Rock.clear(); Shot.clear(); Swell.clear(); Fx.clear(); rig.shake = 0.0; hero.shield = 0.0; hero.shield_t = 0.0; AudioServer.set_bus_mute(b, false); G.paused = false
 
 func _cap_at() -> void:

@@ -477,6 +477,49 @@ def cello(notes, total, seed=1):
     return y * a * 0.42
 
 
+def taepyeongso(notes, total, seed=1, vib=46.0):
+    """the shawm of hunters and soldiers: a reed in a wooden cone, loud, proud, bending into every note"""
+    p, a = contour(notes, total, glide=0.055, vib=vib, rate=6.1, late=0.12, scoop=150, seed=seed, gap=0.92)
+    f = hz(p)
+    n = len(f)
+    j = lfilter([0.002], [1, -0.998], noise(n, seed + 21)) * 0.5
+    ph = np.cumsum(f * (1 + 0.0022 * j)) / SR
+    u = ph % 1.0
+    x = np.where(u < 0.24, np.sin(np.pi * u / 0.24), -0.18)                        # the reed opens for a quarter of the time
+    x = lp(x, 7800, 2)
+    b = np.clip(a, 0, 1)
+    y = peak(peak(peak(peak(x, 1250, 7, 1.6), 2300, 4, 2.0), 3300, 6, 2.2), 620, -3, 1.0)
+    y = hp(y, 320) * (0.62 + 0.38 * b) + lp(y, 1900, 2) * 0.35 * (1 - b)
+    on = np.clip(np.gradient(uniform_filter1d(a, 500)) * SR * 0.06, 0, 1)
+    y = np.tanh(1.5 * y * (0.55 + 0.55 * b)) / 1.3 + 0.030 * bp(noise(n, seed + 22), 1800, 7000) * (0.4 + on)
+    return y * a * 0.34
+
+
+def glass(p, dur, v=0.6, a=0.5, r=1.1, seed=3):
+    """a wet finger on the rim of a glass, stereo"""
+    n = int((dur + r) * SR)
+    t = secs(n)
+    e = adsr(dur, a, 0.6, 0.95, r)
+    f = float(hz(p))
+    rr = np.random.default_rng(int(p * 11) + seed)
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        for m, g in ((1, 1.0), (2.0, 0.10), (2.76, 0.16), (5.4, 0.05)):
+            d = 1 + 0.0009 * (rr.random() - 0.5)
+            out[:, c] += g * np.sin(TAU * f * m * d * t + rr.random() * 6) * (1 + 0.16 * np.sin(TAU * (2.2 + 1.4 * rr.random()) * t + rr.random() * 6))
+    out += 0.018 * bp(np.stack([noise(n, int(p) + 1), noise(n, int(p) + 2)], 1), f * 0.92, f * 1.1 + 200)
+    return out * e[:, None] * v * 0.22
+
+
+def trem(p, dur, v=0.6, bright=1.0, rate=11.0, a=0.2, r=0.4):
+    """bows that shiver on one note"""
+    x = strings(p, dur, v, bright, a, r)
+    n = len(x)
+    t = secs(n)
+    k = 0.52 + 0.48 * np.abs(np.sin(np.pi * rate * t + 0.5 * np.sin(TAU * 0.7 * t)))
+    return x * k[:, None]
+
+
 # ------------------------------------------------------------------ sections
 def strings(p, dur, v=0.6, bright=1.0, a=0.28, r=0.6):
     """a desk of violins or cellos holding one note, returned in stereo"""
@@ -576,6 +619,19 @@ def shaker(v=0.4, L=0.07):
     n = int(L * 2.2 * SR)
     t = secs(n)
     return fade(hp(noise(n), 5200) * np.minimum(t / 0.012, 1) * np.exp(-t / L * 2.6), 0.001, 0.01) * v * 0.16
+
+
+def sleigh(v=0.5, seed=5):
+    """a strap of little brass bells"""
+    r = np.random.default_rng(int(seed + v * 997))
+    n = int(0.34 * SR)
+    x = np.zeros(n)
+    for _ in range(15):
+        i = int(abs(r.normal(0, 0.016)) * SR)
+        t = secs(n - i)
+        f = r.uniform(3300, 7600)
+        x[i:] += r.uniform(0.3, 1.0) * (np.sin(TAU * f * t) + 0.45 * np.sin(TAU * f * 1.52 * t + 1)) * np.exp(-t / r.uniform(0.03, 0.085))
+    return fade(hp(x, 2600), 0.0006, 0.05) * v * 0.10
 
 
 def wood(p=84, v=0.6):
