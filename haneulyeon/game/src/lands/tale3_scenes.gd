@@ -60,7 +60,7 @@ func put(n: String, p: Vector3, to: Vector3, clip := "") -> CharModel:
 
 func bring(n: String, p: Vector3, to: Vector3, clip := "idle") -> CharModel:
 	## a villager comes on stage; where he lives is set right when the tale goes on
-	p = Talk.firm(p, 1.5); var q: Npc = G.main.places.person(n, p, yaw_to(p, to)); q.held = true; q.m.visible = true; q.m.process_mode = Node.PROCESS_MODE_INHERIT; q.m.lod(0); q.m.play(clip, 0.0); G.main.talk.cast[n] = q.m; G.main.talk._crowd(); return q.m
+	p = Talk.firm(p, 1.5); var q: Npc = G.main.places.person(n, p, yaw_to(p, to)); q.held = true; q.visible = true; q.m.visible = true; q.m.process_mode = Node.PROCESS_MODE_INHERIT; q.m.lod(0); q.m.play(clip, 0.0); G.main.talk.cast[n] = q.m; G.main.talk._crowd(); return q.m
 
 func sit(n: String, clip := "sit_ground") -> void:
 	var m: CharModel = G.main.talk.cast.get(n)
@@ -337,7 +337,7 @@ func _ending() -> void:
 	for k in 7:
 		for n: String in tk.cast: var q: CharModel = tk.cast[n]; if (k + n.length()) % 2 == 0: Fx.motes(q.global_position + Vector3(0, 1.5 * q.scale.y, 0), Color(1.0, 0.98, 0.94, 0.9), 3, 2.2, 0.30, 0.9, -1.3, "up", false)
 		Fx.ring(c + Vector3(0, 0.2 + 0.3 * k, 0), Color("fff0c8"), 10.0 + 3.0 * k, 1.5); G.world.set_hour(4.9 + 0.26 * k); G.rig.shake = 0.12; await sec(0.5)
-	Sfx.play("tiger", c, 2.0, 0.9); await G.rig.fade(1.0, 1.0, Color(1, 1, 1)); w.queue_free(); await _elder(tk, b); await _feast(tk); await _farewell(tk)
+	Sfx.play("tiger", c, 2.0, 0.9); await G.rig.fade(1.0, 1.0, Color(1, 1, 1)); w.queue_free(); await _elder(tk, b); await _feast(tk)
 
 func _elder(tk: Talk, b: Sangun) -> void:
 	## the first sun in three months, and somebody who remembers a name
@@ -380,9 +380,3 @@ func _feast(tk: Talk) -> void:
 	await say([["hojin", "큰아버지 몫이야. …밥은 먹고 다녀야지.", "smile"], ["산군", "…꿩은, 없느냐."], ["hojin", "이제부터는 내가 잡아. 문 앞에 놓고 갈 테니까, 놀라지나 마.", "fun"], ["eunbyeol", "있잖아, 호랑이 배는 떡보다 푹신해! 나 오늘 여기서 잘래!", "joy"], ["산군", "…가벼운 것이 올라왔구나. 달 냄새가 난다."]])
 	tk._want = 0.0; await sec(0.8); await G.rig.fade(1.0, 0.8); bowl.queue_free(); leave(); for k in ["gudeul", "daon", "soebi", "mani", "mukeon"]: pl.person(k, P(k), Y(k))
 	_diggers(); G.main.scene_foe = null; b.remove(); G.main.boss = null
-
-func _farewell(tk: Talk) -> void:
-	Sfx.music("still", 1.0); await G.main.curtain("다음 날 아침, 흰나루", "", 2.6); await pier(8.6)
-	await say([["maru", "이야, 돛대의 고드름이 죄다 녹았네! 물이 뚝뚝, 봄 처마 같아!", "joy"], ["hojin", "다음 보름 전에는 돌아온다. 꿩 갚을 차례거든.", ""], ["eunbyeol", "방금 웃었지? 웃었어!", "joy"], ["hojin", "안 웃었다.", ""], ["danhwi", "…웃었네.", "fun"],
-		["maru", "그건 그렇고, 서쪽 소식이야. 새벌에서는 모래가 밤마다 노래를 부른대. 별 하나가 석 달째 꼼짝을 안 한다나.", "sorrow"], ["seolha", "움직이지 않는 별이라면… 길잡이별은 아닌데.", "surprised"], ["mujin", "새벌이라면 황금으로 덮였다던 옛 왕국이 아니오. 무덤뿐인 줄 알았더니.", ""], ["hani", "거기서도 누가 기다리고 있을 거예요. 가요, 모두!", "joy", "cheer"]])
-	await G.rig.fade(1.0, 0.8)

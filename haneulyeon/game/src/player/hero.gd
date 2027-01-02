@@ -47,6 +47,7 @@ var _step := 0
 var _step_t := 0.0
 var _cn := Vector3.ZERO           # wall normal while climbing
 var _push := 0.0
+var _hang := 0.0
 var _m0 := Vector3.ZERO
 var _m1 := Vector3.ZERO
 var _inv := 0.0                   # invulnerable
@@ -205,6 +206,7 @@ func _buttons(c: Ctl, dt: float) -> void:
 	if c.hit("food"): eat()
 	for i in 5:
 		if c.hit("p%d" % i): swap(Crew.front(i))
+	if c.hit("act") and item and state == CLIMB and not ray(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 1.3, 0)).is_empty(): _state(GROUND)        # one step off the wall, and there it is
 	if c.hit("act") and item and state in [GROUND, SWIM]: c.eat("act"); item.use(self)
 	if state in [GROUND, AIR, GLIDE, SWIM] or (state == ATTACK and _can_chain()) or (state == DASH and _t > 0.24): _act()
 
@@ -420,7 +422,8 @@ func _off() -> void: floor_snap_length = 0.42; velocity = Vector3(_sl.x, -1.0, _
 
 # ------------------------------------------------------------------ climbing
 func _try_climb(w: Vector3, dt: float) -> void:
-	if w.length() < 0.3 or stam < 4.0 or (item and state == GROUND and w.dot(item.global_position - global_position) > 0.0 and item.global_position.distance_squared_to(global_position) < 4.0): _push = 0.0; return        # what one can use is not climbed
+	if _hang < 0.0: _hang = minf(_hang + dt, 0.0); _push = 0.0; return
+	if w.length() < 0.3 or stam < 4.0 or (item and w.dot(item.global_position - global_position) > 0.0 and item.global_position.distance_squared_to(global_position) < (4.0 if state == GROUND else 2.0)): _push = 0.0; return        # what one can use is not climbed
 	var d := w.normalized(); var o := global_position
 	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 0.72)
 	if h.is_empty() or h.collider.has_meta("no_climb") or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
@@ -450,6 +453,8 @@ func _climb(dt: float) -> void:
 	var gap: float = (h.position - (o + Vector3(0, 0.95, 0))).dot(-_cn) - 0.36
 	velocity = v - _cn * clampf(gap * 9.0, -3.0, 3.0)
 	move_and_slide()
+	_hang = _hang + dt if m.y > 0.5 and global_position.distance_to(o) < 0.25 * dt else 0.0
+	if _hang > 0.7 and not ray(global_position, global_position - Vector3(0, 2.6, 0)).is_empty(): _hang = -1.4; _state(AIR); _air = 0.5; velocity = _cn * 2.6; model.play("fall", 0.2); return        # a hat or a ledge bars the way up something small: let go of it
 	face = lerp_angle(face, atan2(_cn.x, _cn.z), 1.0 - exp(-12.0 * dt))
 	model.play("climb", 0.2, clampf(v.length() * 0.62, 0.0, 2.2) * (1.0 if m.y >= -0.1 else -1.0))
 	if m.y > 0.1 or _m0.y > 0.0:

@@ -42,18 +42,20 @@ func _top(t: String, sub: String) -> void:
 
 # ------------------------------------------------------------------ 장 선택
 func _lands() -> void:
-	_top("장 선택", "어느 섬으로 떠날까요?"); var d: Dictionary = G._read().get("st", {}); var has: bool = d.get("begun", false); const CW := 274.0; var x := 64.0
+	## three painted cards, the whole picture of an island with its name at the foot
+	_top("장 선택", "어느 섬으로 떠날까요?"); var d: Dictionary = G._read().get("st", {}); var has: bool = d.get("begun", false); const CW := 458.0; const CH := 752.0; var x := 64.0
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.34, 0.62, 1.0]); g.colors = PackedColorArray([Color(0.02, 0.04, 0.12, 0.0), Color(0.02, 0.04, 0.12, 0.62), Color(0.02, 0.04, 0.12, 0.88), Color(0.02, 0.03, 0.09, 0.96)]); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 256
 	for i in Land.ALL.size():
-		var k: String = Land.ALL[i]; var here := Land.known(k); var b := btn("", 30, func(): _go({fresh = not has, land = k}), false, "", 22); b.disabled = not here; b.add_theme_stylebox_override("normal", style(Color(0.62, 0.72, 1.0, 0.06), 22, Color(Ui.GOLD, 0.40), 2)); put(root, b, x, 168, CW, 748)
-		if here:
-			var L := Land.make(k); var f := L.path("card.png"); var r := Panel.new(); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW; r.add_theme_stylebox_override("panel", style(Color(0.10, 0.14, 0.26), 16, Color(0, 0, 0, 0), 0, 0)); put(b, r, 9, 9, CW - 18, 398)
-			if ResourceLoader.exists(f): var im := img(load(f), CW - 18); im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; put(r, im, 0, 0, CW - 18, 398)
-			put(b, tag("%d장" % L.n, Ui.GOLD, 24), 20, 20); put(b, mid(lab(L.ko, 42, Ui.CREAM, "title"), CW), 0, 414); put(b, mid(lab(L.sub, 23, Ui.GOLD, "title"), CW), 0, 470); var a := Menu.para(L.about, 21, CW - 40); put(b, a, 20, 510)
-			var q: Dictionary = d if d.get("land", "l1") == k else d.get("lands", {}).get(k, {}); var lit: int = q.get("lit", []).size() if has else 0; var done: bool = int(q.get("quest", {}).get("side", {}).get("main", 0)) >= 99 if has else false
-			var s := "이야기를 마쳤다" if done else ("여행하는 중" if has and (lit > 0 or d.get("land", "l1") == k) else "아직 가 보지 않은 섬"); put(b, mid(lab(s, 21, Color("a8f0d0") if done else (Ui.CREAM if lit > 0 else Color(Ui.MIST, 0.7))), CW), 0, 700)
-			for e in 5: var g := Menu.gem(G.ELEM[e].id, 28, G.ELEM[e].col, L.shrines.keys().any(func(n): return L.shrines[n][2] == e and n in q.get("lit", [])) if has else false); put(b, g, CW * 0.5 + (e - 2) * 36 - 14, 662)
-		else: put(b, img(pic("sail"), 96, Color(1, 1, 1, 0.20)), (CW - 96) * 0.5, 250); put(b, tag("%d장" % (i + 1), Color(0.6, 0.66, 0.8), 24), 20, 20); put(b, mid(lab("다음 바람을\n기다리는 섬", 27, Color(Ui.MIST, 0.6), "title"), CW), 0, 470)
-		x += CW + 15.5
+		var k: String = Land.ALL[i]; var here := Land.known(k); var b := btn("", 30, func(): _go({fresh = not has, land = k}), false, "", 26); b.disabled = not here; b.add_theme_stylebox_override("normal", style(Color(0.62, 0.72, 1.0, 0.10), 26, Color(Ui.GOLD, 0.60), 2)); put(root, b, x, 166, CW, CH); x += CW + 29.0
+		if not here: put(b, mid(lab("%d장" % (i + 1), 40, Color(Ui.MIST, 0.6), "title"), CW), 0, 340); continue
+		var L := Land.make(k); var f := L.path("card.png"); var r := Panel.new(); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW; r.add_theme_stylebox_override("panel", style(Color(0.10, 0.14, 0.26), 19, Color(0, 0, 0, 0), 0, 0)); put(b, r, 8, 8, CW - 16, CH - 16)
+		if ResourceLoader.exists(f): var im := img(load(f), CW - 16); im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; put(r, im, 0, 0, CW - 16, CH - 16)
+		var sh := img(gt, CW - 16); sh.stretch_mode = TextureRect.STRETCH_SCALE; put(r, sh, 0, 286, CW - 16, CH - 302)
+		b.mouse_entered.connect(func(): r.self_modulate = Color(1.3, 1.3, 1.3); r.modulate = Color(1.10, 1.10, 1.08)); b.mouse_exited.connect(func(): r.self_modulate = Color.WHITE; r.modulate = Color.WHITE)
+		put(b, tag("%d장" % L.n, Ui.GOLD, 27), 24, 24); put(b, mid(lab(L.ko, 58, Ui.CREAM, "title"), CW), 0, 398); put(b, mid(lab(L.sub, 27, Ui.GOLD, "title"), CW), 0, 474); var a := Menu.para(L.about, 24, CW - 76); put(b, a, 38, 520)
+		var q: Dictionary = d if d.get("land", "l1") == k else d.get("lands", {}).get(k, {}); var lit: int = q.get("lit", []).size() if has else 0; var done: bool = int(q.get("quest", {}).get("side", {}).get("main", 0)) >= 99 if has else false
+		for e in 5: var j := Menu.gem(G.ELEM[e].id, 34, G.ELEM[e].col, L.shrines.keys().any(func(n): return L.shrines[n][2] == e and n in q.get("lit", [])) if has else false); put(b, j, CW * 0.5 + (e - 2) * 46 - 17, 652)
+		var s := "이야기를 마쳤다" if done else ("여행하는 중" if has and (lit > 0 or d.get("land", "l1") == k) else "아직 가 보지 않은 섬"); put(b, mid(lab(s, 23, Color("a8f0d0") if done else (Ui.CREAM if lit > 0 else Color(Ui.MIST, 0.8))), CW), 0, 702)
 
 # ------------------------------------------------------------------ 설정
 func _opts() -> void: _top("설정", ""); Opts.fill(root, 64, 176, 1432, func(): show_page("opts"))

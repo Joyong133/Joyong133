@@ -97,11 +97,15 @@ func _ice(sh: String) -> ShaderMaterial:
 	if not _clear.has(sh): _clear[sh] = _mat(sh, {noise = noise})
 	return _clear[sh]
 
+const STAR := Vector3(-0.66, 0.30, 0.69)           # where the second sun went in the end: every land sees it before the morning
+var _dome: MeshInstance3D
+func morning_star(k: float) -> void: _dome.material_override.set_shader_parameter("star", k)
+
 func _sky() -> void:
 	sky = Node3D.new(); sky.name = "Sky"; add_child(sky)
 	var d := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 100.0; sm.height = 200.0; sm.radial_segments = 32; sm.rings = 16; d.mesh = sm
 	d.material_override = _mat("sky", {clouds = load(DIR + "clouds.png")}); d.material_override.render_priority = -100
-	d.extra_cull_margin = 16000.0; sky.add_child(d)
+	d.extra_cull_margin = 16000.0; sky.add_child(d); _dome = d; if G.finished("l3"): morning_star(1.0)
 	_sea()
 
 func _sea() -> void:

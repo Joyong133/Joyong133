@@ -59,7 +59,7 @@ static func make(n: String, use_springs := true, shadow := true) -> CharModel:
 		var m := mat_for(load(tp), is_face, shadow and not is_face)
 		if key == "hair": m.set_shader_parameter("shine", Color(Color(String(info(n).get("shine", "#ffffff"))), 0.8))
 		mi.material_override = m
-		mi.extra_cull_margin = 1.2; mi.lod_bias = DETAIL       # half the triangles at the usual distance behind the hero, everything in a close-up
+		mi.extra_cull_margin = 0.3; mi.lod_bias = DETAIL       # half the triangles at the usual distance behind the hero, everything in a close-up. (A viewer inside the box gets everything, so the box must not be wide)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		c.mats.append(m); c._chain.append([m, m.next_pass, m.next_pass.next_pass])
@@ -128,6 +128,7 @@ func play(anim: String, blend := 0.15, speed := 1.0, from := -1.0, restart := fa
 	if restart and ap.current_animation == anim: ap.stop(true)
 	ap.play(anim, blend, 1.0)
 	ap.speed_scale = speed
+	if blend <= 0.0: _settle = 2
 	if from >= 0.0: ap.seek(from, false)
 
 func length(anim: String) -> float:
@@ -174,7 +175,14 @@ func talk(sec: float) -> void:
 	_talk = sec
 	if puppet: puppet.voice = sec
 
+var _was := Transform3D(Basis.IDENTITY, Vector3.INF)
+var _settle := 0                 # frames for which cloth and hair start again from rest
 func _process(dt: float) -> void:
+	if springs:
+		var g := global_transform
+		if g.origin.distance_squared_to(_was.origin) > 2.0 or g.basis.z.dot(_was.basis.z) < 0.3 * g.basis.z.length_squared(): _settle = 2
+		_was = g
+		if _settle > 0: _settle -= 1; springs.reset()
 	if _flash > 0.0:
 		_flash = maxf(_flash - dt * 6.0, 0.0)
 		param("flash_col", Color(1, 1, 1, _flash))

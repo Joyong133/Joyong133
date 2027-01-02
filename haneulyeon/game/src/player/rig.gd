@@ -58,9 +58,11 @@ func cover(k: float, c := Color(0.02, 0.03, 0.06)) -> void:
 	_fk = k; _fade.visible = k > 0.004; _fade.material_override.set_shader_parameter("col", Color(c, k))
 
 func fade(k: float, sec := 0.3, c := Color(0.02, 0.03, 0.06)) -> void:
+	## a later call takes over; whoever waits for the earlier one goes on all the same
 	if _ft: _ft.kill()
 	if sec <= 0.0: cover(k, c); return
-	_ft = create_tween(); _ft.set_ignore_time_scale(true); _ft.tween_method(func(x): cover(x, c), _fk, k, sec); await _ft.finished
+	var t := create_tween(); _ft = t; t.set_ignore_time_scale(true); t.tween_method(func(x): cover(x, c), _fk, k, sec)
+	while t.is_valid() and t.is_running(): await get_tree().process_frame
 
 func stand(p: Vector3, to: Vector3) -> void:
 	## put the viewer's eyes at p, looking towards a point; in the headset only the heading follows

@@ -262,11 +262,15 @@ func curtain(big: String, small := "", secs := 4.0) -> void:
 		if e > 0.9 and e < secs - 0.7 and (G.ctl.hit("act") or G.ctl.hit("atk") or G.ctl.hit("jump")): e = secs - 0.7
 	n.queue_free()
 
-const CREDITS := "하늘연\n다섯 기운의 섬\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n\n마을 사람들\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n그리고\n천 년을 받쳐 준 용\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\nIBM Plex Sans KR · 고운바탕 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
-func credits() -> void:
-	Sfx.music("credits", 1.0); _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2] + Vector3(0, 8, 0), 18.2); var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
-	var f := rig.flat(); var o := rig.head() + f * 3.0; var h := CREDITS.count("\n") * 0.105 + 1.0; var t := 0.0; await rig.fade(0.0, 1.5)
+const CREDITS := "하늘연\n세 섬의 바람\n\n\n바람을 탄 이들\n하늬  ·  무진  ·  단휘  ·  설하  ·  은별\n여울  ·  호진\n\n하늘연섬\n은행나무 할매  ·  훈장 어른  ·  버들  ·  범쇠  ·  소리  ·  만복\n\n영등섬\n덕이 할망  ·  석돌  ·  삼춘  ·  연화  ·  몽돌이\n\n흰뫼\n구들할멈  ·  다온  ·  쇠비  ·  묵언스님\n어인마니  ·  막동  ·  솔네  ·  까동\n\n그리고\n천 년을 받쳐 준 용\n불을 품고 버틴 큰하르방\n추위를 혼자 마신 산군\n바람을 데려온 영등할망\n해를 안고 걸어온 소별왕\n\n언제나 배를 대 준 사공 마루\n\n\n몸의 바탕\nVRoid Project 견본 모델 (CC0)\n\n몸짓의 바탕\nMesh2Motion (CC0)\n\n글꼴\nIBM Plex Sans KR · 고운바탕 (SIL OFL)\n\n만든 도구\nGodot Engine · Blender · OpenXR\n\n\n끝까지 함께 날아 주셔서 고맙습니다"
+func credits(kites: Kites, eye := Vector3.INF, to := Vector3.INF) -> void:
+	## the names of everybody, in the morning, with kites all over the sky. The curtain is down before and after
+	const H0 := 7.0; Sfx.music("credits", 1.0)
+	if eye == Vector3.INF: _vista(world.height(G.land.view[0].x, G.land.view[0].y) + G.land.view[1], G.land.view[2] + Vector3(0, 8, 0), H0)
+	else: world.set_hour(H0); rig.stand(eye, to)
+	var l := Ui.text(CREDITS, 0.085, Ui.CREAM, "title", HORIZONTAL_ALIGNMENT_CENTER, 110); l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.top_level = true; add_child(l)
+	var f := rig.flat(); var o := rig.head() + f * 3.0; var h := CREDITS.count("\n") * 0.105 + 1.0; var t := 0.0; kites.set_up(rig.head(), f); l.global_position = o - Vector3(0, 9.0, 0); await rig.fade(0.0, 1.5)
 	while t < 1.0:
-		l.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), o + Vector3(0, lerpf(-1.5, h + 1.0, t), 0)); await get_tree().process_frame; t += get_process_delta_time() / (46.0 if not G.ctl.on("act") and not G.ctl.on("atk") else 9.0)
-		world.set_hour(18.2 + t * 1.0)
-	await rig.fade(1.0, 1.2); l.queue_free(); Sfx.music("", 1.0); world.set_hour(8.0); hero.teleport(hero.safe_pos, hero.face); rig.fade(0.0, 1.2)
+		l.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), o + Vector3(0, lerpf(-1.5, h + 1.0, t), 0)); await get_tree().process_frame; t += get_process_delta_time() / (62.0 if not G.ctl.on("act") and not G.ctl.on("atk") else 9.0)
+		world.set_hour(H0 + t * 1.4)
+	await rig.fade(1.0, 1.2); l.queue_free(); Sfx.music("", 1.0)

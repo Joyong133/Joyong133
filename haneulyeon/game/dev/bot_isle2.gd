@@ -17,7 +17,7 @@ func do_where() -> void:
 	var w := G.world; var pl: Places = G.main.places; var odd := 0
 	for c in pl.chests:
 		var p := c.global_position; var g := w.height(p.x, p.z); var n := w.normal(p.x, p.z).y; var wa := w.water(p.x, p.z); var bits := ""
-		if p.y - g > 0.6: bits += " above ground %.1f" % (p.y - g)
+		if p.y - g > 0.6 and G.hero.ray(p + Vector3(0, 0.3, 0), p - Vector3(0, 0.25, 0)).is_empty(): bits += " above ground %.1f" % (p.y - g)
 		if n < 0.80 and p.y - g < 0.6: bits += " steep %.2f" % n
 		if wa > p.y + 0.1: bits += " under water"
 		if rim(p.x, p.z) < 4.0 and p.y - g < 0.6: bits += " at the rim"

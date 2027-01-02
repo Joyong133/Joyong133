@@ -593,7 +593,23 @@ def chong():
     return P
 
 
-LATER = dict(jaksal=jaksal, chong=chong)
+def gawi():
+    """the silver scissors of the young king: they cut the wind"""
+    SV = dict(col='#f0f5ff', dark='#66789f')
+    P = []
+    for sg in (1, -1):
+        R = rot([0, 0, 1], -9. * sg)
+        q = np.array([(-.0020, -.012), (.0085, -.012), (.0120, .008), (.0136, .034), (.0118, .075), (.0074, .115), (.0004, .153), (-.0020, .150)]) * [sg, 1]
+        P.append(extrude_poly(q, .0036, .14, paint='metal', **SV).xform(R=R, t=[0, 0, .0021 * sg]))
+        a = np.radians(np.linspace(62, 62 + 352, 20))
+        lp = np.c_[-.037 + .027 * np.cos(a), -.080 + .038 * np.sin(a)]
+        h = np.vstack([[(0., -.004), (-.0060, -.018), (-.0150, -.034)], lp]) * [sg, 1]
+        P.append(tube(spline(np.c_[h, np.zeros(len(h))], 60), .0038, 8, paint='metal', **SV).xform(R=R, t=[0, 0, .0021 * sg]))
+    P.append(ringlathe([(.0001, .0052), (.0052, .0046), (.0066, .0), (.0052, -.0046), (.0001, -.0052)], 14, 'metal', col='#ffd88a', dark='#8a5a1c').xform(R=rot([1, 0, 0], 90)))
+    return P
+
+
+LATER = dict(jaksal=jaksal, chong=chong, gawi=gawi)
 ALL = dict(hwando=hwando, scabbard=scabbard, woldo=woldo, gakgung=gakgung, bowstring=bowstring, arrow=arrow, mallet=mallet, brush=brush, kite=kite)
 
 
@@ -683,6 +699,6 @@ def main(out):
 if __name__ == '__main__':
     if len(sys.argv) > 2:
         for n_ in sys.argv[2].split(','):
-            one(sys.argv[1], n_)
+            one(sys.argv[1], n_, 512 if n_ == 'gawi' else 1024)
     else:
         main(sys.argv[1])

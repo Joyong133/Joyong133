@@ -12,7 +12,7 @@ func run() -> void:
 	c = G.st.coin; var e: int = G.st.food; check("fried fish", await visit("gudeul", [0]) and G.st.food == e + 3 and G.st.coin == c - 20, "food %d coins %d" % [G.st.food, G.st.coin])
 	var s0 := h.stam_max; check("offering: breath", await visit("mukeon", [0]) and h.stam_max > s0 + 10.0, "stamina %.0f -> %.0f" % [s0, h.stam_max])
 	var m0 := h.max_hp(); check("offering: body", await visit("mukeon", [1]) and h.max_hp() > m0 * 1.05, "health %.0f -> %.0f" % [m0, h.max_hp()])
-	for k in ["maru", "daon", "mani", "kkadong", "dongja", "makdong", "solne", "hojin"]: if Npc.by.has(k): check("a word with " + k, await visit(k, [1]), "")
+	for k in ["maru", "daon", "mani", "kkadong", "dongja", "makdong", "solne", "hojin"]: if Npc.by.has(k): check("a word with " + k, await visit(k, [] if k == "maru" else [1]), "")
 	print("people ", Npc.by.keys())
 	var w: Item = null; for i in Item.all: if i.get_script() and i.label.contains("산군"): w = i
 	check("the lord of the mountain lies in the sun", w != null, w.label if w else "nobody")

@@ -57,7 +57,7 @@ func setup() -> void:
 	boss = true; info = {ko = "장산범", hp = 5200.0, atk = 118.0, spd = 6.0, r = 0.85, tall = 1.95, scale = 1.18, exp = 700, coin = 300, poise = 21.0}
 	radius = info.r; tall = info.tall; _size = info.scale; hp_max = info.hp * (1.0 + 0.22 * (lvl - 1)); hp = hp_max; poise = info.poise; el = G.METAL; c = home
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.5; floor_max_angle = deg_to_rad(55); _q.collision_mask = 1; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.6; sh.height = 1.9; cs.shape = sh; cs.position.y = 0.95; add_child(cs)
-	rig = JangsanRig.new(); add_child(rig); rig.build(); beast = rig; rig.scale = Vector3.ONE * _size; rig.mi.lod_bias = 0.5; rig.mi.extra_cull_margin = 4.0; rig.anger = 0.6; gust = Gust.make(self, Color("86b8ff"), Color("f6faff"), 0.5); _face(face); _go2(COME)
+	rig = JangsanRig.new(); add_child(rig); rig.build(); beast = rig; rig.scale = Vector3.ONE * _size; rig.mi.lod_bias = 0.5; rig.mi.extra_cull_margin = 1.5; rig.anger = 0.6; gust = Gust.make(self, Color("86b8ff"), Color("f6faff"), 0.5); _face(face); _go2(COME)
 
 func alive() -> bool: return state != DEAD and phase not in [FLEE, GONE]
 func mid() -> Vector3: return global_position + Vector3(0, tall * 0.55, 0)

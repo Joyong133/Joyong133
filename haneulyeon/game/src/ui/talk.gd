@@ -116,7 +116,7 @@ func arrange(spots: Dictionary, e: Vector3, m: Vector3, fade := true) -> void:
 
 func _crowd() -> void:
 	## the more people, the simpler everybody: unseen from where the viewer stands, a fifth of the whole picture for the headset
-	var k := clampf(4.0 / maxf(cast.size(), 1.0), 0.42, 1.0)
+	var k := clampf(3.4 / maxf(cast.size(), 1.0), 0.36, 1.0)
 	for m in cast.values(): if m is CharModel: m.detail(k)
 
 func _over(n: String, p: Vector3, r: float) -> void:

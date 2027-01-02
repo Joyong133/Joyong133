@@ -53,7 +53,7 @@ func setup() -> void:
 	boss = true; info = {ko = "산군", hp = 10400.0, atk = 162.0, spd = 6.5, r = 1.7, tall = 3.3, scale = SC, exp = 2200, coin = 1200, poise = 34.0}
 	radius = info.r; tall = info.tall; _size = SC; hp_max = info.hp * (1.0 + 0.22 * (lvl - 1)); hp = hp_max; poise = info.poise; el = G.METAL; c = home
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.6; floor_max_angle = deg_to_rad(55); _q.collision_mask = 1; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 1.15; sh.height = 3.2; cs.shape = sh; cs.position.y = 1.6; add_child(cs)
-	rig = TigerRig.new(); add_child(rig); rig.build(); beast = rig; rig.scale = Vector3.ONE * SC; rig.mi.lod_bias = 0.6; rig.mi.extra_cull_margin = 8.0; rig.anger = 1.0; gust = Gust.make(self, Color("5fb4ff"), Color("f2fbff")); _face(face); _go2(COME)
+	rig = TigerRig.new(); add_child(rig); rig.build(); beast = rig; rig.scale = Vector3.ONE * SC; rig.mi.lod_bias = 0.6; rig.mi.extra_cull_margin = 1.5; rig.anger = 1.0; gust = Gust.make(self, Color("5fb4ff"), Color("f2fbff")); _face(face); _go2(COME)
 	for i in 2: var e := Fx.glow(1.5, Color("7fd4ff"), 1.5); e.visible = false; e.top_level = true; add_child(e); _eyes.append(e)
 
 func alive() -> bool: return state != DEAD and phase not in [HEAVE, CALM]
@@ -401,7 +401,7 @@ func _peace(dt: float) -> void:
 		var d: Vector3 = path[0] - global_position; d.y = 0; rig.pose = ""
 		if d.length() < 0.5: path.pop_front()
 		else: _turn(d, 2.5, dt); v = fwd() * speed_ * clampf(fwd().dot(d.normalized()), 0.1, 1.0)
-	_move(v, dt)
+	if path.size() or not rest: _move(v, dt)            # at rest nothing may push him off his place
 
 func remove() -> void:
 	for s in waves: s.n.queue_free()

@@ -1,4 +1,4 @@
-"""Lacquer and mother-of-pearl: the ornaments of the interface.  ornament.py <out dir> <title font.ttf> <latin font.ttf>
+"""Lacquer and mother-of-pearl: the ornaments of the interface.  ornament.py <out dir> <title font.ttf> <latin font.ttf> [names]      fonts: GowunBatang-Bold, IBMPlexSansKR-SemiBold
 board.png, ribbon.png   R nacre inlay, G which piece of shell (its angle to the light), B gold wire
 starmap.png             R chart lines, G stars, B milky way        (after the old round star charts)
 pedestal.png            R lines, G raised parts                     (after lotus roof tiles)
@@ -357,7 +357,7 @@ def logo():
         B.stroke([(cx + s * 262, y), (cx + s * 640, y)], 3.4, .9)
         B.poly([(cx + s * 244 - 10, y), (cx + s * 244, y - 10), (cx + s * 244 + 10, y), (cx + s * 244, y + 10)])
     f2 = ImageFont.truetype(sys.argv[2], 66 * SS)
-    t = '다섯 섬의 바람'
+    t = '세 섬의 바람'
     B.d.text((cx * SS - B.d.textlength(t, font=f2) / 2, (y - 47) * SS), t, font=f2, fill=255, stroke_width=1, stroke_fill=255)
     f3 = ImageFont.truetype(sys.argv[3], 29 * SS)
     t = 'HANEULYEON'

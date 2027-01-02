@@ -7,6 +7,7 @@ global uniform vec4 g_sky_mid : source_color;
 global uniform vec4 g_sky_top : source_color;
 global uniform vec4 g_cloud_a : source_color;   // lit
 global uniform vec4 g_cloud_b : source_color;   // shaded
+uniform float star = 0.0;                       // the morning star
 varying vec3 dir;
 
 void vertex() {
@@ -37,6 +38,14 @@ void fragment() {
 		vec2 o = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.6 - 0.3;
 		float tw = 0.65 + 0.35 * sin(g_time * (1.0 + r * 3.0) + r * 40.0);
 		col += vec3(0.85, 0.92, 1.0) * smoothstep(0.10 * r + 0.02, 0.0, length(f - o)) * step(0.72, r) * tw * g_night * open * clamp(el * 0.06, 0.0, 1.0);
+	}
+	if (star > 0.0) {
+		const vec3 S = vec3(-0.6595, 0.2998, 0.6895); float sk = dot(d, S);
+		if (sk > 0.985) {
+			vec3 r = normalize(vec3(S.z, 0.0, -S.x)); vec2 p = vec2(dot(d, r), dot(d, cross(S, r))) * 57.3; float l = length(p); float tw = 0.90 + 0.10 * sin(g_time * 2.3);
+			float ray = exp(-abs(p.x) * 6.5) * exp(-abs(p.y) * 0.56) + exp(-abs(p.y) * 6.5) * exp(-abs(p.x) * 0.56);
+			col += vec3(1.0, 0.95, 0.82) * (smoothstep(0.60, 0.30, l) * 1.3 + exp(-l * 0.80) * 0.46 + ray * 0.60 * tw) * smoothstep(0.985, 0.992, sk) * star * open * mix(0.12, 1.0, smoothstep(0.02, 0.55, g_night));
+		}
 	}
 	float disc = smoothstep(0.99930, 0.99950, sd);
 	col += g_sun_col.rgb * (pow(max(sd, 0.0), 90.0) * 0.35 + pow(max(sd, 0.0), 900.0) * 0.5) * mix(1.0, 0.4, g_night) * open;

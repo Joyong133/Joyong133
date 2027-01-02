@@ -19,6 +19,7 @@ func _ready() -> void:
 	RenderingServer.render_loop_enabled = G.main.headset != null       # an OpenXR runtime waits for every frame it was promised
 	G.opt.turn = "smooth"
 	if G.main.headset == null: headset_detail()
+	if "aa=0" in OS.get_cmdline_user_args(): get_viewport().msaa_3d = Viewport.MSAA_DISABLED          # a quicker look
 	await wait(0.6)
 	await run()
 	print("RESULT ok=%d bad=%d  game seconds %.0f" % [ok, bad, clock]); get_tree().quit(0 if bad == 0 else 1)

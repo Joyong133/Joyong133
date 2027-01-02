@@ -30,6 +30,7 @@ const WHO := {
 	makdong = {ko = "심마니 막동", idle = "idle_arms", alt = ["greet", "idle_b", "scratch"], voice = 0.90},
 	solne = {ko = "심마니 솔네", idle = "idle", alt = ["listen", "greet", "interact"], voice = 1.12},
 	dongja = {ko = "동자삼", idle = "idle", alt = ["greet", "dance_a", "cheer", "confused"], voice = 1.95, perch = 0.55},
+	sobyeol = {ko = "소별왕", idle = "idle", alt = ["listen", "idle_b"], voice = 0.76},
 	kkadong = {ko = "까동", idle = "idle", alt = ["greet", "confused", "listen", "cheer"], voice = 1.86, perch = 0.62, scale = 0.78}}
 static var by := {}
 var key := ""

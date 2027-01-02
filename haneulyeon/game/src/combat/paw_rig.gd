@@ -141,7 +141,14 @@ func _stand(dt: float) -> void:
 	for S_: String in ["Left", "Right"]:
 		var s := -1.0 if S_ == "Left" else 1.0; _r(S_ + "Lid", Vector3(-1.50 * clampf(_v[MISC].y + 0.22 * maxf(_v[MISC].z, 0.0), 0.0, 1.0), 0, -0.20 * s * _v[MISC].z)); _r(S_ + "Brow", Vector3(0, 0, 0.62 * s * _v[MISC].z)); if id.has(S_ + "Brow"): shift(S_ + "Brow", Vector3(0, -0.016 * _v[MISC].z, 0))
 		_r(S_ + "Ear", Vector3(-0.5 * maxf(_v[MISC].z, 0.0) + 0.10 * sin(tm * 2.1 + s), 0.3 * s * maxf(_v[MISC].z, 0.0), 0))
-	for i in _tails.size(): sk.set_bone_pose_rotation(_tails[i], Quaternion.from_euler(Vector3(_v[TAIL].x * 0.45 + 0.05 * sin(tm * 1.9 - i * 0.9), _v[TAIL].y * 0.34 + (0.10 + 0.05 * i) * sin(tm * 1.35 - i * 0.75), 0)))
+	var tb := H; var to := oh; var down := _v[POS].y < -0.25 * tall            # a tail of somebody lying down rests on the ground and does not go through it
+	for i in _tails.size():
+		var q := Quaternion.from_euler(Vector3(_v[TAIL].x * 0.45 + 0.05 * sin(tm * 1.9 - i * 0.9), _v[TAIL].y * 0.34 + (0.10 + 0.05 * i) * sin(tm * 1.35 - i * 0.75), 0))
+		if down:
+			to += tb * (_arm["Tail%d" % (i + 1)] as Vector3); var R := tb * Basis(q); var off: Vector3 = _arm["Tail%d" % mini(i + 2, _tails.size())]; var d := R * off; var L := d.length(); var y := clampf(0.055 * tall - to.y, -L * 0.98, L * 0.98)
+			if d.y < y: var fl := Vector3(d.x, 0, d.z); fl = fl.normalized() if fl.length() > 0.001 else Vector3.BACK; R = Basis(Quaternion(d / L, (fl * sqrt(L * L - y * y) + Vector3(0, y, 0)) / L)) * R
+			q = (tb.transposed() * R).get_rotation_quaternion(); tb = R
+		sk.set_bone_pose_rotation(_tails[i], q)
 	_loose = _loose.lerp(Vector3(clampf(_v[POS].z * 0.6, -0.5, 0.5) + 0.05 * sin(tm * 2.3), 0, clampf(sway * 0.12, -0.4, 0.4) + 0.04 * sin(tm * 1.6)), 1.0 - exp(-5.0 * dt)); _r("Scarf", _loose * 0.5)
 
 func _r(b: String, v: Vector3) -> void: if id.has(b): sk.set_bone_pose_rotation(id[b], Quaternion.from_euler(v))

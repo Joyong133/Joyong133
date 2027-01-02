@@ -316,7 +316,7 @@ func _mirror(tk: Talk, b: Harubang, kid: Npc, gd: Npc, w: Wind) -> void:
 	await tk.say([
 		["큰하르방", "…하늘이 보이는구나. 얼마 만이냐."], ["mongdol", "하르방, 이제 집에 가자!", "joy", "cheer"], ["큰하르방", "내 집은 여기다. 이 못에 비친 하늘이 참 곱구나. 대신 매일 놀러 오너라."], ["mongdol", "매일 올 거야! 하루에 백 번 올 거야!", "joy"],
 		["hani", "하르방 어르신. 바람을 자른 사람을 보셨어요?", ""], ["큰하르방", "보았지. 흰옷을 입은 젊은 왕이었다. 손에 은가위를 들고 있더구나. 그런데 말이다…"], ["큰하르방", "울고 있었단다. 제 손이 베인 것처럼."],
-		["yeongdeung", "…그 아이가, 아직도 그러고 있구나.", "sorrow"], ["hani", "아는 분이세요?", "surprised"], ["yeongdeung", "바람이 다섯 섬을 다 잇거든, 그때 이야기해 주마. 지금은 가거라. 북쪽 바람이 떨고 있어.", ""]])
+		["yeongdeung", "…그 아이가, 아직도 그러고 있구나.", "sorrow"], ["hani", "아는 분이세요?", "surprised"], ["yeongdeung", "지금은 가거라. 북쪽 바람이 떨고 있어. 세 바람이 다시 하나로 이어지거든, 그때 그 아이 이야기를 해 주마.", ""]])
 	await G.rig.fade(1.0, 0.6); G.main.scene_foe = null; b.remove(); G.main.boss = null; _leave(); G.main.places.dismiss("yeongdeung"); G.main.places.dismiss("mongdol")
 
 func _feast(tk: Talk) -> void:

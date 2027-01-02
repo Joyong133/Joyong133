@@ -3,7 +3,7 @@ extends Land
 
 func _init() -> void:
 	n = 3; story = "res://src/lands/tale3.gd"; ko = "흰뫼"; sub = "눈과 범의 산"; about = "한여름에도 눈이 그치지 않는 북쪽 산. 숲에서는 아는 목소리가 이름을 부르고, 산마루에는 범이 산다."
-	lvl = 22; middle = Vector2(-116, 92); layers = [24.0, 17.0, 8.0]; glint = 1.0; cover = 1.0; crisp = 3.2; ledge = 1.0; strata = Vector2(0.42, 0.115); cold = true; ice = 21.0; view = [Vector2(-92, 105), 2.0, Vector3(-30, 74, -170), 7.0]
+	lvl = 22; middle = Vector2(-116, 92); layers = [24.0, 17.0, 8.0]; glint = 1.0; cover = 1.0; crisp = 3.2; ledge = 1.0; strata = Vector2(0.42, 0.115); cold = true; ice = 21.0; view = [Vector2(6, 60), 1.75, Vector3(-4, 66, -200), 7.3]
 	shrines = {lake = ["거울못", "물의 솟대", 4], spring = ["더운골", "흙의 솟대", 2], birch = ["자작숲", "나무의 솟대", 0], fort = ["범마루산성", "쇠의 솟대", 3], fire = ["봉수마루", "불의 솟대", 1]}
 	rank = ["lake", "spring", "birch", "fort", "fire"]
 	camps = [[[["wolf", 4], ["wolf", 3], ["wolf", 4]], 22], [[["general", 3], ["jangseung", 3], ["mask", 4]], 25], [[["snowball", 4], ["snowball", 4], ["brute", 4]], 22], [[["boar", 4], ["boar", 4], ["brute", 4]], 24], [[["goblin", 4], ["goblin", 4], ["goblin", 0], ["boar", 4]], 22], [[["jangseung", 3], ["jangseung", 3], ["snowball", 4]], 24], [[["alpha", 4], ["wolf", 4]], 23]]

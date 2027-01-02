@@ -1,4 +1,4 @@
-extends "res://src/lands/tale3_scenes.gd"
+extends "res://src/lands/tale3_end.gd"
 ## 3장 흰뫼: snow in midsummer, a voice that is not one, and a tiger who took all the cold upon himself.
 
 func list() -> Array:
@@ -22,6 +22,7 @@ func small() -> Dictionary: return SMALL
 # ------------------------------------------------------------------ who is where
 const HALL := Vector2(-132.6, 93.4)                # the porch of the warm house
 const FORK := Vector2(84.0, 160.0)
+const SEAT := Vector2(-113.4, 93.9)                # a place by the village fire for somebody who never had one
 const PLUGS := [Vector3(-208.0, 43.0, -27.5), Vector3(-197.0, 39.9, -12.5), Vector3(-184.0, 38.1, 2.0)]
 var _carts: Array[Hwacha] = []
 var _road: Array[Hearth] = []
@@ -38,6 +39,7 @@ func _people(i: int) -> void:
 	for k in 3: if i <= 5 and not G.flag("l3_plug%d" % k): _stop_up(k)
 	for b in Beacon.all_: b.on = i == 22 or b.lit
 	if i >= 19: _fort()
+	if i >= 31: var k := at(SEAT.x, SEAT.y); var n := pl.person("sobyeol", k, yaw_to(k, at(-115.6, 91.6))); n.m.set_meta("cold", true)
 	for k in 5:
 		if G.flag("l3_awake"): Frozen.ice(k, false)
 		else: Frozen.put(k, pl)
@@ -125,12 +127,14 @@ func main(l: QuestLine) -> void:
 		G.hud.hint_done(); await sec(1.1); await calm(); await _grave(); c.queue_free(); l.next()
 	if l.i == 28:
 		var c := court(); l.ko = "8막  큰아버지"; l.to("흰마루 꼭대기의 산군에게 가자", c); await reach(c, 21.0, 9.0); await calm(); await _before_boss(); l.to("산군의 몸을 덮은 얼음을 깨자", c); await _boss(); l.next()
-	if l.i == 29: l.ko = "8막  큰아버지"; l.to("산군 곁으로 가자"); await _ending(); await _over(); l.next()
-	if l.i >= 30: l.ko = "끝  추위는 나누면 견딜 만하다"; G.st.flags.l3_ended = true; _people(30); _after(); l.end()
+	if l.i == 29: l.ko = "8막  큰아버지"; l.to("산군 곁으로 가자"); await _ending(); await _eve(); l.next()
+	if l.i == 30:
+		var c := court(); l.ko = "끝막  샛별"; _people(30); _after(); l.to("은실 세 가닥을 들고 흰마루로 오르자", c); G.hud.hint([["quest", "봉수마루의 솟대로 순간이동하면 흰마루가 가깝습니다."]], "", 22.0); await reach(c, 15.0, 9.0); await calm(); await _dawn(); await _farewell(); await _over(); l.next()
+	if l.i >= 31: l.ko = "끝  추위도 볕도, 나누면 견딜 만하다"; G.st.flags.l3_ended = true; _people(31); _after(); l.end()
 
 func _over() -> void:
-	var tk: Talk = G.main.talk; var h := G.hero; _people(30); _after(); G.st.flags.l3_ended = true; await tk.close(false); G.paused = true; Sfx.music("", 1.2); await G.main.curtain("3장  흰뫼", "끝  ·  추위는 나누면 견딜 만하다", 5.0)
-	_busy = false; G.paused = false; G.world.set_hour(9.0); h.teleport(at(-112, 97), yaw_to(at(-112, 97), at(-120, 90))); G.rig.release(h.face); await G.rig.fade(0.0, 1.2); G.hud.toast("흰뫼에 여름이 돌아왔다", "부탁을 들어주거나, 마루의 배로 다른 섬에 갈 수 있다", "sail", 6.0)
+	var tk: Talk = G.main.talk; var h := G.hero; G.st.flags.l3_ended = true; _people(31); _after(); await tk.close(false); G.rig.cover(1.0); G.paused = true; Sfx.music("", 1.2); await G.main.curtain("하늘연  ·  세 섬의 바람", "끝  ·  추위도 볕도, 나누면 견딜 만하다", 6.0)
+	_busy = false; G.paused = false; G.world.set_hour(9.0); h.teleport(at(-112, 97), yaw_to(at(-112, 97), at(-120, 90))); G.rig.release(h.face); await G.rig.fade(0.0, 1.2); G.hud.toast("세 섬에 바람이 이어졌다", "부탁을 들어주거나, 마루의 배로 어느 섬이든 갈 수 있다", "sail", 6.0)
 
 # ------------------------------------------------------------------ 1막
 class Wisp extends Node3D:
@@ -387,7 +391,7 @@ class Elder extends Item:
 		if h.cur == "hojin": await tk.line("hojin", ["…네, 큰아버지.", "꿩은 문 앞에 놨어. 놀라지나 마.", "코는 큰아버지가 더 골아."].pick_random(), "smile")
 		h.revive_all(); Fx.heal(h); G.main.scene_foe = null; await tk.close(); b.rig.gaze = Vector3.INF; tale._busy = false
 
-func settled() -> void: _people(30); _after()
+func settled() -> void: _people(31); _after()
 func _after() -> void:
 	## he lies in his court in the sun, and everybody may come near
 	if G.foes.any(func(f): return f is Sangun): return
@@ -500,4 +504,5 @@ const SMALL := {
 	solne = [["…"], ["얼음 속이 무섭지만은 않았어요. 누가 밖에서 밤새 지켜보는 것 같았거든요. …커다랗고 노란 눈이요.", "열매 좀 드릴까요? 눈 녹은 자리마다 빨갛게 익었어요.", "막동이 코 고는 소리에 얼음이 먼저 깨질 줄 알았다니까요."]],
 	dongja = [["흥얼흥얼~", "물은 미지근하게! 볕은 아침에만!"], ["흥얼흥얼~ 봄이 왔네~", "나 싹 났어! 여기, 머리 꼭대기!"]],
 	kkadong = [["깍.", "깍깍. (모자를 고쳐 쓴다.)", "까악! (느림보라고 하는 것 같다.)"], ["깍깍깍! (기분이 좋아 보인다.)", "깍. (새 목도리를 자랑한다.)"]],
-	hojin = [["…볼일 없으면 불 쬐어라."], ["…볼일 없으면 불 쬐어라."]]}
+	hojin = [["…볼일 없으면 불 쬐어라."], ["…볼일 없으면 불 쬐어라."]],
+	sobyeol = [["…"], ["구들할멈이 오늘도 밥을 세 그릇이나 주었다. …남기면 혼난다.", "새벽에 샛별을 보았느냐. 어제보다 조금 더 웃고 있더군.", "다온이 장갑을 떠 주었다. 손가락이 일곱 개다. …소중히 쓰겠다.", "왕이 할 일을 물었더니, 산군이 눈이나 쓸라고 하더군. 그래서 쓸고 있다."]]}
