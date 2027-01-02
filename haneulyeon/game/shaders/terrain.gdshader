@@ -15,7 +15,8 @@ uniform sampler2D cracks : filter_linear_mipmap, repeat_enable;          // flat
 uniform float glint = 0.0;                        // snow and sand sparkle
 uniform float crisp = 1.5;                         // how clearly the growth layer shows close by
 uniform float snow = 0.0;                         // the growth is snow: its strokes go blue, not grey
-uniform float ledge = 0.0;                         // snow that lies on the layers of steep rock; walls of ice where the stone is blue
+uniform float ledge = 0.0;                         // growth (turf, snow) that lies on the layers of steep rock
+uniform float frozen = 0.0;                        // floors of old ice, walls of ice where the stone is blue
 varying vec3 wp;
 
 // Inside a branch the hardware does not know how fine a picture has to be (its neighbours may not be there): specks along every edge. So the level is worked out once, by hand:
@@ -46,7 +47,7 @@ void fragment() {
 	vec3 a = texture(t_col, uv).rgb;
 	float g = mix(texture(tex, vec3(wp.xz * 0.30, layers.x)).r, 0.5, smoothstep(0.68, 0.48, n.y));       // seen from above a steep face would be smeared: there the rock's own marks shape the growth
 	float broad = texture(tex, vec3(wp.xz * 0.021, layers.x)).r;
-	float ic = ledge > 0.0 ? smoothstep(0.0, 0.03, a.g - a.r - 0.5 * (a.b - a.r)) * smoothstep(0.72, 0.84, n.y) * (1.0 - smoothstep(0.1, 0.5, li.b)) : 0.0;          // a floor of old ice
+	float ic = frozen > 0.0 ? smoothstep(0.0, 0.03, a.g - a.r - 0.5 * (a.b - a.r)) * smoothstep(0.72, 0.84, n.y) * (1.0 - smoothstep(0.1, 0.5, li.b)) : 0.0;          // a floor of old ice
 	float st = mix(1.0, g * crisp + 1.0 - crisp * 0.5, near * (1.0 - ic * 0.9)) * (0.86 + broad * 0.28);
 	a *= mix(vec3(st), pow(vec3(st), vec3(1.35, 1.05, 0.55)), snow * smoothstep(0.0, 0.06, a.b - a.r) * smoothstep(0.45, 0.65, a.g));
 	if (ic > 0.01) {
@@ -63,7 +64,7 @@ void fragment() {
 		e *= 1.0 - 0.22 * near * smoothstep(0.98, 0.55, bare);              // the turf stands a little higher than the way
 		a = mix(a, e, bare);
 	}
-	float cool = ledge > 0.0 ? smoothstep(0.10, 0.42, a.b - a.r) : 0.0;
+	float cool = frozen > 0.0 ? smoothstep(0.10, 0.42, a.b - a.r) : 0.0;
 	if (nr.b > 0.02) {
 		vec2 k = abs(n.xz); k = k * k; k /= max(k.x + k.y, 0.0001);
 		float top = smoothstep(0.72, 0.88, n.y); float fine = near > 0.35 ? smoothstep(0.35, 0.85, near) : 0.0;      // fine: close by, the same chisel marks once more in small
@@ -71,6 +72,8 @@ void fragment() {
 		if (ledge > 0.0) {
 			stn = textureLod(t_soil, vec2(uv.x * 0.5 + 0.5, uv.y), 0.0).rgb;
 			band = wp.y * strata.y + 0.75 * sin(wp.x * 0.061 + 1.7 * sin(wp.z * 0.043)) + 0.55 * sin(wp.z * 0.083 + 1.3 * sin(wp.x * 0.057)) + 0.16 * sin(wp.x * 0.33 + wp.z * 0.29);
+		}
+		if (frozen > 0.0) {
 			// curtains of ice hang over the stone: wide at a ledge, in tongues below it. where the picture is blue there is nothing but ice
 			float run = flank(k, vec2(0.110, -0.0170), 0.11, 25.0, lw).g;                // long streaks down the wall
 			float c = sin(wp.x * 0.083 + 1.9 * sin(wp.z * 0.047)) * sin(wp.z * 0.091 + 1.7 * sin(wp.x * 0.053)) + 0.30 * sin(wp.x * 0.37 + 1.4 * sin(wp.z * 0.21)) * sin(wp.z * 0.41 + 1.3 * sin(wp.x * 0.19));
@@ -88,13 +91,12 @@ void fragment() {
 		if (top < 1.0 && icy < 0.99) {
 			r = flank(k, vec2(0.125, -0.125), 0.0, layers.z, lw);
 			if (fine > 0.0) r *= mix(vec3(1.0), 0.42 + 1.02 * flank(k, vec2(0.46, -0.46), 0.37, layers.z, lw), fine);
-			if (ledge > 0.0) {         // a great wall shows great marks: the same strokes four times as large take over with distance
-				vec3 m = flank(k, vec2(0.029, -0.033), 0.21, layers.z, lw);
-				r = mix(r * (0.62 + 0.80 * dot(m, vec3(0.34))), m, 0.72 * smoothstep(24.0, 120.0, dist));
-			}
+			vec3 m = flank(k, vec2(0.029, -0.033), 0.21, layers.z, lw);          // a great wall shows great marks: the same strokes four times as large take over with distance
+			r = mix(r * (0.62 + 0.80 * dot(m, vec3(0.34))), m, 0.72 * smoothstep(24.0, 120.0, dist));
+			if (ledge > 0.0) band += (dot(r, vec3(0.34)) - 0.5) * 0.42;            // a layer breaks along the marks of the stone, never in a clean line
 			if (strata.x > 0.0) {      // old flows lie on each other
 				float q = ledge > 0.0 ? band : wp.y * strata.y + broad * 1.9; float i = floor(q); float b = q - i;
-				vec3 tone = mix(ledge > 0.0 ? vec3(1.06, 1.0, 0.98) : vec3(1.16, 0.95, 0.84), vec3(0.84, 0.94, 1.06), fract(sin(i * 78.2) * 43.7)) * (0.72 + 0.56 * fract(sin(i * 12.99) * 437.58)) * mix(0.58, 1.0, smoothstep(0.0, 0.09, b) * smoothstep(1.0, 0.84, b));
+				vec3 tone = mix(strata.x < 0.6 ? vec3(1.06, 1.0, 0.98) : vec3(1.16, 0.95, 0.84), vec3(0.84, 0.94, 1.06), fract(sin(i * 78.2) * 43.7)) * (0.72 + 0.56 * fract(sin(i * 12.99) * 437.58)) * mix(0.58, 1.0, smoothstep(0.0, 0.09, b) * smoothstep(1.0, 0.84, b));
 				r *= mix(vec3(1.0), tone, strata.x);
 			}
 			r *= 1.0 - top;

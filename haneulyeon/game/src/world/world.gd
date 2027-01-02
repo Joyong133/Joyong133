@@ -50,8 +50,8 @@ func build() -> void:
 	for q: Array in far.get("pal2", []): hues2.append(Vector3(q[0], q[1], q[2]))
 	while hues2.size() < 32: hues2.append(Vector3(0.30, 0.22, 0.18))
 	hues.resize(32); mat_far = _mat("trees_far", {far = load(L.path("far_trees.png")), pal = hues, pal2 = hues2})
-	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, snow = L.cover, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
-	if L.ledge > 0.0: mat_ground.set_shader_parameter("cracks", load(DIR + "ice_lake.png"))
+	pal = L.light(); mat_ground = _mat("terrain", {t_soil = load(L.path("ground_soil.png")), layers = Vector3(L.layers[0], L.layers[1], L.layers[2]), beach = L.beach, glint = L.glint, strata = L.strata, crisp = L.crisp, ledge = L.ledge, frozen = float(L.cold), snow = L.cover, t_col = tcol, t_nrm = load(L.path("ground_nrm.png")), t_light = load(L.path("ground_light.png")), tex = tex})
+	if L.cold: mat_ground.set_shader_parameter("cracks", load(DIR + "ice_lake.png"))
 	mat_water = _mat("water", {t_h = th, noise = noise, clouds = load(DIR + "clouds.png")})
 	mat_fall = _mat("fall", {noise = noise})
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.collision_mask = 0; body.name = "Ground"

@@ -16,6 +16,7 @@ varying vec3 wp;
 varying float there;              // 0 = has made room
 varying flat float layer;
 varying flat float soft;           // 1 = turns towards the viewer
+varying flat float limb;           // 1 = a branch above the head: gives way as the leaves do
 varying flat vec4 own;            // colour of one corner: keeps thin, edge-on cards from running to black
 
 void vertex() {
@@ -52,15 +53,16 @@ void vertex() {
 	wp = w;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 	there = 1.0;
-	if (layer < 63.5 || (layer > 81.5 && layer < 85.5) || (layer < 64.5 && UV2.y > 0.2)) {        // cards, the dense heart of a crown (LEAF, FAN, STAR, NEEDLE in kit.py), fruit and blossoms
-		vec3 o = MODEL_MATRIX[3].xyz;
+	vec3 o = MODEL_MATRIX[3].xyz;
+	limb = step(63.5, layer) * step(2.1, w.y - o.y) * step(0.9, distance(w.xz, o.xz));
+	if (limb > 0.5 || layer < 63.5 || (layer > 81.5 && layer < 85.5) || (layer < 64.5 && UV2.y > 0.2)) {        // cards, the dense heart of a crown (LEAF, FAN, STAR, NEEDLE in kit.py), fruit and blossoms
 		float r = max(max(g_open0.w * step(distance(o, g_open0.xyz), 0.2), g_open1.w * step(distance(o, g_open1.xyz), 0.2)), max(g_open2.w * step(distance(o, g_open2.xyz), 0.2), g_open3.w * step(distance(o, g_open3.xyz), 0.2)));
 		there = smoothstep(0.40, 1.10, distance(w, g_eye));
 		if (r > 0.0) {
 			vec3 b = g_hero.xyz + vec3(0.0, 1.2, 0.0) - g_eye;
 			float d = distance(w, g_eye + b * clamp(dot(w - g_eye, b) / max(dot(b, b), 0.01), 0.0, 1.0));
 			there *= smoothstep(r - 1.3, r, d);
-			if (d < r - 3.4) gone = true;        // long gone: nothing to fill
+			if (d < r - 3.4 && limb < 0.5) gone = true;        // long gone: nothing to fill
 		}
 	}
 	if (gone) POSITION = vec4(0.0, 0.0, -2.0, 1.0);
@@ -73,7 +75,7 @@ void fragment() {
 	vec4 t = solid ? textureGrad(tex, vec3(UV, layer - 64.0), dx, dy) : textureGrad(cards, vec3(UV, layer), dx, dy);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
 	vec3 n = normalize(wn);
-	float cut = there;
+	float cut = limb > 0.5 ? there * smoothstep(0.55, 1.50, distance(wp, g_eye)) : there;
 	float grain = 0.0;
 	if (!solid) {
 		float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * 262144.0));

@@ -95,6 +95,7 @@ var _bar_t := 0.0
 var _size := 1.0
 var _q := PhysicsRayQueryParameters3D.new()
 var _far := 0.0
+var _feeler := Feeler.new(self)
 var _pose := ""
 var boss := false
 var shell := 0.0                 # what the shield claw still holds off
@@ -194,6 +195,8 @@ func tick(dt: float) -> void:
 		CHARGE: v = _charge(h, flat, dt)
 	if way.is_empty() and state in [CHASE, REST] and (global_position.distance_to(home) > 34.0 or not h.alive() or L > 30.0): _go(HOME)
 	if kind == "shade": _shade(h, L, dt)
+	if state in [CHASE, HOME] and v.length_squared() > 0.04: v = _feeler.way(v, home if state == HOME else h.global_position if way.is_empty() else way[0], dt)
+	elif _feeler.on and state not in [CHASE, REST]: _feeler.stop()
 	_move(v, dt)
 
 func _sees(h: Hero, L: float) -> bool:
@@ -272,6 +275,18 @@ func _march(dt: float) -> Vector3:
 		var q := global_position - e.global_position; q.y = 0; var w := radius + e.radius + 0.25
 		if q.length() < w and q.length() > 0.01: v += q.normalized() * (w - q.length()) * 4.0
 	v = v.limit_length(info.spd); _turn(v, 7.0, dt); _walk(v.length()); return v
+
+func _over(v: Vector3, was: Vector3, dt: float) -> void:
+	## logs, steps and low edges do not stop anybody
+	var d := v.normalized(); if get_wall_normal().dot(d) > -0.35: return
+	var m := v * dt + d * 0.10; var x := global_transform
+	if test_move(x, Vector3(0, 0.5, 0)): return
+	x.origin.y += 0.5
+	if test_move(x, m): return
+	x.origin += m; var hit := KinematicCollision3D.new()
+	if test_move(x, Vector3(0, -0.54, 0), hit) and hit.get_normal().y > 0.6:
+		var up := 0.5 + hit.get_travel().y
+		if up > 0.03 and up < 0.54: global_position = was + m + Vector3(0, up + 0.01, 0)
 
 func _start(m: Dictionary) -> void:
 	mv = m; mt = m.get("from", 0.0); dealt = 0; _go(WIND); busy = 0.55 if kind in ["goblin", "mask", "straw", "wolf", "snowball"] else 0.95
@@ -379,7 +394,8 @@ func _move(v: Vector3, dt: float) -> void:
 	if _kick.length() > 0.2 and _wet(global_position + _kick.normalized() * 0.9): _kick = Vector3.ZERO
 	if _kick.length() > 0.2: velocity.x += _kick.x; velocity.z += _kick.z; _kick = _kick.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	velocity.y = velocity.y - 16.0 * dt if not is_on_floor() else maxf(velocity.y, -1.0)
-	move_and_slide()
+	var was := global_position; move_and_slide()
+	if v.length_squared() > 0.5 and is_on_wall() and state in [CHASE, HOME, IDLE]: _over(Vector3(v.x, 0, v.z), was, dt)
 	if G.world.height(global_position.x, global_position.z) < -900.0 and global_position.y < home.y - 25.0: global_position = home; velocity = Vector3.ZERO
 	if global_position.y < G.world.height(global_position.x, global_position.z) - 0.6: global_position.y = G.world.height(global_position.x, global_position.z) + 0.1
 	if mask: mask.position.y = info.fly + sin(t * 2.4 + home.x) * 0.16
@@ -389,7 +405,7 @@ func _move(v: Vector3, dt: float) -> void:
 			beast.guard = 1.0 if shell > 0.0 and state in [NOTICE, CHASE] else 0.0
 			if shell <= 0.0: _shell_t -= dt; if _shell_t <= 0.0: shell = info.shell; Fx.ring(global_position, G.ELEM[el].col, 1.4); Sfx.play("glint", global_position, -6.0)
 		if info.has("fly"): _lift = lerpf(_lift, info.fly + 0.10 * sin(t * 2.2 + home.x) + (1.5 * beast.wind if state == WIND and mv.a == "dive" else 0.0) - (0.35 if state == BLOW and mv.a == "dive" and t > mv.hit - 0.1 else 0.0) - 0.3 * beast.limp, 1.0 - exp(-(16.0 if state == BLOW else 6.0) * dt)); beast.position.y = _lift
-		if _far < 45.0 or beast.act != "": beast.tick(Vector2(velocity.x, velocity.z).length(), dt)
+		if _far < 45.0 or beast.act != "": beast.tick(maxf(Vector2(velocity.x, velocity.z).length(), 0.35 if kind == "jangseung" and v.length_squared() > 0.04 else 0.0), dt)          # a post that stands at a wall hops on
 	_look(dt)
 
 var _still := false

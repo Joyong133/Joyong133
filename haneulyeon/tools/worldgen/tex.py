@@ -328,19 +328,30 @@ def l21():
     return foliage('needle', 2400, 48, 8)
 
 
-def l22():      # basalt: dark, full of small holes
-    i, d, e, o = voro(16, 221, .8, .05)
-    pl = np.random.default_rng(222).random(64)[i]
-    t = mix(full('#4b4a52'), full('#6d6a70'), np.clip(.5 + n(6, 6, 223) * .8 + (pl - .5) * .5, 0, 1))
-    t = t * (1 - (o[..., 1] * 1.2 + o[..., 0] * .7) * .7)[..., None]
-    for m, s, lim in ((900, 224, .55), (3600, 225, .62)):
-        i, d, e, o = voro(m, s, .95, .01)
+def l22():      # basalt: dark broken faces with chipped edges; the gas left its holes in swarms, not everywhere
+    i, d, e, o = voro(20, 221, .95, .07, .62)
+    r = np.random.default_rng(222)
+    pl, lean = r.random(120)[i], (r.random(120)[i] - .5) * 2.
+    t = mix(full('#4d4b54'), full('#7d7980'), np.clip(.46 + (pl - .5) * 1.0 + fb(4, 4, 223, 4) * .55, 0, 1))
+    t = t * (1 - (o[..., 0] * lean + o[..., 1] * .6) * 1.5)[..., None]                       # every face leans its own way
+    i2, d2, e2, o2 = voro(110, 227, .95, .06, .8)
+    t = t * (1 + (r.random(200)[i2 % 200] - .5) * .16 - (o2[..., 0] * .7 + o2[..., 1]) * 1.1 * ss(-.25, .35, fb(4, 4, 228, 3)))[..., None]        # chipped planes inside
+    on = ss(-.25, .20, fb(5, 5, 229, 3))
+    cr = ss(.009, .002, e + n(20, 20, 230, 2) * .004) * on
+    t = mix(t, full('#26242d'), cr * .80)
+    t = mix(t, t * 1.42, ss(.022, .010, e) * (1 - cr) * (o[..., 1] > 0) * on * .55)           # light on the upper edge of the next face
+    sw = ss(-.05, .42, fb(5, 5, 231, 3))
+    for m, s, lim, sz in ((420, 224, .60, 1.), (1900, 225, .48, .92), (6400, 232, .52, .80)):
+        i, d, e, o = voro(m, s, .95, .012, 1.)
         q = np.random.default_rng(s + 5).random(m * 3)[i]
-        rr = (.16 + .22 * ((q - lim) / (1 - lim)).clip(0, 1)) / m ** .5
-        h = ss(rr, rr * .55, d) * (q > lim)
-        t = mix(t, full('#2b2a33'), h * .80)
-        t = mix(t, t * 1.42, ss(rr * 1.7, rr * 1.05, d) * (1 - h) * (q > lim) * (o[..., 1] > 0) * .55)
-    return t * (1 + n(24, 24, 226, 3) * .10)[..., None]
+        rr = (.12 + .24 * ((q - lim) / (1 - lim)).clip(0, 1) ** 1.5) / m ** .5 * sz
+        k = (q > lim) * sw
+        h = ss(rr, rr * .5, d * (1 + .25 * n(40, 40, s + 9, 1)))
+        t = mix(t, full('#29272f'), h * .78 * k)
+        t = mix(t, t * 1.36, ss(rr * 1.6, rr * 1.05, d) * (1 - h) * k * (o[..., 1] > 0) * .5)
+    b = strokes(233, 1500, 54, .22, (1.1, .5))
+    t = t * (1 + b * .060 + n(20, 14, 226, 3) * .06)[..., None]
+    return mix(t, full('#6f7566'), ss(.38, .66, n(4, 5, 234)) * .22)
 
 
 def l23():      # wind-blown sand, neutral

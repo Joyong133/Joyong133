@@ -118,6 +118,17 @@ class Stage:
         return self.P(x, z, face(x, z, *t))
 
 
+def hoards(W, mk, camps, seed0, turn):
+    """the chest next to every lair moves before its heap of gold"""
+    from lair import chest_at
+    for i, (x, z, _) in enumerate(camps):
+        d = [np.hypot(c[0] - x, c[2] - z) for c in mk['chest']]
+        j = int(np.argmin(d))
+        assert d[j] < 14, (i, d[j])
+        px, pz = chest_at(i + seed0, x, z, i * turn)
+        mk['chest'][j] = [round(float(px), 2), round(float(W.y(px, pz)), 2), round(float(pz), 2), round(face(px, pz, x, z), 1)]
+
+
 def lamps(W, S, mk, dyn=None):
     """light after dark: every glowing part of the scenery becomes one soft sprite. And the places where a fire burns"""
     mk['fire'] = [[round(float(x), 2) for x in (*(M_ @ [*q[:3], 1.])[:3], q[3] * np.cbrt(abs(np.linalg.det(M_[:3, :3]))))] for K, M_ in S for q in K.fires]
@@ -130,10 +141,11 @@ def lamps(W, S, mk, dyn=None):
             v = q['v'][g] @ M_[:3, :3].T + M_[:3, 3]
             c, d = (v.max(0) + v.min(0)) / 2, float(np.linalg.norm(v.max(0) - v.min(0)))
             if d < 2.6:
-                P.append([*c, min(.8 + d * 1.5, 2.6)])
+                t = q['c'][g].mean(0)
+                P.append([*c, min(.8 + d * 1.5, 2.6) if d > .42 else 2.2 * d] + (['%02x%02x%02x' % tuple(int(255 * min(a, 1)) for a in t / t.max())] if q['l'][g][0] < 1 and t[0] < .9 * t.max() else []))          # cold fire shines in its own colour
     P.sort(key=lambda p: -p[3])
     out = []
     for p in P:                             # one sprite where several small glowing parts sit together
         if all(sum((a - b) ** 2 for a, b in zip(p[:3], o[:3])) > .5 for o in out):
             out.append(p)
-    mk['glow'] = [[round(float(x), 2) for x in p] for p in out]
+    mk['glow'] = [[round(float(x), 2) for x in p[:4]] + p[4:] for p in out]

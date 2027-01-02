@@ -8,7 +8,7 @@ func run() -> void:
 		if a.begins_with("beat="): beat = float(a.trim_prefix("beat="))             # a picture every so many seconds while nobody speaks
 	for s: String in l:
 		while t._busy or G.paused: await frame()
-		G.world.set_hour(13.0); var over := [false]; print("== ", s); _go(t, s, over); var n := 0; var last := Vector3.INF; var was := ""; var still := 0.0
+		G.ctl.set_raw("act", false); _film = true; G.world.set_hour(13.0); var over := [false]; print("== ", s); _go(t, s, over); var n := 0; var last := Vector3.INF; var was := ""; var still := 0.0
 		while not over[0]:
 			await frame(); still += get_process_delta_time(); var e := G.rig.cam.global_position; tick += get_process_delta_time(); var words: bool = tk._full != "" and tk._a > 0.95 and tk._n >= tk._full.length() and tk._want > 0.5
 			if G.rig._fk < 0.04 and e.distance_to(last) > 0.3 and (words or tk._want < 0.5 and still > 0.9) or all and words and tk._full != was or beat > 0.0 and tick > beat and tk._want < 0.5 and G.rig._fk < 0.04:
@@ -18,10 +18,15 @@ func run() -> void:
 				if "foes=1" in OS.get_cmdline_user_args(): print("      ", ", ".join(G.foes.map(func(f): return "%s %s %s rest %s" % [f.kind, f.global_position.snapped(Vector3.ONE * 0.1), f.rig.pose if f is Sangun else "", f.rest if f is Sangun else ""])))
 			if G.rig._fk > 0.1: still = 0.0
 			if words: tk._done()
-		await wait(0.3)
+		_film = false; await wait(0.3)
 	check("scenes", true)
 
-func drive(dt: float) -> void: clock += dt; frames += 1; mv = Vector2.ZERO; btn.clear()            # only looks on
+var _film := false
+func drive(dt: float) -> void:
+	## only looks on while a scene is filmed; between two scenes it helps the tale along
+	clock += dt; frames += 1; mv = Vector2.ZERO
+	if _film: btn.clear()
+	elif G.main.talk.open: G.ctl.set_raw("act", fmod(clock, 0.4) < 0.1)
 
 func _go(t: Story, s: String, over: Array) -> void:
 	var tk: Talk = G.main.talk

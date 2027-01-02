@@ -1,6 +1,7 @@
 """Ground of the second land: inner sea, mountain of fire, crown of rock, old cones, fields."""
 from ground import *
 from plan import *
+from lair import ring_at
 
 
 def rim_radius(th):
@@ -178,6 +179,10 @@ def colour(g):
     rd = np.maximum(g['road'] * (1 - rk), 0)
     d = np.hypot((X + 100) * .95, Z - 44) + n2 * 3
     rd = np.maximum(rd, ss(21, 17, d))
+    for i, (cx, cz, k) in enumerate(CAMPS):                                            # trodden by goblins; nothing grows where they wrestle
+        rx, rz, has = ring_at(i + LAIR[0], k, cx, cz, i * LAIR[1])
+        rd = np.maximum(rd, has * ss(3.4, 2.5, np.hypot(X - rx, Z - rz)))
+        rd = np.maximum(rd, ss(8.6, 4.6, np.hypot(X - cx, Z - cz) + n2 * 4.5 + n3 * 1.5) * .9)
     earth = mix(C('#8d7a66') * one, C('#a8937a'), np.clip(.5 + n3 + .3 * n2, 0, 1))
     earth = mix(earth, C('#5d4a48'), ss(.1, .3, m))
     white = mix(C('#f4e8c9') * one, C('#e6d3a8'), v)

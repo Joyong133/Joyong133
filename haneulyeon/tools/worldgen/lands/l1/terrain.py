@@ -2,6 +2,7 @@
 import sys
 from ground import *
 from plan import *
+from lair import ring_at
 
 
 def rim_radius(th):
@@ -130,6 +131,10 @@ def colour(g):
     rd = np.maximum(g['road'] * (1 - rk), 0)
     d = np.hypot((X - 2) * .92, Z - 8) + n2 * 3
     rd = np.maximum(rd, ss(22.5, 18.5, d))
+    for i, (cx, cz, k) in enumerate(CAMPS):                                            # trodden by goblins; nothing grows where they wrestle
+        rx, rz, has = ring_at(i + LAIR[0], k, cx, cz, i * LAIR[1])
+        rd = np.maximum(rd, has * ss(3.4, 2.5, np.hypot(X - rx, Z - rz)))
+        rd = np.maximum(rd, ss(8.6, 4.6, np.hypot(X - cx, Z - cz) + n2 * 4.5 + n3 * 1.5) * .9)
     earth = mix(C('#c2a479') * np.ones_like(col), C('#d3b98f'), np.clip(.5 + n3 + .3 * n2, 0, 1))
     earth = mix(earth, C('#b58a62'), ks * .5)
     soil = mix(earth, mix(C('#cdbb8c') * np.ones_like(col), C('#b5a478'), v), ss(.0, .25, sand))

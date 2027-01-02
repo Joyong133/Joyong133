@@ -1,5 +1,5 @@
 extends "res://dev/bot.gd"
-# pictures for the readme: only=party,view,fight,burst,glide,boss,talk,night,maple,lake   run at 1600x900; in the second land (land=l2): six,isle2,port,yeoul,camellia,boss2,menu
+# pictures for the readme: only=party,view,fight,burst,glide,boss,talk,night,maple,lake   run at 1600x900; in the second land (land=l2): six,isle2,port,yeoul,camellia,boss2,menu; in the third (land=l3): seven,isle3,village3,hojin,sled,boss3,lair
 func run() -> void:
 	var only: Array = ["party", "view", "fight", "glide", "boss", "talk", "night", "maple", "lake"]
 	for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = Array(a.trim_prefix("only=").split(","))
@@ -93,3 +93,45 @@ func pic_boss2() -> void:
 		b._go2(q[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()
 		while t < q[1]: look_to(c + Vector3(0, 0, -14) - h.global_position, get_process_delta_time()); await frame(); t += get_process_delta_time()
 		await shot("boss2_%d" % q[0])
+
+# ------------------------------------------------------------------ the third land
+func crew3(sky := 0.0) -> void:
+	G.st.joined = {l1 = ["danhwi", "mujin", "eunbyeol", "seolha"], l2 = ["yeoul"], l3 = ["hojin"]}; G.st.party = ["hani", "danhwi", "mujin", "eunbyeol", "seolha", "yeoul", "hojin"]; G.hero.set_team(["hani", "danhwi", "mujin", "hojin", "seolha"]); G.hero.revive_all(); G.world.aurora = sky
+	if Frost.on: Frost.on.weather(0.0, true)
+func pic_seven() -> void:
+	## all seven on the ice, the white mountain behind them
+	crew3(); var h := G.hero; h.set_team(G.st.party.duplicate()); bare(true); G.world.set_hour(9.6); var o := at(14, 52); h._swap = 0.0; h.swap("hani", true)
+	var f := o - Vector3(-14, 0, -170); f.y = 0; f = f.normalized(); var s := Vector3(-f.z, 0, f.x); h.teleport(o + f * 0.35, atan2(-f.x, -f.z)); await wait(0.3); h.model.express("smile", 0.7)
+	var clips := {mujin = "idle", danhwi = "idle_pole", seolha = "idle_b", eunbyeol = "wave", yeoul = "cheer", hojin = "idle_arms"}; var place := {mujin = [-1.0, -0.25], danhwi = [1.05, -0.2], seolha = [-1.95, 0.15], eunbyeol = [1.95, 0.25], yeoul = [-2.9, -0.15], hojin = [2.95, -0.2]}
+	for n: String in clips:
+		var m: CharModel = h.models[n] if h.models.has(n) else h._model(n); var p: Vector3 = o + s * place[n][0] + f * place[n][1]; p.y = G.world.height(p.x, p.z); m.visible = true; m.top_level = true
+		m.process_mode = Node.PROCESS_MODE_INHERIT; m.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z) + float(place[n][0]) * 0.09).scaled(Vector3.ONE * Roster.WHO[n].scale), p); m.play(clips[n], 0.0); m.set_shadow(p, G.world.normal(p.x, p.z), 1.0); m.express("joy" if n in ["eunbyeol", "yeoul"] else "smile", 0.7)
+	await wait(0.9); var c := o + f * 6.9 + Vector3(0, 0.95, 0); await cam("party3", c, o + Vector3(0, 1.72, 0), 42.0)
+	for n: String in clips: var m: CharModel = h.models[n]; m.top_level = false; m.visible = false; m.position = Vector3.ZERO; m.rotation = Vector3.ZERO
+	bare(false); crew3()
+func pic_isle3() -> void: crew3(); await stand_at(22, 58, -10, -190, 9.4, "hani"); await shot("isle3")
+func pic_village3() -> void: crew3(1.0); await stand_at(-98, 104, -124, 84, 21.2, "hani"); mv = Vector2(0, 1); await wait(0.9); await shot("village3"); mv = Vector2.ZERO
+func pic_hojin() -> void:
+	crew3(); await stand_at(20, 60, 30, 36, 10.0, "hojin"); var h := G.hero
+	for i in 3: Foe.spawn("wolf", 4, 22, at(23.5 + i * 2.6, 51.0 - (i % 2) * 2.0), PI)
+	G.main.calm = 0.0; await wait(0.7); h.energy.hojin = 999.0; await tap("burst", 0.1)
+	for i in 5: await wait(0.28); await shot("hojin_%d" % i)
+	G.main.calm = 9999.0
+	for f in G.foes.duplicate(): f.queue_free()
+	G.foes.clear(); await wait(0.5)
+func pic_boss3() -> void:
+	crew3(1.0); var h := G.hero; G.world.set_hour(20.6); G.st.lvl = 26; var q: Array = G.world.marks.spot.court; var c := at(q[0], q[2]); h._swap = 0.0; h.swap("hani", true); h.revive_all(); h.teleport(c + Vector3(1.5, 0.1, 11), 0.0); G.rig.snap_to(h.global_position, 0.0); Frost.on.weather(0.25, true); G.main.calm = 0.0
+	var b: Sangun = Foe.spawn("sangun", 3, 24, c - Vector3(0, 0, 3), PI); G.hud.boss_show(b, "산군 · 흰뫼의 주인"); await wait(3.4)
+	for k in [[Sangun.ROAR, 1.3], [Sangun.CLAWS, 0.74], [Sangun.BREATH, 1.8]]:
+		b.global_position = at(c.x, c.z - 2.0); b._go2(k[0]); var t := 0.0; h.hp[h.cur] = h.max_hp()
+		while t < k[1]: look_to(b.global_position - h.global_position, get_process_delta_time()); await frame(); t += get_process_delta_time()
+		await shot("boss3_%d" % k[0])
+	b.queue_free(); G.foes.clear(); G.main.calm = 9999.0; await wait(0.5)
+func pic_lair() -> void:
+	## a quarrel in the lair of the goblins (any land): camp=1
+	var n := 1
+	for a in OS.get_cmdline_user_args(): if a.begins_with("camp="): n = int(a.trim_prefix("camp="))
+	var h := G.hero; var c: Vector3 = G.main.places.camps[n].pos; G.main.calm = 0.0; G.st.lvl = 6; h.revive_all(); h._swap = 0.0; h.swap("danhwi", true); G.world.set_hour(16.6)
+	for i in 6:
+		var a := i * TAU / 6.0; var p := at(c.x + sin(a) * 7.6, c.z + cos(a) * 7.6); G.main.calm = 9999.0; h.teleport(p, a); G.rig.snap_to(p, a); await wait(0.9); await shot("lair_%d" % i)
+

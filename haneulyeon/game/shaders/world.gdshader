@@ -49,6 +49,6 @@ void fragment() {
 	float fr = 1.0 - max(dot(n, v), 0.0);
 	col += a * smoothstep(0.55, 0.95, fr) * lit * 0.22 * g_sun_col.rgb;
 	col += a * fx_light(wp, n) * 1.5;
-	col = mix(col, a * mix(1.0, 1.55, g_night) + vec3(0.30, 0.17, 0.05) * g_night, glow * mix(0.25, 1.0, g_night));
+	col = mix(col, a * (vec3(1.0) + vec3(0.88, 0.75, 0.62) * g_night), glow * mix(0.25, 1.0, g_night));
 	ALBEDO = toon_fog(col, wp, CAMERA_POSITION_WORLD);
 }

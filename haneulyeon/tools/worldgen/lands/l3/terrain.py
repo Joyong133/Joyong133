@@ -1,6 +1,7 @@
 """Ground of the third land: crests of white stone, a river of ice with a blue crack, a frozen lake, warm pools, hills of snow."""
 from ground import *
 from plan import *
+from lair import ring_at
 from erosion import erode
 
 
@@ -226,6 +227,10 @@ def colour(g):
     rd = np.maximum(rd, ss(15, 10.5, d))
     d = np.hypot(X + 132, Z + 118) + n2 * 4
     rd = np.maximum(rd, ss(25, 18, d) * .9)
+    for i, (cx, cz, k) in enumerate(CAMPS):                                            # trodden by goblins; nothing grows where they wrestle
+        rx, rz, has = ring_at(i + LAIR[0], k, cx, cz, i * LAIR[1])
+        rd = np.maximum(rd, has * ss(3.4, 2.5, np.hypot(X - rx, Z - rz)))
+        rd = np.maximum(rd, ss(8.6, 4.6, np.hypot(X - cx, Z - cz) + n2 * 4.5 + n3 * 1.5) * .9)
     soil = mix(C('#a8a0a2') * one, C('#dde3ef'), np.clip(.62 + n3 * .9 + .5 * n2, 0, 1))
     soil = mix(soil, mix(C('#8f7f63') * one, C('#b3a27c'), v), warm)
     soil = mix(soil, C('#a8c6e4'), g['court'] * .8)

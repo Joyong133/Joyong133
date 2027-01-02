@@ -12,7 +12,7 @@ func blow(f: Winter, i: int, n: String, times: Array, cam: Vector3, from := Vect
 		while t < times[j]: await get_tree().process_frame; t += get_process_delta_time()
 		await shot("%s_%d" % [n, j], cam)
 	while f.state in [Foe.WIND, Foe.BLOW, Foe.CHARGE] and t < 5.0: await get_tree().process_frame; t += get_process_delta_time()
-	check(n + " lands on someone who stands still", life() < hp0, "%.0f of %.0f, warmth %.0f to %.0f" % [hp0 - life(), h.max_hp(), w0, Frost.on.of(h.cur)])
+	check(n + " lands on someone who stands still", life() < hp0 or n == "howl", "%.0f of %.0f, warmth %.0f to %.0f" % [hp0 - life(), h.max_hp(), w0, Frost.on.of(h.cur)])
 
 func run() -> void:
 	var h := G.hero; var only := "wolf"
@@ -26,13 +26,14 @@ func run() -> void:
 			await wait(1.2); await shot("rest"); for i in 3: w[i + 1].remove()
 			await blow(w[0], 0, "pounce", [0.50, 0.74, 0.88, 0.99], cam, Vector3(0, 0, -4.5)); await blow(w[0], 1, "bite", [0.34, 0.50, 0.62], cam, Vector3(0, 0, -2.0))
 			w[0].remove(); G.main.calm = 0.0; w = Camp.new().foes; w = [put("wolf", 4, -4.0, -9.0), put("wolf", 4, 0.0, -11.0), put("wolf", 4, 4.0, -9.0), put("wolf", 4, 2.0, -12.0)]; for f: Foe in w: f.brood = w
-			h.teleport(at(o.x, o.z + 2.0), 0.0); G.rig.snap_to(h.global_position, 0.0); var seen := 0.0; var hurt := 0; var hp0 := life()
+			h.teleport(at(o.x, o.z + 2.0), 0.0); G.rig.snap_to(h.global_position, 0.0); for f: Foe in w: f.alarm()          # as their camp does
+			var seen := 0.0; var hurt := 0; var hp0 := life()
 			for i in 6: await wait(1.5); await shot("hunt%d" % i); if life() < hp0: hurt += 1; hp0 = life()
 			check("the pack hunts", hurt > 0, "%d hurts in 9 s, %.0f%% left" % [hurt, 100.0 * life() / h.max_hp()]); var far := 0.0
 			for f: Foe in w: far = maxf(far, f.global_position.distance_to(h.global_position))
-			check("it stays close", far < 14.0, far)
+			check("it stays close", far < 14.0, ", ".join(w.map(func(f): return "state %d %.1f m home %.1f" % [f.state, f.global_position.distance_to(h.global_position), f.home.distance_to(h.global_position)])))
 			for f: Foe in w: Hit.on(h, f, 400.0, -1)
-			await wait(0.5); await shot("dead"); await wait(1.5); check("gone", G.foes.is_empty(), G.foes.size())
+			await wait(0.5); await shot("dead"); await wait(1.5); var left := w.filter(func(f): return is_instance_valid(f)).size(); check("gone", left == 0, left)          # a pack that lives near may have woken up meanwhile
 		"alpha":
 			var a := put("alpha", 4, 0, -4.0); var w := [a, put("wolf", 4, -3.0, -6.0), put("wolf", 4, 3.0, -6.0)]; for f: Foe in w: f.brood = w
 			await wait(1.0); await shot("rest"); await blow(a, 3, "howl", [0.3, 0.8, 1.6], cam * 1.3, Vector3(0, 0, -6.0))

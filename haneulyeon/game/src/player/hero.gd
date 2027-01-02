@@ -425,13 +425,15 @@ func _try_climb(w: Vector3, dt: float) -> void:
 	if _hang < 0.0: _hang = minf(_hang + dt, 0.0); _push = 0.0; return
 	if w.length() < 0.3 or stam < 4.0 or (item and w.dot(item.global_position - global_position) > 0.0 and item.global_position.distance_squared_to(global_position) < (4.0 if state == GROUND else 2.0)): _push = 0.0; return        # what one can use is not climbed
 	var d := w.normalized(); var o := global_position
-	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 0.72)
-	if h.is_empty() or h.collider.has_meta("no_climb") or h.normal.y > 0.55 or h.normal.y < -0.25 or d.dot(Vector3(h.normal.x, 0, h.normal.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
-	var h2 := ray(o + Vector3(0, 1.75, 0), o + Vector3(0, 1.75, 0) + d * 1.0)
+	var h := ray(o + Vector3(0, 1.0, 0), o + Vector3(0, 1.0, 0) + d * 1.6); var n: Vector3 = h.get("normal", Vector3.UP)
+	# a wall counts within reach of the arms, a slope too steep to walk as soon as the feet stand against it: whatever cannot be walked can be climbed
+	var slope := n.y > 0.42; var near: bool = h.size() > 0 and ((o + Vector3(0, 0.3, 0) - h.position).dot(n) < 0.44 if slope else h.position.distance_to(o + Vector3(0, 1.0, 0)) < 0.72)
+	if not near or h.collider.has_meta("no_climb") or n.y > 0.612 or n.y < -0.25 or d.dot(Vector3(n.x, 0, n.z).normalized()) > -0.5: _push = maxf(_push - dt * 2.0, 0.0); return
+	var h2 := ray(o + Vector3(0, 1.75, 0), o + Vector3(0, 1.75, 0) + d * (1.0 + 2.2 * maxf(n.y, 0.0) / sqrt(1.0 - n.y * n.y)))
 	if h2.is_empty():          # low wall: vault it
 		if state == GROUND and _ledge(d, 1.95): return
 	_push += dt
-	if _push > (0.16 if state == GROUND else 0.03) and not h2.is_empty() and h2.normal.y < 0.62:
+	if _push > ((0.26 if slope else 0.16) if state == GROUND else 0.03) and not h2.is_empty() and h2.normal.y < 0.66:
 		_push = 0.0; _cn = h.normal; _state(CLIMB); velocity = Vector3.ZERO; Gear.draw(model, false); _armed = 0.0; model.play("climb", 0.2); Sfx.play("grab", o, -4.0)
 
 func _climb(dt: float) -> void:
@@ -450,7 +452,7 @@ func _climb(dt: float) -> void:
 	if c.hit("jump") and stam > 10.0: spend(16.0); _m0 = Vector3(0, 0.35, 0); Sfx.play("jump", o, -8.0)
 	if _m0.y > 0.0 and _t > 0.1: _m0.y -= dt; v = upv * 5.0 + rt * m.x * 3.0
 	if v.length() > 0.2: spend(7.5 * dt); _rest = 0.8
-	var gap: float = (h.position - (o + Vector3(0, 0.95, 0))).dot(-_cn) - 0.36
+	var gap: float = (h.position - (o + Vector3(0, 0.95, 0))).dot(-_cn) - 0.36 - 0.58 * maxf(_cn.y, 0.0)
 	velocity = v - _cn * clampf(gap * 9.0, -3.0, 3.0)
 	move_and_slide()
 	_hang = _hang + dt if m.y > 0.5 and global_position.distance_to(o) < 0.25 * dt else 0.0
@@ -724,8 +726,8 @@ func _tilt(dt: float) -> void:
 	else: _slope = 0.0
 	if state != SLED and model.look and model.look.on and not G.paused and _slope == 0.0: model.look.on = false
 	if state not in [SWIM, SLED] and _deep.is_empty(): _lift = 0.0
-	model.position.y = _lift
-	if state == CLIMB: model.rotation = Vector3(clampf(-_cn.y * 0.9, -0.6, 0.3), face, 0)
+	model.position = Vector3(0, _lift, 0)
+	if state == CLIMB: model.rotation = Vector3(clampf(-_cn.y * (0.9 + 0.2 * _cn.y), -0.72, 0.3), face, 0); model.position += _cn * 0.30 * maxf(_cn.y, 0.0)          # flat against the slope
 	if _pitch != 0.0: model.rotation = Vector3(_pitch, face, 0)
 
 func _shadow() -> void:

@@ -2,7 +2,7 @@ extends Land
 ## 1장: 하늘연섬, the island of the five elements.
 
 func _init() -> void:
-	n = 1; story = "res://src/lands/tale1.gd"; ko = "하늘연섬"; sub = "다섯 기운의 섬"; about = "바람이 멎고 솟대의 불이 꺼진 섬. 연지기 하늬가 다섯 기운을 되살리러 길을 나선다."
+	n = 1; strata = Vector2(0.34, 0.14); ledge = 0.9; crisp = 1.9; story = "res://src/lands/tale1.gd"; ko = "하늘연섬"; sub = "다섯 기운의 섬"; about = "바람이 멎고 솟대의 불이 꺼진 섬. 연지기 하늬가 다섯 기운을 되살리러 길을 나선다."
 	shrines = {centre = ["은행나무 언덕", "흙의 솟대", 2], south = ["단풍골", "불의 솟대", 1], north = ["달못", "물의 솟대", 4], west = ["은억새 언덕", "쇠의 솟대", 3], east = ["청대숲", "나무의 솟대", 0]}
 	rank = ["centre", "south", "north", "west", "east"]
 	camps = [[[["goblin", 4], ["goblin", 3], ["goblin", 4]], 1], [[["goblin", 1], ["goblin", 0], ["mask", 1]], 3], [[["boar", 3], ["boar", 3], ["boar", 2]], 3], [[["mask", 1], ["mask", 1], ["goblin", 1]], 2],

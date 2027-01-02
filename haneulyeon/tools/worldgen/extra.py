@@ -77,8 +77,6 @@ def tent(seed=0):
     for i in range(0, len(a), 3):
         p = np.array([np.sin(a[i]) * R0 * 1.05, -.1, np.cos(a[i]) * R0 * 1.05])
         K.add(tube(np.array([p, p * [.45, 0, .45] + [.06, H * .62, 0], top + nz(p * [1, 0, 1]) * -.3 + [0, .55, 0]]), .045, 5, up=(.2, .1, 1)), PILLAR, '#8a6244', 50, coll=False)
-    for s in (-1, 1):
-        K.add(sphere((s * .72, 1.25 + .1 * s, 1.18), .13, 7, 5, scale=(1, 1.1, 1)), WHITE, '#f0e6d2', 60, coll=False)
     return K
 
 
@@ -96,61 +94,30 @@ def campfire(lit=True):
     return K
 
 
-def spikes(n=5, seed=0):
-    K = Kit()
-    r = np.random.default_rng(seed)
-    for i in range(n):
-        x = (i - n / 2 + .5) * .42
-        h = 1.35 + r.random() * .5
-        b = np.array([x, -.2, .3 + r.random() * .1])
-        K.add(tube(np.array([b, b + [0, h * .85, -.45], b + [r.normal() * .05, h * 1.1, -.62]]), [.09, .08, .005], 6, up=(1, 0, .1)), PILLAR, '#b58a62', 50)
-    K.add(tube(np.array([(-n * .24, .55, -.02), (n * .24, .60, -.04)]), .05, 5, up=(0, 1, 0)), PILLAR, '#8a6244', 50, coll=False)
-    return K
-
-
 def crate(s=.8):
+    """box of planks: frames top and bottom, corner posts, a brace across each side, rope to carry it"""
     K = Kit()
-    K.add(bx(s, s, s, bev=.03), PLANK, '#e0b88c', 20)
-    for y in (0, s - .1):
-        K.add(bx(s + .05, .10, s + .05, 0, y, 0), PLANK, '#a87a58', 0, coll=False)
-    return K
-
-
-def totem():
-    """goblin totem: club, skull mask and cloth"""
-    K = Kit()
-    K.add(cyl(.12, .09, 2.6, 7), PILLAR, '#8a6244', 50)
-    K.add(bx(1.3, .09, .09, 0, 2.05, 0), PILLAR, '#8a6244', 0, coll=False)
-    K.add(sphere((0, 2.55, .06), .30, 10, 7, scale=(1, .95, .6)), WHITE, '#d8432f', 60, coll=False)
-    for s in (-1, 1):
-        K.add(cyl(.07, .0, .28, 6), WHITE, '#f2e2b8', 50, xf=T(s * .15, 2.76, .06, 0, 1, 0, -s * 18), coll=False)
-        K.add(sphere((s * .11, 2.60, .24), .055, 7, 5), WHITE, '#ffe27a', 60, coll=False, glow=True)
-        q = np.array([[(s * .55 - .16 + k * .16, 2.02 - i * .25, .05 + .02 * i) for k in range(3)] for i in range(4)])
-        for f_ in (sheet(q), flip(sheet(q))):
-            K.add(f_, CLOTH, ('#3b62b8', '#e9b23c')[s > 0], 50, wind=np.repeat(np.arange(4) * .3, 3), coll=False)
+    h, w = s / 2, s * .085
+    K.add(bx(s * .94, s * .96, s * .94, 0, s * .01, 0), PLANK, '#d9b083', 0, scale=.8)
+    for y in (0, s - w):
+        for z in (-1, 1):
+            K.add(bx(s * 1.02, w, w * .8, 0, y, z * (h - .01)), PLANK, '#a87a58', 20, coll=False, scale=.9)
+            K.add(bx(w * .8, w, s * .94, z * (h - .01), y, 0), PLANK, '#a87a58', 20, coll=False, scale=.9)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            K.add(bx(w, s, w, x * (h - .01), 0, z * (h - .01)), PLANK, '#96694a', 20, coll=False, scale=.9)
+    for i in range(4):
+        X = T(0, h, 0, i * 90)
+        K.add(bx(w * .9, s * 1.14, w * .35, 0, -s * .57, 0), PLANK, '#b98a62', 0, xf=X @ T(0, 0, h - .012, 0, 1, 0, 45 if i % 2 else -45), coll=False, scale=.9)
+    for z in (-1, 1):
+        K.add(tube(np.array([(z * (h + .01), s * .74, -.12 * s), (z * (h + .07 * s), s * .62, 0), (z * (h + .01), s * .74, .12 * s)]), .016, 3, up=(0, 1, 0), cap=False), THATCH, '#cfae74', 50, coll=False, scale=.5)
     return K
 
 
 def camp(seed=0, n=2):
-    """goblin camp around a fire, radius about 8 m"""
-    K = Kit()
-    r = np.random.default_rng(seed)
-    K.merge(campfire())
-    for i in range(n):
-        a = i * 2.1 + r.random() * .4 + 2.2
-        x, z = np.sin(a) * 5.6, np.cos(a) * 5.6
-        K.merge(tent(seed + i), T(x, 0, z, np.degrees(np.arctan2(-x, -z)), 1.1))
-    for i in range(3):
-        a = r.random() * 6.28
-        K.merge(crate(.6 + r.random() * .4), T(np.sin(a) * 4.2, 0, np.cos(a) * 4.2, r.random() * 90))
-    for i in range(4):
-        a = i * 1.57 + .5 + r.random() * .5
-        K.merge(spikes(5, i), T(np.sin(a) * 8.6, 0, np.cos(a) * 8.6, np.degrees(a) + 180))
-    K.merge(totem(), T(-3.2, 0, 3.0, 40))
-    for i in range(3):
-        a = i * 2.1 + 1
-        K.add(tube(np.array([(np.sin(a) * 1.9 - np.cos(a) * .7, .16, np.cos(a) * 1.9 + np.sin(a) * .7), (np.sin(a) * 1.9 + np.cos(a) * .7, .16, np.cos(a) * 1.9 - np.sin(a) * .7)]), .17, 8, up=(0, 1, 0)), BARK, '#c9a07a', 50)
-    return K
+    """goblin camp around a fire, radius about 9.5 m"""
+    from lair import lair
+    return lair(seed, n)
 
 
 def islet(R=10., depth=1.3, seed=0, flat=.05, grass=('#74ad4c', '#a3bf57'), plate=0., rock_=('#a7999b', '#fff1da'), vines=('#6fa14a', '#8dba57', '#5b8f45'), turf=MOSS):

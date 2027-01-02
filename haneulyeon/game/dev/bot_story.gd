@@ -34,6 +34,7 @@ func run() -> void:
 		if k != last: print("%5.0f  %s  at %s  | %s lvl%d party%d" % [t, k, str(cur.at.round()) if cur and cur.at != Vector3.INF else "-", st(), G.st.lvl, h.team.size()]); last = k; tr = 0.0
 		elif tr > 25.0:
 			for j in h.get_slide_collision_count(): var sc := h.get_slide_collision(j); print("      hits ", sc.get_collider().name if sc.get_collider() else "?", " of ", sc.get_collider().get_parent().name if sc.get_collider() else "?", " n ", sc.get_normal(), " at ", sc.get_position(), " depth ", sc.get_depth(), "  pos ", h.global_position, " vel ", h.velocity, " t ", h._t, " wind ", Wind.at(h.global_position), " floor ", h.is_on_floor())
+			print("      near ", G.foes.filter(func(f): return f.global_position.distance_to(h.global_position) < 30.0).map(func(f): return "%s %d/%d state %d %s %.1f m%s%s" % [f.kind, f.hp, f.hp_max, f.state, f.global_position.round(), f.global_position.distance_to(h.global_position), " hidden" if f.hidden else "", "" if f.alive() else " dead"]), " mv ", mv, " btn ", btn, " cd %.2f dg %.2f swap %.1f" % [_cd, _dg, h._swap])
 			tr = 0.0; print("%5.0f  ... %s busy=%s paused=%s talk=%s foes=%d calm=%.1f  %s" % [t, st(), q.story._busy, G.paused, G.main.talk.open, G.foes.size(), G.main.calm, " ".join(q.story.foes.filter(func(f): return is_instance_valid(f) and f.alive()).map(func(f): return "%s %d/%d state %d %s%s" % [f.kind, f.hp, f.hp_max, f.state, f.global_position.round(), (" hidden" if f.hidden else "") + " t%.1f far%.1f sees%s" % [f.t, f._far, f._sees(h, f._far)]]))])
 		if stop.size() and q.line(stop[0]) and q.line(stop[0]).i >= int(stop[1]): break
 		if G.main.talk.open and G.main.talk.nm.text != "" and G.main.talk._a > 0.95:
@@ -91,6 +92,7 @@ func _act(dt: float, cur: QuestLine) -> void:
 		if G.world.height(p.x, p.z) > -900.0 or cur.at.y > 100.0: h.teleport(p, atan2(-d.x, -d.z)); G.rig.snap_to(p, h.face)
 		return
 	look_to(d, dt); mv = toward(d, 1.0) if d.length() > 0.9 else Vector2.ZERO
+	if h.state == Hero.CLIMB and mv == Vector2.ZERO: btn["dash"] = fmod(clock, 1.0) < 0.1          # hanging on the very thing it came for
 	if h.is_on_wall() and h.state == Hero.GROUND and _cd <= 0.0: _cd = 0.8; btn["jump"] = true
 
 func _ascend(cur: QuestLine, d: Vector3, dt: float) -> void:
